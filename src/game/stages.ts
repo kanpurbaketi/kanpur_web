@@ -21,10 +21,10 @@ export interface Stage {
 
 export const STAGE_COUNT = 10;
 
-/** stage 2 (plans/11-stage2-vicky.md) plays in development only while it is being built */
+/** stage 2: plans/11-stage2-vicky.md (part 1 still being built: it ends at the park's gate) */
 const BUILT: Record<number, Omit<Stage, 'n'>> = {
   1: { built: true, area: 'moti_jheel', player: 'teen', lead: 'ramu', steps: 11 },
-  2: { built: import.meta.env.DEV, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 2 },
+  2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 2 },
 };
 
 export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) => ({ n: i + 1, ...(BUILT[i + 1] ?? { built: false }) }));

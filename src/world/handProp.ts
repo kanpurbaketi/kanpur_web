@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Rider } from '../player/rider';
 
 /*
- A thing held in somebody's right hand (the anchor's mic, the mug, a fruit), put there every frame after their clip has
+ A thing held in somebody's hand (the right, or the left if asked) (the anchor's mic, the mug, a fruit), put there every frame after their clip has
  moved the hand. The hand bone points along the fingers; `GRIP` up it is the middle of the closed fist.
    'mic'   held as a stand-up comic holds one: the fist just under the chin, the elbow down by the ribs, the fingers round
            the handle and the handle nearly upright, its head (the object's +y) at the mouth. The clip's arm is moved
@@ -75,18 +75,19 @@ export class HandProp {
 
   /** `handleOut`, for 'hang': the part held is this far out from the object's axis toward its +x (a mug's handle): that
    goes in the fist, the body hanging beside it on the index finger's side */
-  constructor(readonly object: THREE.Object3D, public mode: HoldMode, readonly grip = 0.07, readonly handleOut = 0) {}
+  /** `side`: which hand (the mic is always held in the right) */
+  constructor(readonly object: THREE.Object3D, public mode: HoldMode, readonly grip = 0.07, readonly handleOut = 0, readonly side: 'Left' | 'Right' = 'Right') {}
 
   /** in `root`'s right hand from now on (null: let go, the object stays where it was) */
   holder(root: THREE.Object3D | null): void {
     if (root !== this.root) this.hold = 0;            // a new hand: from where its clip has it (a stick eases on from the old)
     this.root = root;
-    this.hand = root ? findBone(root, 'RightHand') : null;
+    this.hand = root ? findBone(root, `${this.side}Hand`) : null;
     this.head = root ? findBone(root, 'Head') : null;
     this.rig = root ? new Rider(root) : null;
     this.pose = [];
     this.arm = [];
-    findBone(root ?? new THREE.Object3D(), 'RightArm')?.traverse((bone) => {
+    findBone(root ?? new THREE.Object3D(), `${this.side}Arm`)?.traverse((bone) => {
       this.arm.push({ bone, pre: bone.quaternion.clone(), post: new THREE.Quaternion(0, 0, 0, 0) });
     });
     let stored: Record<string, number[]> | undefined;
@@ -124,18 +125,18 @@ export class HandProp {
     b.set(0, 1, 0).applyQuaternion(q);
     const grip = a.addScaledVector(b, GRIP);
     if ((this.mode === 'stick' || this.mode === 'hang') && this.rig?.ok) {
-      this.rig.grip('Right', 0.95, 0, -1);
+      this.rig.grip(this.side, 0.95, 0, -1);
       root.updateMatrixWorld(true);
     }
     // in a closed fist (the IK's mic hold) the handle is in the curl of the fingers: in from the knuckles, on the palm's
     // side (a lota by its neck too: the neck in the fist, never through the palm)
-    if ((this.mode === 'mic' || this.mode === 'stick' || this.mode === 'hang') && this.rig?.hand('Right', m1, m2)) {
+    if ((this.mode === 'mic' || this.mode === 'stick' || this.mode === 'hang') && this.rig?.hand(this.side, m1, m2)) {
       hand.getWorldPosition(grip);
-      if (this.mode === 'stick' && !boneAt(root, 'RightHandMiddle1', a) && boneAt(root, 'RightHandIndex1', a)) {
+      if (this.mode === 'stick' && !boneAt(root, `${this.side}HandMiddle1`, a) && boneAt(root, `${this.side}HandIndex1`, a)) {
         // a hand with only an index (the girl's) round a stick: the fist measured on it, not an adult's offsets. Its
         // knuckle bone sits mid-palm: the curl of the fingers a little past it, in on the palm's side (the side the
         // closed fingertip went to)
-        if (boneAt(root, 'RightHandIndex3', b) && b.clone().sub(a).dot(m2) < 0) m2.negate();
+        if (boneAt(root, `${this.side}HandIndex3`, b) && b.clone().sub(a).dot(m2) < 0) m2.negate();
         const len = grip.distanceTo(a);
         grip.lerp(a, FIST_ALONG).addScaledVector(m2, len * FIST_IN);
       } else grip.addScaledVector(m1, 0.075).addScaledVector(m2, 0.03);
@@ -143,19 +144,19 @@ export class HandProp {
     // in the open hand (a stone, a fruit): lying on the palm, its surface on the palm's, the fingers closed round it as far
     // as its size lets them (never through the palm)
     let onPalm = false;
-    if (this.mode === 'palm' && this.rig?.hand('Right', m1, m2)) {
+    if (this.mode === 'palm' && this.rig?.hand(this.side, m1, m2)) {
       const r = this.radius();
-      this.rig.grip('Right', Math.max(0.25, Math.min(0.8, 0.9 - r * 6)), 0, 1);
+      this.rig.grip(this.side, Math.max(0.25, Math.min(0.8, 0.9 - r * 6)), 0, 1);
       root.updateMatrixWorld(true);
-      this.rig.hand('Right', m1, m2);
+      this.rig.hand(this.side, m1, m2);
       // the palm's middle: halfway from the wrist to the middle (or index) finger's knuckle (PALM_MID up the hand without one); its
       // face the side the curled fingertips went to (the rig's own, whatever way its bones were made)
       hand.getWorldPosition(grip);
-      const fin = boneAt(root, 'RightHandMiddle1', a) ? 'Middle' : boneAt(root, 'RightHandIndex1', a) ? 'Index' : '';
+      const fin = boneAt(root, `${this.side}HandMiddle1`, a) ? 'Middle' : boneAt(root, `${this.side}HandIndex1`, a) ? 'Index' : '';
       if (fin) {
         // (an index-only hand's knuckle bone sits short, mid-palm: the palm's middle is a little past it)
         grip.lerp(a, fin === 'Middle' ? 0.55 : 1.25);
-        if (boneAt(root, `RightHand${fin}3`, b) && b.sub(a).dot(m2) < 0) m2.negate();
+        if (boneAt(root, `${this.side}Hand${fin}3`, b) && b.sub(a).dot(m2) < 0) m2.negate();
       }
       else grip.addScaledVector(m1, PALM_MID);
       grip.addScaledVector(m2, r + PALM_SKIN);
@@ -169,7 +170,7 @@ export class HandProp {
       facing(root, f);
       const mouth = v.addScaledVector(f, MOUTH_F).addScaledVector(UP, MOUTH_UP);
       const dir = mouth.sub(grip).normalize();
-      if (this.pose.length && this.rig?.hand('Right', m1, m2)) {
+      if (this.pose.length && this.rig?.hand(this.side, m1, m2)) {
         // up through the ring of the fingers (across the knuckles, index side up), leaning a little to the mouth
         const through = m3.crossVectors(m1, m2).normalize();
         if (through.y < 0) through.negate();
@@ -177,7 +178,7 @@ export class HandProp {
       }
       o.position.copy(parent.worldToLocal(grip.clone().addScaledVector(dir, -this.grip)));
       o.quaternion.setFromUnitVectors(UP, dir).premultiply(pq);
-    } else if (this.mode === 'stick' && this.rig?.hand('Right', m1, m2)) {
+    } else if (this.mode === 'stick' && this.rig?.hand(this.side, m1, m2)) {
       // up through the ring of the fingers: across the knuckles toward the index's side (along x palm: always that side,
       // so it never flips over as the fist turns level, holding it out), leaned upright as a hand holds a stick, and
       // eased frame to frame
@@ -186,7 +187,7 @@ export class HandProp {
       this.stickDir.lerp(through, 0.35).normalize();
       o.position.copy(parent.worldToLocal(grip.clone().addScaledVector(this.stickDir, -this.grip)));
       o.quaternion.setFromUnitVectors(UP, this.stickDir).premultiply(pq);
-    } else if (this.mode === 'hang' && this.handleOut > 0 && this.rig?.hand('Right', m1, m2)) {
+    } else if (this.mode === 'hang' && this.handleOut > 0 && this.rig?.hand(this.side, m1, m2)) {
       // by a handle (a mug): the handle's bar in the curl of the fingers, the body out past the index finger's side and away from the body,
       // upright, its +x (the handle) turned back toward the fist
       const side = m3.crossVectors(m1, m2).setY(0);

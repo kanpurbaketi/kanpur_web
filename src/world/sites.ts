@@ -1,12 +1,13 @@
 /*
  What differs between the parts of Kanpur a stage can play in (plans/11-stage2-vicky.md, step 3).
    moti_jheel   stage 1 and roaming free: the mela, its route from the Shivaji Putla gate, the crowd three times a street's
-   harsh_nagar  stage 2: Vicky's water tank, the paan shop on Chandra Gupta Road, Brijendra Swaroop Park
+   harsh_nagar  stage 2: Vicky's water tank, the paan shop on Chandra Gupta Road (both built here), Brijendra Swaroop Park
  main.ts picks the site by the map's area; a part of the city grid (src/game/parts.ts) has none of these and gets the
  defaults. The mela's own checks in src/world (melaSite.ts inMela and its users) stay where they are: the mela is only
  in the Moti Jheel map, and they already ask for it by area.
 */
-import type * as THREE from 'three';
+import * as THREE from 'three';
+import { PaanShop } from './paanShop';
 import type { MapData } from './types';
 import { WaterTank } from './waterTank';
 
@@ -29,6 +30,7 @@ export interface SiteBuild {
   walls: { ring: [number, number][]; h: number; base: number; camH: number; thin: boolean }[];
   floors: ((x: number, z: number) => number | null)[];
   tank?: WaterTank;
+  paan?: PaanShop;
 }
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
@@ -43,7 +45,11 @@ const SITES: Record<string, Site> = {
       const t = map.landmarks.water_tank;
       if (!t) return null;
       const tank = new WaterTank(t[0], t[1]);
-      return { group: tank.group, walls: tank.walls, floors: tank.floors, tank };
+      const paan = PaanShop.fromMap(map) ?? undefined;
+      const group = new THREE.Group();
+      group.add(tank.group);
+      if (paan) group.add(paan.group);
+      return { group, walls: [...tank.walls, ...(paan?.walls ?? [])], floors: tank.floors, tank, paan };
     },
   },
 };

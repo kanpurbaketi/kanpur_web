@@ -464,6 +464,10 @@ const EN = {
   'line.s2.mauka': "Oh, maalik, you've given me one chance. I won't let you down.",
   'line.s2.kiraya': 'While you go, leave the bus fare.',
   'line.s2.hato': 'Get lost.',
+  'who.paanwala': 'Paanwala',
+  'line.s2.paan': 'Make me a paan, and hand over my box.',
+  'line.s2.abhi': 'Coming right up, Bicky bhaiya.',
+  'line.s2.baksa': "Here's your baksa. Don't leave it lying about again.",
   'life.ko': 'Ramu is knocked out',
   'life.ko.vicky': 'Vicky is knocked out',
 };
@@ -923,6 +927,10 @@ const HI: Record<Key, string> = {
   'line.s2.mauka': 'अरे मालिक, एक मौका दिया है, निराश नहीं करेंगे।',
   'line.s2.kiraya': 'जाते जाते बस का किराया देकर जाओ।',
   'line.s2.hato': 'अरे हटो।',
+  'who.paanwala': 'पानवाला',
+  'line.s2.paan': 'पान लगाओ एक, और हमारा बक्सा दे दो।',
+  'line.s2.abhi': 'अभी लो, बिक्की भैया।',
+  'line.s2.baksa': 'ये लो तुम्हारा बक्सा। फिर से मत छोड़ जाना।',
   'life.ko': 'रामू बेहोश हो गया',
   'life.ko.vicky': 'विक्की बेहोश हो गया',
 };

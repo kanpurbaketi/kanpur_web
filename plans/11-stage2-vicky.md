@@ -229,7 +229,25 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - the Testing menu's mission 1 start (`from=1`) runs it fast-forwarded to the same place.
    - **Lines:** `line.s2.*` and `who.vicky/pa/woman`, in English and Hindi.
    - **Director:** `frame` (per-frame hooks for props in hands).
-7. **The paan shop** and mission 1 (beats 6–10).
+7. **The paan shop** and mission 1 (beats 6–10) (done).
+   - **`src/world/paanShop.ts`:** a gumti built in code at the `paan_shop` pin.
+     - **Placement:** on the pin's side of the nearest road, at the back of its footpath, its counter facing the road; it has collision walls.
+     - **The gumti:** planks in old green paint on a brick plinth, a tin roof, a propped shutter and a painted board ("मुन्ना पान भंडार", a made-up shop).
+     - **On the counter:** betel leaves on a wet red cloth, the katha and chuna tins with their spoons, a supari tray and a brass lota.
+     - **Inside and outside:** shelves of tins and packets, a mirror and a bulb; strings of sachets (made-up names) down both sides of the opening.
+     - **Props:** `paan()` (the folded leaf with a clove) and `baksa()` (a dented blue tin box with a handle, hasp, padlock and a stencilled "VICKY ELECTRICALS").
+   - **The paanwala** is the uncle's body (one of his looks), standing behind the counter all through the stage.
+   - **The scene** (`stage2.ts` `paanScene`):
+     1. "paan lagao ek, aur humara baksa de do"; the paanwala answers.
+     2. He folds the paan (`ticket_check`, hands together over the leaves), then holds it out (`give`); it goes from his palm to Vicky's (`take`).
+     3. `eat_pan` (the paan gone at the mouth), then `chew`.
+     4. The paanwala bends under the counter (`pick_up`), and the baksa thumps onto it (the `thud` sound): "ye lo tumhara baksa".
+     5. `take_box`: it goes into Vicky's left hand by its handle, and stays there through mission 2.
+
+     The shots are over Vicky's shoulder into the gumti, down on the paanwala's hands, and from inside the gumti for the eating and the box (a street pole stands at Vicky's left).
+   - **Starts:** mission 1 now ends at the counter's front. Skip, and the Testing menu's mission 2 start, land him with the box in hand.
+   - **`HandProp`** can now hold things in the left hand (`side`); the mic stays in the right.
+   - **Stage 2 is playable** (`built: true`) for players the admin page has unlocked it for. Part 1 ends at the park's gate.
 8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12).
 9. **Tuning:** shots, timings, Hindi and English, phone layout.
 

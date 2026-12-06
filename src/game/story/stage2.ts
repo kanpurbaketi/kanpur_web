@@ -1,21 +1,26 @@
 import * as THREE from 'three';
 import type { Ramu } from '../../player/ramu';
+import { makeActors } from '../../world/actors';
 import { HandProp } from '../../world/handProp';
+import { BAKSA_GRIP, baksa, paan as paanMesh, type PaanShop } from '../../world/paanShop';
+import { Person } from '../../world/person';
 import { BED_VICKY_W, RoofBed } from '../../world/roofBed';
 import type { MapData } from '../../world/types';
 import { TANK, type WaterTank } from '../../world/waterTank';
 import type { Director } from './director';
 import { hangUp, ring } from './phone';
+import { playSfx } from './sfx';
 import type { StoryHooks } from './stage1';
 
 /*
  Stage 2, part 1 (plans/11-stage2-vicky.md): Vicky, "Bicky", in Harsh Nagar. Built so far:
    the opening on the roof (beats 1-5): the morning after, the call from Sharma ji's PA, the shirt, "bus ka kiraya"
                (src/world/roofBed.ts: the bed, the bottles, the woman; ./phone.ts: the ring)
+   the paan    at the counter (beat 10; src/world/paanShop.ts): the paan, the baksa into his left hand
    mission 1   the paan shop: down the ladder to the gallery (E at its top; E at its foot goes back up), round the gallery
                and down the winding stair, out of the compound's gate, to the paan shop on Chandra Gupta Road
    mission 2   Brijendra Swaroop Park: up to the main road, to the park's gate at the corner by the metro
- To come: the paan and the baksa at the shop, the baksa in his hand, the decorated park.
+ To come: the baksa carried (an arm held for it, not swinging), the decorated park.
  The places are the map's landmarks (tools/osm/areas.json harsh_nagar: the user's pins).
 */
 
@@ -36,10 +41,11 @@ const BED_A = 1.15, BED_R = 3.4;
  `from`: 0 the stage from its start (the opening); else the mission to start at (a test start, from the Testing menu):
  Vicky is put where the one before leaves him
 */
-export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterTank | null, hooks: StoryHooks, from = 0): Promise<void> {
-  const lm = map.landmarks;
-  const paan = lm.paan_shop, park = lm.bs_park_gate;
-  if (!tank || !paan || !park) throw new Error('stage 2: the Harsh Nagar map has no water tank / paan_shop / bs_park_gate');
+export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterTank | null, shop: PaanShop | null, hooks: StoryHooks, from = 0): Promise<void> {
+  const park = map.landmarks.bs_park_gate;
+  if (!tank || !shop || !park) throw new Error('stage 2: the Harsh Nagar map has no water tank / paan_shop / bs_park_gate');
+  const world = tank.group.parent ?? tank.group;
+  const front: [number, number] = [shop.front.x, shop.front.z];
   const at = (p: [number, number], r: number) => (x: number, z: number) => Math.hypot(x - p[0], z - p[1]) < r;
   const inCompound = (x: number, z: number) => Math.abs(x - tank.cx) < TANK.half && Math.abs(z - tank.cz) < TANK.half;
   ladder(d, ramu, tank);
@@ -48,6 +54,9 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
   tank.group.parent?.add(bed.group);
   void bed.addWoman(tank.group.parent ?? bed.group);
   d.frame.add((dt) => bed.update(dt));
+  // the paanwala, behind his counter all through
+  const wala = await paanwala(shop, world);
+  d.frame.add((dt) => wala.update(dt));
 
   if (from <= 1) {
     // the opening (a test start of mission 1 skips it: it lands where it ends)
@@ -60,10 +69,14 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
       { at: top, hint: 'm.s2.paan.h0', done: () => y() < TANK.roofY - 1 },                  // down the ladder
       { at: tank.stairTop, hint: 'm.s2.paan.h1', done: () => y() < TANK.slabY - 1.5 },       // round the gallery onto the stair
       { at: tank.gate, hint: 'm.s2.paan.h2', done: (x, z) => y() < 1.5 && !inCompound(x, z) }, // down it, out of the gate
-      { at: paan, hint: 'm.s2.paan.h3', done: at(paan, 3) },
+      { at: front, hint: 'm.s2.paan.h3', done: at(front, 1.6) },
     ]);
     hooks.step(1);
-  } else ramu.standAt(paan[0] + 2, paan[1] + 2);
+  } else ramu.standAt(shop.front.x, shop.front.z);
+  // at the counter: the paan, the baksa (a test start of mission 2 skips it: he leaves with the box in his hand)
+  d.fastForward = from === 2;
+  await paanScene(d, ramu, shop, wala, world);
+  d.fastForward = false;
 
   await d.mission(2, 'm.s2.park', [{ at: park, hint: 'm.s2.park.h1', done: at(park, 6) }]);
   hooks.step(2);
@@ -175,6 +188,91 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
   void ramu.setLook(null);
   ramu.standUp(bed.shirtSpot.x, bed.shirtSpot.z, roof);
   ramu.faceTowards(tank.ladder.top.x, tank.ladder.top.z);
+}
+
+/** the paanwala: the uncle's body, behind the counter */
+async function paanwala(shop: PaanShop, parent: THREE.Object3D): Promise<Person> {
+  const [a] = await makeActors('uncle', 1);
+  const p = new Person(a, shop.keeper.x, shop.keeper.y, shop.keeper.z, shop.keeperFace);
+  parent.add(a.root);
+  return p;
+}
+
+/**
+ Beat 10: "paan lagao ek, aur humara baksa de do". The paanwala folds a paan (his hands together at the counter), holds it
+ out; Vicky takes it, puts it in his mouth and chews; the paanwala bends down under the counter and thumps the baksa on
+ it; Vicky takes it in his left hand. Skipped, it lands the same: the paan eaten, the box in his left hand, which it
+ stays in from here on.
+*/
+async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, world: THREE.Object3D): Promise<void> {
+  const leaf = paanMesh(), box = baksa();
+  leaf.visible = false;
+  box.visible = false;
+  world.add(leaf, box);
+  const inWala = new HandProp(leaf, 'palm'), boxHeld = new HandProp(box, 'hang', BAKSA_GRIP, 0, 'Left');
+  const props = () => { inWala.update(); boxHeld.update(); };
+  d.frame.add(props);
+  const F = shop.front, K = shop.keeper;
+  const along = new THREE.Vector3(Math.cos(shop.frontFace), 0, -Math.sin(shop.frontFace));   // Vicky's right, at the counter
+  const out = new THREE.Vector3(Math.sin(shop.frontFace), 0, Math.cos(shop.frontFace));      // behind him, to the road
+  /** a point `a` to his right, `o` behind him (toward the road; negative: toward the shop), from `p`, at height y */
+  const v = (a: number, o: number, y: number, p = F) => p.clone().addScaledVector(along, a).addScaledVector(out, o).setY(y);
+  const mid = (y: number) => F.clone().add(K).multiplyScalar(0.5).setY(y);
+  ramu.standUp(F.x, F.z, 0);
+  ramu.model.rotation.y = shop.frontFace;
+  await d.scene(async () => {
+    // the two of them across the counter, from the side
+    // over his shoulder from the road, into the gumti: the paanwala at his counter
+    d.shot({ pos: v(0.7, 1.4, 1.75), look: mid(1.4), fov: 40 }, 0);
+    await d.wait(0.5);
+    await d.say('vicky', ramu.face, 'paan');
+    await d.say('paanwala', wala.face, 'abhi');
+    // he folds it: hands together over the leaves
+    leaf.visible = true;
+    inWala.holder(wala.actor.root);
+    wala.gesture('ticket_check', 'fold', 3.2);
+    d.shot({ pos: v(0.4, 0.5, 1.9), look: v(0, 0.3, 1.15, K), fov: 34 }, 0);
+    await d.wait(3.2);
+    // and holds it out; Vicky takes it
+    d.shot({ pos: v(0.95, 0.9, 1.5), look: mid(1.2), fov: 38 }, 0);
+    wala.gesture('give', 'give', 2.0);
+    ramu.gesture('take');
+    await d.wait(0.95);
+    inWala.holder(ramu.model);
+    await d.wait(0.9);
+    // into his mouth, and chewing
+    // from inside the gumti, over the paanwala's shoulder
+    d.shot({ pos: v(-0.3, -0.3, 1.75, K), look: v(0, 0, 1.5), fov: 34 }, 0);
+    ramu.gesture('eat_pan');
+    await d.wait(0.95);
+    leaf.visible = false;
+    inWala.holder(null);
+    await d.wait(1.1);
+    ramu.gesture('chew', 1, 2.5);
+    // the baksa, from under the counter: thump
+    wala.gesture('pick_up', 'pick', 2.6);
+    // from inside the gumti (he is bent down under the counter): the counter between them, Vicky across it
+    d.shot({ pos: v(0.3, -0.35, 1.8, K), look: v(-0.2, -0.45, 1.15), fov: 44 }, 0);
+    await d.wait(1.3);
+    box.position.copy(world.worldToLocal(shop.boxSpot.clone()));
+    box.rotation.y = shop.frontFace + Math.PI / 2;
+    box.visible = true;
+    void playSfx('thud', 1);
+    await d.wait(1.0);
+    // (from the paanwala's other side: he is up again) "here's your baksa"; he takes it by the handle, in his left hand
+    d.shot({ pos: v(-0.55, -0.4, 1.42, K), look: v(-0.3, -0.45, 1.2), fov: 46 }, 0);
+    await d.say('paanwala', wala.face, 'baksa');
+    ramu.gesture('take_box');
+    await d.wait(0.75);
+    boxHeld.holder(ramu.model);
+    await d.wait(1.0);
+  });
+  leaf.visible = false;
+  inWala.holder(null);
+  box.visible = true;
+  boxHeld.holder(ramu.model);
+  wala.idle();
+  ramu.standUp(ramu.position.x, ramu.position.z, 0);
 }
 
 /**

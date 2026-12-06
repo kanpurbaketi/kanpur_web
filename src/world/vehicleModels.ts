@@ -29,14 +29,20 @@ const cache = new Map<string, Promise<Loaded>>();
  * three, its tyre all rubber: the model paints only stretches of it black); null keeps the model's own. The model's wheel meshes are dropped and these put at its hubs, scaled to each wheel's radius
  * and width.
  */
-type WheelKind = 'car' | 'bike' | 'cycle';
-const WHEEL_KIND: Record<string, WheelKind | null> = { pulsar: 'bike', enfield: 'bike', enfield_black: 'bike', cycle: 'cycle', rickshaw: 'cycle' };
+type WheelKind = 'car' | 'bike' | 'cycle' | 'heavy';
+const WHEEL_KIND: Record<string, WheelKind | null> = {
+  pulsar: 'bike', enfield: 'bike', enfield_black: 'bike', cycle: 'cycle', rickshaw: 'cycle',
+  bus: 'heavy', bus_green: 'heavy', truck: 'heavy',
+  // the scripted Maruti 800s keep their own pressed-steel wheels (cut out by split_wheels.py)
+  maruti: null, maruti_red: null, maruti_green: null,
+};
 interface Template { near: PBRPart[]; far: PBRPart[]; tw: number }
 const templates = new Map<string, Promise<Template>>();
 function template(kind: WheelKind): Promise<Template> {
   let p = templates.get(kind);
   if (!p) {
-    p = kind === 'cycle' ? cycleWheel() : gltfLoader().loadAsync(`models/wheel_${kind}.glb`).then((gltf) => {
+    p = kind === 'heavy' ? Promise.resolve({ near: heavyWheel(24, true), far: heavyWheel(10, false), tw: HEAVY_TW })
+      : kind === 'cycle' ? cycleWheel() : gltfLoader().loadAsync(`models/wheel_${kind}.glb`).then((gltf) => {
       gltf.scene.updateMatrixWorld(true);
       const t: Template = { near: [], far: [], tw: 1 };
       gltf.scene.traverse((o) => {
@@ -220,6 +226,45 @@ function madeWheel(r: number, w: number, right: boolean, seg: number): PBRPart[]
   tyre.applyMatrix4(turn);
   rim.applyMatrix4(turn);
   return [{ geo: tyre, mat: TYRE }, { geo: rim, mat: RIM }];
+}
+
+const HEAVY_TW = 0.62;
+const STEEL = new THREE.MeshStandardMaterial({ name: 'steel_rim', color: '#9c9d97', roughness: 0.55, metalness: 0.45 });
+const HUB = new THREE.MeshStandardMaterial({ name: 'hub', color: '#2b2b2a', roughness: 0.6, metalness: 0.4 });
+
+/**
+ * A bus's or a truck's wheel as a template (radius 1, HEAVY_TW across, the axle along x, its face toward +x): a deep tyre
+ * with a chunky tread, a pressed-steel disc with its ring of hand holes, the hub standing out with its nuts.
+ */
+function heavyWheel(seg: number, detail: boolean): PBRPart[] {
+  const w = HEAVY_TW, r = 1, rr = 0.6, e = 0.1;
+  const prof = [[rr, -w / 2], [r - e, -w / 2], [r - e * 0.3, -w / 2 + e * 0.3], [r, -w / 2 + e], [r, w / 2 - e],
+    [r - e * 0.3, w / 2 - e * 0.3], [r - e, w / 2], [rr, w / 2]].map(([a, b]) => new THREE.Vector2(a, b));
+  const tyre = new THREE.LatheGeometry(prof, seg * 2);
+  const pos = tyre.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), d = Math.hypot(x, z);
+    if (d > r - 0.002 && Math.round((Math.atan2(z, x) / (Math.PI * 2)) * seg * 3) % 2) pos.setXYZ(i, x * 0.965, pos.getY(i), z * 0.965);
+  }
+  tyre.computeVertexNormals();
+  // the disc: dished in from the rim's lip to a flat face, a raised ring round the hub
+  const disc = new THREE.LatheGeometry([[0.001, 0.04], [0.3, 0.04], [0.34, 0.09], [0.4, 0.06], [0.52, 0.0], [0.57, 0.02], [rr, w * 0.42], [rr, -w * 0.35]]
+    .map(([a, b]) => new THREE.Vector2(a, b)), seg);
+  const hub: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.2, 0.24, 0.16, seg).translate(0, 0.14, 0)];
+  if (detail) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      hub.push(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 6).translate(Math.cos(a) * 0.27, 0.1, Math.sin(a) * 0.27));
+    }
+    for (let k = 0; k < 6; k++) {                    // the hand holes: dark ovals on the disc
+      const a = (k / 6) * Math.PI * 2 + 0.3;
+      hub.push(new THREE.CylinderGeometry(0.06, 0.06, 0.01, 8).scale(1, 1, 1.5).rotateY(-a).translate(Math.cos(a) * 0.46, 0.035, Math.sin(a) * 0.46));
+    }
+  }
+  const hubG = mergeGeometries(hub.map((g) => g.toNonIndexed()));
+  const turn = new THREE.Matrix4().makeRotationZ(-Math.PI / 2);
+  for (const g of [tyre, disc, hubG]) g.applyMatrix4(turn);
+  return [{ geo: tyre, mat: TYRE }, { geo: disc, mat: STEEL }, { geo: hubG, mat: HUB }];
 }
 
 /** One car as a group of meshes; the paint material is copied so each car can have its own colour. */

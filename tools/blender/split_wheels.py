@@ -56,9 +56,9 @@ WHEELS = {
               ('rr', -0.40, -0.94, 0.25, 0.14, False, 'replace')],
     'bus': four(1.0, 3.0, -1.9, 0.48, 0.3, 'replace'),
     'bus_green': four(1.0, 3.0, -1.9, 0.48, 0.3, 'replace'),
-    'maruti': four(0.62, 0.98, -1.09, 0.26, 0.17, 'replace'),
-    'maruti_red': four(0.62, 0.98, -1.09, 0.26, 0.17, 'replace'),
-    'maruti_green': four(0.62, 0.98, -1.09, 0.26, 0.17, 'replace'),
+    'maruti': four(0.60, 1.11, -1.065, 0.26, 0.16),
+    'maruti_red': four(0.60, 1.11, -1.065, 0.26, 0.16),
+    'maruti_green': four(0.60, 1.11, -1.065, 0.26, 0.16),
 }
 
 # box (game frame: x half-width, y from..to, z from..to) and the steering pivot (x, y, z)

@@ -199,13 +199,13 @@ def maruti():
     ys = np.linspace(-L, L, 72)
 
     # ---- lower body: a lofted shell; top = bonnet / shoulder / boot line, narrowed and rounded at both ends
-    top_pts = [(-1.69, 0.50), (-1.64, 0.62), (-1.35, 0.70), (-0.95, 0.77), (-0.68, 0.83), (-0.5, 0.84), (1.2, 0.86), (1.45, 0.92), (1.64, 0.93), (1.69, 0.70)]
+    top_pts = [(-1.69, 0.56), (-1.65, 0.74), (-1.5, 0.77), (-1.2, 0.79), (-0.95, 0.81), (-0.68, 0.83), (-0.5, 0.84), (1.2, 0.86), (1.45, 0.92), (1.64, 0.93), (1.69, 0.70)]
     wid_pts = [(-1.69, 0.60), (-1.5, 0.66), (-1.2, 0.69), (-0.6, 0.705), (1.2, 0.705), (1.5, 0.68), (1.69, 0.64)]
     zt = profile(top_pts, ys)
     wd = profile(wid_pts, ys)
     rings = []
     for y, z1, w in zip(ys, zt, wd):
-        e = endround(y, L, 0.16)
+        e = endround(y, L, 0.09)
         z0 = 0.20 + 0.06 * (1 - e)
         rings.append(squircle(y, max(0.02, w * e), z0, max(z0 + 0.04, z1 * (0.6 + 0.4 * e)), n=3.6))
     body = loft(rings)
@@ -308,8 +308,8 @@ def maruti():
         car.box('chrome', s * 0.40, s * 0.55, -1.672, -1.655, 0.585, 0.725, bevel=0.012)   # lamp housing
         car.box('lamp_head', s * 0.405, s * 0.545, -1.684, -1.668, 0.59, 0.72, bevel=0.012)
         car.box('lamp_amber', s * 0.56, s * 0.66, -1.66, -1.646, 0.60, 0.66, bevel=0.01)
-        car.box('lamp_tail', s * 0.42, s * 0.58, 1.60, 1.636, 0.64, 0.88, bevel=0.012)
-        car.box('lamp_amber', s * 0.42, s * 0.56, 1.612, 1.64, 0.52, 0.58, bevel=0.006)
+        car.box('lamp_tail', s * 0.33, s * 0.49, 1.60, 1.672, 0.64, 0.86, bevel=0.012)
+        car.box('lamp_amber', s * 0.33, s * 0.47, 1.60, 1.67, 0.54, 0.60, bevel=0.006)
     car.box('plate', -0.17, 0.17, -1.775, -1.762, 0.30, 0.40)
     car.box('plate', -0.17, 0.17, 1.752, 1.765, 0.52, 0.62)
     car.box('chrome', -0.03, 0.03, 1.68, 1.70, 0.94, 0.97, bevel=0.005)     # hatch handle

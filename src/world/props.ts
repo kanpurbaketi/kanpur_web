@@ -176,6 +176,12 @@ interface Draw {
 
 const SPAWN_MIN = 90, SPAWN_MAX = 230, DESPAWN = 265;
 const CAR_COLOURS = ['#e9e7e0', '#e9e7e0', '#a72a2a', '#8d9196', '#2b4c8c', '#d8d3c4', '#5a1f1f', '#e9e7e0'];
+/** the scripted Maruti 800s: one kind white and pale, one red, one green or blue (old paint, a little faded) */
+const KIND_COLOURS: Record<string, string[]> = {
+  maruti: ['#dcd9cf', '#c9c4b4', '#e4e1d8', '#9a9b98'],
+  maruti_red: ['#9e2a24', '#b23a2c', '#7e1f1c'],
+  maruti_green: ['#3f6b4c', '#2f5a76', '#5f7f58'],
+};
 
 /** headlamps in model space (x, y, z), and the pool of light each throws on the road ahead (width, length) */
 const LAMPS: Record<string, { at: [number, number, number][]; pool: [number, number] }> = {
@@ -186,14 +192,14 @@ const LAMPS: Record<string, { at: [number, number, number][]; pool: [number, num
   swift: { at: [[-0.62, 0.72, 1.6], [0.62, 0.72, 1.6]], pool: [3.0, 11] },
   ambassador: { at: [[-0.62, 0.8, 2.1], [0.62, 0.8, 2.1]], pool: [3.0, 11] },
   bolero: { at: [[-0.7, 0.98, 1.93], [0.7, 0.98, 1.93]], pool: [3.2, 12] },
-  truck: { at: [[-0.8, 0.9, 2.76], [0.8, 0.9, 2.76]], pool: [3.4, 13] },
+  truck: { at: [[-0.82, 0.92, 2.86], [0.82, 0.92, 2.86]], pool: [3.4, 13] },
   pulsar: { at: [[0, 0.95, 0.6]], pool: [2.2, 8] },
   enfield: { at: [[0, 0.93, 0.56]], pool: [2.2, 8] },
   enfield_black: { at: [[0, 0.94, 0.55]], pool: [2.2, 8] },
   cycle: { at: [], pool: [0, 0] },
   rickshaw: { at: [], pool: [0, 0] },
 };
-for (const n of ['maruti', 'maruti_red', 'maruti_green']) LAMPS[n] = { at: [[-0.48, 0.52, 1.52], [0.48, 0.52, 1.52]], pool: [3.0, 11] };
+for (const n of ['maruti', 'maruti_red', 'maruti_green']) LAMPS[n] = { at: [[-0.475, 0.655, 1.69], [0.475, 0.655, 1.69]], pool: [3.0, 11] };
 
 /**
  * Rear lamps in model space (measured on rear renders): the tail / brake lamp's centre (x: one each side at ±x, 0 a
@@ -203,7 +209,7 @@ for (const n of ['maruti', 'maruti_red', 'maruti_green']) LAMPS[n] = { at: [[-0.
 const REAR: Record<string, { x: number; y: number; w: number; h: number } | null> = {
   bus: { x: 1.05, y: 0.8, w: 0.22, h: 0.2 }, bus_green: { x: 1.05, y: 0.8, w: 0.22, h: 0.2 },
   autorickshaw: { x: 0.39, y: 0.68, w: 0.09, h: 0.08 }, tirri: { x: 0.39, y: 0.6, w: 0.1, h: 0.08 },
-  maruti: { x: 0.56, y: 0.6, w: 0.14, h: 0.12 }, maruti_red: { x: 0.56, y: 0.6, w: 0.14, h: 0.12 }, maruti_green: { x: 0.56, y: 0.6, w: 0.14, h: 0.12 },
+  maruti: { x: 0.41, y: 0.75, w: 0.15, h: 0.2 }, maruti_red: { x: 0.41, y: 0.75, w: 0.15, h: 0.2 }, maruti_green: { x: 0.41, y: 0.75, w: 0.15, h: 0.2 },
   swift: { x: 0.66, y: 0.85, w: 0.2, h: 0.13 }, ambassador: { x: 0.71, y: 0.89, w: 0.12, h: 0.12 },
   bolero: { x: 0.73, y: 0.92, w: 0.13, h: 0.12 }, truck: { x: 0.97, y: 0.84, w: 0.2, h: 0.14 },
   pulsar: { x: 0, y: 0.82, w: 0.12, h: 0.06 }, enfield: { x: 0, y: 0.58, w: 0.1, h: 0.07 },
@@ -374,7 +380,10 @@ export class Traffic {
       // the parts: geometry and material, and the colour each vehicle slot gives it
       const list: { geo: THREE.BufferGeometry; lod: THREE.BufferGeometry; mat: THREE.Material; shadow: boolean; colours: THREE.Color[] | null }[] = [];
       const colouring = (mat: THREE.Material): THREE.Color[] | null => {
-        if (mat.name === 'paint') return Array.from({ length: k.count }, (_, i) => new THREE.Color(CAR_COLOURS[(i * 7 + 3) % CAR_COLOURS.length]));
+        if (mat.name === 'paint') {
+          const pal = KIND_COLOURS[k.name] ?? CAR_COLOURS;
+          return Array.from({ length: k.count }, (_, i) => new THREE.Color(pal[(i * 7 + 3) % pal.length]));
+        }
         // photo-textured models: a little variation in how clean / faded each one is
         if ((mat as THREE.MeshStandardMaterial).map) return Array.from({ length: k.count }, (_, i) => new THREE.Color().setScalar(0.78 + 0.22 * (((i * 37) % 10) / 9)));
         return null;

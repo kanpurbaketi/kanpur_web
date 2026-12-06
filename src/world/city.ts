@@ -134,7 +134,7 @@ export class City {
       f.surf = SURF.grass;
       f.polygon(pk.pts, 0.03, COL.park);
       f.surf = SURF.concrete;
-      scatter(pk.pts, 110, trees, map.water.map((w) => w.pts));
+      if (pk.kind !== 'woods') scatter(pk.pts, 110, trees, map.water.map((w) => w.pts));   // (woods: the site plants its own, src/world/harshNagar.ts)
     }
     for (const f of map.furniture) if (f.t === 'tree') trees.push([f.p[0], f.p[1], hash2(f.p[0], f.p[1])]);
 

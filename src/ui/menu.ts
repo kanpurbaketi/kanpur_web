@@ -7,10 +7,9 @@ import { MapData, P2, centroid } from '../world/types';
 import { Hud, PX_PER_M } from './hud';
 import { account, type Run } from '../game/account';
 import { fmtNum, onLang, t, tk } from '../i18n';
-import { goExplore, goFree, settingsView, stagesView } from './shell';
+import { exploreView, goFree, settingsView, stagesView } from './shell';
 
 /** in Explore world (?explore): grown-up Ramu, weapons (src/player/gun.ts) */
-const EXPLORING = new URLSearchParams(location.search).has('explore');
 
 type Item = 'explore' | 'stages' | 'settings' | 'profile' | 'map' | 'places' | 'stats' | 'controls' | 'testing';
 // Testing (start a stage at any mission) only on the development server
@@ -64,9 +63,8 @@ export class Menu {
       for (const it of ITEMS) {
         const b = el('button', 'menu-item');
         b.innerHTML = `${ICONS[it]}<span></span>`;
-        // Explore world is a place to go, not a panel: in it, the same item leads back out
-        (b.lastElementChild as HTMLElement).textContent = t(it === 'explore' && EXPLORING ? 'explore.leave' : TITLE[it]);
-        b.addEventListener('click', () => (it === 'explore' ? (EXPLORING ? goFree() : goExplore()) : this.show(it)));
+        (b.lastElementChild as HTMLElement).textContent = t(TITLE[it]);
+        b.addEventListener('click', () => this.show(it));
         this.drop.append(b);
       }
     };
@@ -135,6 +133,7 @@ export class Menu {
     this.overlay.classList.add('on');
     if (!wasOpen) this.d.onPause(true);
     if (it === 'stages') this.renderStages();
+    else if (it === 'explore') this.body.append(exploreView());
     else if (it === 'settings') this.body.append(settingsView({ onLogout: () => goFree() }));
     else if (it === 'profile') this.renderProfile();
     else if (it === 'map') { if (this.d.hud.guide) this.cityView = false; this.renderMap(); }

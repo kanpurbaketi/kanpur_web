@@ -80,6 +80,8 @@ const params = new URLSearchParams(location.search);
 /** a test start (menu → Testing, development only): the mission to begin the stage at */
 /** Explore world (menu → Explore world): free roam as grown-up Ramu, with weapons (src/player/gun.ts) */
 const EXPLORE = params.has('explore');
+/** whose world is explored: 1 Moti Jheel as Ramu (the daakus), 2 Harsh Nagar as Vicky (?explore=2: on the road, by day) */
+const EXPLORE_N = EXPLORE ? Number(params.get('explore')) || 1 : 0;
 /** m from the mela's edge at which its people start loading (they take a few seconds to come in) */
 const MELA_NEAR = 150;
 const TEST_FROM = import.meta.env.DEV && params.has('debug') ? Number(params.get('from')) || 0 : 0;
@@ -91,8 +93,9 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const open = new Set(playable(manifest).map((p) => p.id));
   // a stage plays in its own area (stage 2: harsh_nagar, which is not a part of the city grid); in development
   // ?debug&area=harsh_nagar opens it without the stage, for testing
-  let AREA = play?.stage.area ?? params.get('area') ?? HOME;
-  const stageArea = !!play?.stage.area || (import.meta.env.DEV && params.has('debug') && AREA === 'harsh_nagar');
+  const exploreArea = !play && EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.area ?? null : null;
+  let AREA = play?.stage.area ?? exploreArea ?? params.get('area') ?? HOME;
+  const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && AREA === 'harsh_nagar');
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
   const site = siteOf(map.area);
@@ -169,7 +172,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   world.addFloor((x, z) => FOOTPATHS.at(x, z) || null);           // up on the raised footpaths, not in them
   for (const [x, z, r] of detail.obstacles) world.addPost(x, z, r);
   // Explore world: nobody about but the daakus (the mela, the well, the rides, the street vendors leave their people out)
-  population.on = !(EXPLORE && !play);
+  // (stage 2's world, Harsh Nagar, keeps its people and traffic: there are no daakus there)
+  population.on = !(EXPLORE_N === 1 && !play);
   // the mela is part of the Moti Jheel map only (its coordinates are fixed to Tulsi Upvan)
   const mela = site.mela ? new Mela(map, NIGHT ? lightPool : null, desktop) : null;
   if (mela) {
@@ -248,7 +252,12 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   // a stage starts where it starts (stage 1: the chowk); roaming free, where menu → Places says (the chowk unless changed)
   const part2 = (import.meta.env.DEV && params.has('debug') && ['2', '3'].includes(params.get('part') ?? '')) || TEST_FROM >= 4;   // test starts inside the mela: stage 1's parts 2, 3
-  const spawnMode = play ? (!site.mela ? 'site' : part2 ? 'inside' : 'shivaji') : params.get('spawn') ?? (site.mela ? startChoice() : siteSpawn ? 'site' : null);
+  const road = !play && EXPLORE_N === 2 && built?.paan ? built.paan.front : null;   // Explore world 2: Vicky on the road, by the paan shop
+  const spawnMode = play ? (!site.mela ? 'site' : part2 ? 'inside' : 'shivaji') : params.get('spawn') ?? (site.mela ? startChoice() : road ? 'road' : siteSpawn ? 'site' : null);
+  if (spawnMode === 'road' && road) {   // a few steps up the road from the counter (clear of the pole beside it)
+    const f = built!.paan!.frontFace;
+    spawn = [road.x + Math.cos(f) * 3, road.z - Math.sin(f) * 3];
+  }
   if (spawnMode === 'shivaji') spawn = SHIVAJI_START;   // by the statue, the Shivaji Putla gate ahead (the real start of stage 1)
   if (spawnMode === 'mela') spawn = [TEAR.x - 3.5, TEAR.z]; // in the alley outside the torn place in the cloth wall
   if (spawnMode === 'inside') spawn = [TEAR.x + 2.2, TEAR.z]; // the game starts in the mela, just past the tear (beside the stage entry)
@@ -257,9 +266,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     const d = Math.hypot(p[0] - spawn[0], p[1] - spawn[1]);
     if (d < bd) [bd, best] = [d, p];
   }
-  if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || spawnMode === 'site') best = spawn;
+  if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || spawnMode === 'site' || spawnMode === 'road') best = spawn;
   const spawnY = spawnMode === 'site' ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
   ramu.position.set(best[0], spawnY, best[1]);
+  if (spawnMode === 'road' && built?.paan) {     // along the road, not into the gumti (its counter faces the road)
+    const f = built.paan.frontFace;
+    ramu.faceTowards(best[0] + Math.cos(f) * 5, best[1] - Math.sin(f) * 5);
+    ramu.yaw = ramu.facing;
+  }
   const spawnAt: [number, number] = [best[0], best[1]];
   // the play of this stage: time played (not paused), sent every minute and on leaving; reaching the mela ends stage 1
   const run = { played: 0, beat: 60, done: false, finishS: 0 };
@@ -296,7 +310,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   };
   // life bar: vehicles hurt; a knockout wakes Ramu back at the spawn point
   let daakus: Daakus | null = null;
-  const health = new Health(() => { ramu.standAt(spawnAt[0], spawnAt[1], spawnY); ramu.releaseKeys(); stats.count('knockouts'); daakus?.calm(); }, play?.stage.lead);
+  const health = new Health(() => { ramu.standAt(spawnAt[0], spawnAt[1], spawnY); ramu.releaseKeys(); stats.count('knockouts'); daakus?.calm(); }, play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined));
   if (params.has('debug')) (window as unknown as { __health: Health }).__health = health;
   // goons (dark-clothed men in the crowd) run at Ramu and punch / kick; his own punch staggers them
   const mugged = (d: number) => { const was = health.value; health.hurt(d); if (health.value < was) { ramu.flinch(); void playSfx('punch', 0.9); } };
@@ -770,13 +784,13 @@ async function boot(): Promise<void> {
     return;
   }
   // roaming free: Ramu at the chowk, a message if a stage could not start, else a word on what to do
-  const shown = loadingScreen({ place: tk('place.moti_jheel'), minS: 0, ads: false }, ready);
+  const shown = loadingScreen({ place: tk(EXPLORE_N === 2 ? 'place.harsh_nagar' : 'place.moti_jheel'), minS: 0, ads: false }, ready);
   await main(null);
   await shown;
   guardBack();
   const msg = params.get('msg');
   if (msg) history.replaceState(null, '', location.pathname);
-  toast(msg?.startsWith('stage.') ? tk(msg, { n: params.get('n') ?? '' }) : t(EXPLORE ? (isTouch ? 'explore.welcome.touch' : 'explore.welcome') : 'free.welcome'), EXPLORE ? 10 : 7);
+  toast(msg?.startsWith('stage.') ? tk(msg, { n: params.get('n') ?? '' }) : t(EXPLORE ? (isTouch ? (EXPLORE_N === 2 ? 'explore.welcome2.touch' : 'explore.welcome.touch') : EXPLORE_N === 2 ? 'explore.welcome2' : 'explore.welcome') : 'free.welcome'), EXPLORE ? 10 : 7);
 }
 
 boot().catch((e) => {

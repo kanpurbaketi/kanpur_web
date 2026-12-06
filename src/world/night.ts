@@ -10,9 +10,11 @@ import * as THREE from 'three';
 */
 
 const q = new URLSearchParams(location.search);
-export const NIGHT = q.get('time') !== 'day' && q.get('stage') !== '2';
+/** stage 2, or its world in Explore world (?explore=2) */
+const STAGE2 = q.get('stage') === '2' || (!q.has('stage') && q.get('explore') === '2');
+export const NIGHT = q.get('time') !== 'day' && !STAGE2;
 /** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
-export const DAWN = !NIGHT && q.get('stage') === '2' && q.get('time') !== 'day';
+export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';
 export const nightUniform = { value: NIGHT ? 1 : 0 };
 
 export interface LightSource { x: number; y: number; z: number; color: THREE.Color; intensity: number; range: number }

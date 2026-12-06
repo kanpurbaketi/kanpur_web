@@ -28,12 +28,45 @@ export function goStage(n: number): void {
   u.searchParams.set('stage', String(n));
   location.href = u.toString();
 }
-/** Explore world: the same Moti Jheel, roaming free, as grown-up Ramu with weapons (?explore) */
-export function goExplore(): void {
+/** Explore world: a stage's part of Kanpur, roaming free with weapons, as that stage's grown-up lead
+    (?explore: stage 1's Moti Jheel as Ramu; ?explore=2: stage 2's Harsh Nagar as Vicky, on the road by the paan shop) */
+export function goExplore(n = 1): void {
   const u = new URL(location.href);
   u.search = '';
-  u.searchParams.set('explore', '');
+  u.searchParams.set('explore', n === 1 ? '' : String(n));
   location.href = u.toString();
+}
+/** the stage whose world is being explored (0: not exploring) */
+export function exploring(): number {
+  const q = new URLSearchParams(location.search);
+  return q.has('explore') ? Number(q.get('explore')) || 1 : 0;
+}
+
+/** the worlds to explore: one card per built stage that has its own (the unlocked ones can be entered), and a way out */
+export function exploreView(): HTMLElement {
+  const wrap = el('div', 'sh-stages');
+  const unlocked = new Set(account.me?.unlocked ?? [1, 2]);
+  const here = exploring();
+  for (const s of STAGES) {
+    if (!s.built || !s.area) continue;
+    const open = unlocked.has(s.n), now = s.n === here;
+    const b = el('button', 'sh-stage' + (open ? '' : ' locked') + (now ? ' here' : ''));
+    b.type = 'button';
+    b.disabled = !open || now;
+    const name = el('span', 'sh-stage-t', tk(`explore.world.${s.n}`));
+    const state = el('span', 'sh-stage-s', now ? t('explore.here') : !open ? `🔒 ${t('stage.locked')}` : `▶ ${t('explore.go')}`);
+    b.append(el('span', 'sh-stage-n', String(s.n)), el('span', 'sh-stage-l', t('explore.worldOf', { n: s.n })), name, state);
+    b.setAttribute('aria-label', `${t('explore.worldOf', { n: s.n })}: ${name.textContent}, ${state.textContent}`);
+    b.addEventListener('click', () => goExplore(s.n));
+    wrap.append(b);
+  }
+  if (here) {
+    const out = el('button', 'sh-btn ghost', t('explore.leave'));
+    out.type = 'button';
+    out.addEventListener('click', () => goFree());
+    wrap.append(out);
+  }
+  return wrap;
 }
 /** back to roaming free (no stage), with a message to show (an i18n key, and the stage it is about) */
 export function goFree(msg?: string, n?: number): void {

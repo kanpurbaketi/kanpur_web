@@ -642,7 +642,7 @@ void main() {
     }
     if (punchLand >= 0 && (punchLand -= dt) < 0) {
       punchLand = -1;
-      const t = ramu.isPunching ? punchTarget() : null;
+      const t = ramu.isPunching && ramu.punchClip === 'punch' ? punchTarget() : null;   // (a shove, in crowd control, is the story's)
       const r = t ? t.crowd.hit(ramu.position.x, ramu.position.z, t.fx, t.fz) : null;
       if (r) void playSfx('punch', r === 'block' ? 0.35 : r === 'out' ? 1.2 : 1);   // a blocked one only glances
       if (r === 'hit' || r === 'out') stats.count('punches');

@@ -23,7 +23,7 @@ import { phoneVoice } from './phone';
  people end up, what is set) still happens. update(dt) runs every frame after Ramu's, while the game is not paused.
 */
 
-export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'vicky' | 'pa' | 'woman' | 'paanwala' | 'pa_live';
+export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'vicky' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali';
 /** heard through a phone (their recordings filtered as a phone line) */
 const ON_PHONE = new Set<Who>(['pa']);
 

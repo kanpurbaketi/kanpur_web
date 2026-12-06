@@ -44,6 +44,9 @@ export interface Ride extends RidePose {
 }
 
 /** Ramu: third-person walk / run / jump with an orbit camera. Port of kanpur/game/scripts/player/ramu.gd. */
+/** the shove (the punch key in crowd control): played this much faster than the clip, its hands meeting the chest this far in */
+const SHOVE_SPEED = 1.6, SHOVE_LANDS = 0.55;
+
 export class Ramu {
   readonly root = new THREE.Group();
   readonly model = new THREE.Group();
@@ -55,6 +58,8 @@ export class Ramu {
   jumps = 0;
   /** punches thrown so far (the game checks it to see when one was thrown) */
   punches = 0;
+  /** what the punch key plays: his punch, or (crowd control, stage 2) a two-handed shove that hurts nobody */
+  punchClip: 'punch' | 'shove' = 'punch';
   /** seconds left of being knocked about (no control while it runs) */
   stun = 0;
   /** laid out (the life bar ran out): he falls and lies there until the game wakes him */
@@ -277,7 +282,7 @@ export class Ramu {
 
   /** how long after a punch starts the fist lands, seconds (at the admin's punch speed) */
   get punchDelay(): number {
-    return PUNCH_LANDS / this.cfg.punchSpeed;
+    return this.punchClip === 'shove' ? SHOVE_LANDS / SHOVE_SPEED : PUNCH_LANDS / this.cfg.punchSpeed;
   }
 
   /** He has been hit: a short recoil (a punch of his own already in the air still goes through). */
@@ -466,10 +471,10 @@ export class Ramu {
       this.punching = true;
       this.punchT = 0;
       this.punches++;
-      const a = this.actions.punch;
+      const a = this.actions[this.punchClip] ?? this.actions.punch;
       a.reset();
-      a.timeScale = this.cfg.punchSpeed;
-      this.play('punch', 0.05);
+      a.timeScale = this.punchClip === 'punch' ? this.cfg.punchSpeed : SHOVE_SPEED;
+      this.play(this.actions[this.punchClip] ? this.punchClip : 'punch', 0.05);
     }
     this.punchQueued = false;
     if (this.pose) {                         // held: sitting in a chair (a scene); a gesture may play over it
@@ -861,7 +866,7 @@ export class Ramu {
         if (ONCE.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
         this.actions[clip.name] = a;
       }
-      this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions.punch) this.punching = false; });
+      this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions.punch || e.action === this.actions.shove) this.punching = false; });
       this.play('idle', 0);
     }).catch((e) => console.error('Ramu model failed to load', e));
   }
@@ -999,7 +1004,7 @@ totalEmissiveRadiance = diffuseColor.rgb * uGlow;`);
       const g = this.play('get_up', 0);
       if (g) g.timeScale = 1.6;
     } else if (this.punching) {
-      this.play('punch', 0.05);
+      this.play(this.actions[this.punchClip] ? this.punchClip : 'punch', 0.05);
     } else if (this.reel > 0 && A[this.reelClip]) {
       const h = this.play(this.reelClip, 0.06);
       if (h) h.timeScale = this.reelClip === 'hit' ? 2.4 : 2.0;

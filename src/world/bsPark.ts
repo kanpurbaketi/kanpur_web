@@ -153,7 +153,7 @@ export class BsPark {
     const SW2 = 7, F0 = STAGE_F0, F1 = STAGE_F1, H = STAGE_H;
     box(SW2 * 2, H, F1 - F0, 0, H / 2, (F0 + F1) / 2, M.stageSkirt);
     box(SW2 * 2 + 0.05, 0.03, F1 - F0 + 0.05, 0, H + 0.015, (F0 + F1) / 2, M.stageCarpet);
-    for (let k = 0; k < 4; k++) box(2.2, 0.3 * (k + 1), 0.35, -SW2 - 1.3, 0.15 * (k + 1), F1 - 1.5 - k * 0.35, M.steel, Math.PI / 2);   // the steps at the side
+    for (let k = 0; k < 4; k++) box(0.35, 0.3 * (k + 1), 1.6, -SW2 - 0.175 - (3 - k) * 0.35, 0.15 * (k + 1), STEPS_F, M.steel);   // the steps at the side, up toward the stage
     const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(SW2 * 2, 4.6), new THREE.MeshStandardMaterial({ map: backdropTexture(), roughness: 0.75 }));
     backdrop.position.set(0, H + 2.3, F1 - 0.15);
     backdrop.rotation.y = Math.PI;
@@ -239,6 +239,8 @@ export class BsPark {
   }
 }
 
+/** the steps up to the stage, at its right-hand side (-x): their middle, along f; they climb from x -8.4 to -7 */
+export const STEPS_F = 38.9;
 export const STAGE_F0 = 36, STAGE_F1 = 42, STAGE_H = 1.2;
 
 /** geometries gathered by material, merged into one mesh each */

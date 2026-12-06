@@ -235,6 +235,11 @@ a switch:
 4. **The PA, mission 3a and the fixing** (beats 13–17): the "hold E" jobs, the generator running.
 5. **Crowd control:** fans, the push, the pressure bar; Bips' and Sharma ji's arrivals and escorts (beats 18–20). New
    looks and cars.
+   *Built (2026-12-06):* `src/game/crowdControl.ts` (fans, the shove on the punch key, the guards' shoves, the escort),
+   `src/game/story/stage2c.ts` (the seated audience and the standing crowd as figures, the white Bolero and the black
+   Ambassador with its red light at the kerb, the two escorts, 45 s of keeping them clear, a full bar restarting the
+   part), `src/ui/pressure.ts`; the stage's side steps rebuilt to climb toward the stage. Test start 5. Still to come:
+   the new looks (Bips' costume, Bahubali's safari suit and chain, the guards in black safari), the crowd's chanting.
 6. **The show and mission 4** (beats 21–22): the swagat, the dance, spotlights, music, the barrier jumpers.
 7. **The blackout, Bahubali, mission 5** (beats 23–27): the torch, the two daakus, the stone, the fight, the fix, the happy
    dance.

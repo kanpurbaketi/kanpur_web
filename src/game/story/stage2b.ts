@@ -11,6 +11,7 @@ import { Person } from '../../world/person';
 import { Smoke } from '../../world/smoke';
 import type { Director } from './director';
 import { Engine } from './sfx';
+import { seatAudience, stage2c } from './stage2c';
 import type { StoryHooks } from './stage1';
 
 /*
@@ -23,7 +24,8 @@ import type { StoryHooks } from './stage1';
    the evening (beat 16) a time-lapse over the venue: the light goes from afternoon to dusk to night, the floods and the
                bulb strings come on (night.ts setNightLevel)
    mission 3   then, back to the venue's outer gate for the guests (beat 17)
- Test starts: from 3, the PA (part 1's arrival skipped); from 4, the night, at the generator room's door.
+ Test starts: from 3, the PA (part 1's arrival skipped); from 4, the night, at the generator room's door; from 5, the
+ guests (src/game/story/stage2c.ts).
 */
 
 /** the baksa, as part 1 leaves it: in his left hand */
@@ -94,20 +96,23 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
     });
     await evening(d, ramu, park);
   } else {
-    // the night test start: the work done, the generator running, the box at the door, Vicky outside it
+    // the night test starts (4: at the generator room's door; 5: at the gate, the guests coming): the work done, the generator running, the box at the door, Vicky outside it
     putDown(baksa, world, ramu, L(SPOT.baksa[0], SPOT.baksa[1]));
     void engine.start();
     setNightLevel(1);
     v.setLights(true);
   }
-  ramu.standUp(v.genDoor.x, v.genDoor.z, 0);
-  ramu.faceTowards(v.staffGap.x, v.staffGap.z);
-  ramu.yaw = ramu.facing;
-
-  // mission 3 goes on: to the outer gate, for the guests
-  await d.mission(3, 'm.s2.gate', [{ at: [v.outerGate.x, v.outerGate.z], hint: 'm.s2.gate.h1', done: near(v.outerGate, 2.5) }]);
-  hooks.step(3);
-  await hooks.done('story.s2.part2a', true);
+  // the audience in their seats, the poor crowd standing round them
+  seatAudience(park, world);
+  if (from <= 4) {
+    ramu.standUp(v.genDoor.x, v.genDoor.z, 0);
+    ramu.faceTowards(v.staffGap.x, v.staffGap.z);
+    ramu.yaw = ramu.facing;
+    // mission 3 goes on: to the outer gate, for the guests
+    await d.mission(3, 'm.s2.gate', [{ at: [v.outerGate.x, v.outerGate.z], hint: 'm.s2.gate.h1', done: near(v.outerGate, 2.5) }]);
+    hooks.step(3);
+  }
+  await stage2c(d, ramu, park, world, hooks, paPerson);
 }
 
 /**

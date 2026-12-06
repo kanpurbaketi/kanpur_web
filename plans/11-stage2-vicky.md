@@ -18,13 +18,13 @@ This part covers the story up to Vicky reaching the park, which is decorated for
    - the paan shop (or just "the nearest road corner", and I'll place it);
    - Brijendra Swaroop Park, ideally its main gate.
 2. ~~Vicky's look.~~ **Decided:** Vicky is the grown-up Ramu model (`ramu_adult_rig`) as it is.
-3. **The baksa.** "Humara baksa" is read here as his electrician's box: a dented tin box with a handle, carried in one hand. Is that right, or is it a bag?
-4. **Rating.** The opening has bottles and a woman in his bed. Should the stage card carry an "18+" tag?
+3. ~~The baksa.~~ **Decided:** his electrician's tin box (dented, with a handle), carried in one hand.
+4. ~~Rating.~~ **Decided:** stage 2 is marked 18+. The stage card and the intro show an "18+" tag (`Stage.rating` in `stages.ts`, i18n `stage.rating18`). The stage starts only after a one-time "I am 18 or older" confirmation, kept with the account and in the browser.
 
 ## The script, beat by beat
 | # | Beat | In the game |
 |---|------|-------------|
-| 0 | **Loading → intro card** | "Stage 2: Bijli ka theka" (working title) in Harsh Nagar. Start. |
+| 0 | **Loading → intro card** | "Stage 2: Bijli ka theka" (working title) in Harsh Nagar, with the 18+ tag (and the confirmation, the first time). Start. |
 | 1 | **Dawn on the tank** (cutscene) | **Opening shot:** a slow push-in across Harsh Nagar's rooftops to the top of the water tank, at early light with a low sun and haze. **On the flat top:**<ul><li>a thin mattress (gadda) and a blanket;</li><li>Vicky asleep on his back, the blanket over his legs only, in his vest (the model's shirtless texture, see 4);</li><li>beside him, a woman asleep on her side, facing away, her bare back to the camera and the blanket up to her waist; her face is never seen;</li><li>3–5 empty and half-empty bottles (a desi tharra bottle, a beer bottle on its side), a steel glass and a namkeen packet;</li><li>his phone next to his head.</li></ul>**Framing rule:** the woman is only ever seen from behind, at a distance or soft-focused. Nothing more is shown. |
 | 2 | **The call** | The phone buzzes and rings: a ringtone plus a vibration rattle on the tank's steel. The screen lights up "Unknown". Lying down, eyes shut, he gropes for it and answers. *Vicky: "Kaun hai bhai, subah subah call pel raha hai?"* · *Caller (voice only, phone filter): "PA bol rahe hain."* · *Vicky: "Kiska PA, dada?"* · *Caller: "Sharma ji ka PA."* |
 | 3 | **He sits up** | He sits up straight, wide awake, the blanket sliding off his legs: *"Namaste sir! Kaise yaad kiya?"* · *Caller: "Aaj program hai. Lighting aur bijli tumhe dekhni hai. Yaad rahe, gadbad nahi honi chahiye."* · *Vicky: "Are maalik, ek mauka diya hai, niraash nahi karenge."* The call cuts (a beep). He looks at the phone. |
@@ -62,7 +62,7 @@ Every cutscene can be skipped (Skip / Enter), landing in the same end state, as 
 - Gather these checks into a **site module per area**: `src/world/sites/motiJheel.ts`, `src/world/sites/harshNagar.ts`.
   - Each site has `build(map, scene, lights)`, `spawn`, `crowd`, `update` and `clearings`.
   - `main.ts` picks the site by `map.area`. Stage 1 must behave exactly as before.
-- **`stages.ts`:** `{ n: 2, built: true, area: 'harsh_nagar' }`.
+- **`stages.ts`:** `{ n: 2, built: true, area: 'harsh_nagar', rating: 18 }`. The menu's card and the ⓘ show the tag; the 18+ confirmation is stored in `account.ts` / localStorage.
 - **`TEST_STARTS[2]`:**
   - `from=1`: the tank top, after the call;
   - `from=2`: the stair's foot;

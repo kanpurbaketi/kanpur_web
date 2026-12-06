@@ -179,6 +179,13 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const f of mela.floors) world.addFloor(f);
     for (const ring of mela.walls) world.addWall(ring, 3.4);
   }
+  // the site's own structures (stage 2: Harsh Nagar's water tank, src/world/waterTank.ts)
+  const built = site.build?.(map) ?? null;
+  if (built) {
+    scene.add(built.group);
+    for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0, w.camH, w.thin, w.base);
+    for (const f of built.floors) world.addFloor(f);
+  }
   const landmarks = new Landmarks(map);
   scene.add(landmarks.group);
   for (const [x, z, r] of landmarks.posts) world.addPost(x, z, r);
@@ -231,8 +238,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // (Harsh Nagar, stage 2: by the paan shop on Chandra Gupta Road, until the stage starts Vicky on the water tank)
   // (another area: where its site says, stage 2's at the foot of the water tank)
   const m = map.landmarks.moti_jheel_metro ?? [0, 0];
-  const siteSpawn = site.spawn(map);
-  let spawn: [number, number] = siteSpawn ?? [m[0] + 6, m[1] + 45]; // just south of the station, facing it
+  const siteSpawn = site.spawn(map, built);
+  let spawn: [number, number] = siteSpawn ? [siteSpawn[0], siteSpawn[1]] : [m[0] + 6, m[1] + 45]; // just south of the station, facing it
   if (params.get('spawn') && !['mela', 'inside', 'metro', 'shivaji'].includes(params.get('spawn')!)) {
     const [lat, lon] = params.get('spawn')!.split(',').map(Number);
     spawn = project(map, lat, lon);
@@ -249,7 +256,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     if (d < bd) [bd, best] = [d, p];
   }
   if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || spawnMode === 'site') best = spawn;
-  ramu.position.set(best[0], 0, best[1]);
+  const spawnY = spawnMode === 'site' ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
+  ramu.position.set(best[0], spawnY, best[1]);
   const spawnAt: [number, number] = [best[0], best[1]];
   // the play of this stage: time played (not paused), sent every minute and on leaving; reaching the mela ends stage 1
   const run = { played: 0, beat: 60, done: false, finishS: 0 };
@@ -286,7 +294,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   };
   // life bar: vehicles hurt; a knockout wakes Ramu back at the spawn point
   let daakus: Daakus | null = null;
-  const health = new Health(() => { ramu.position.set(spawnAt[0], 0, spawnAt[1]); ramu.releaseKeys(); stats.count('knockouts'); daakus?.calm(); }, play?.stage.lead);
+  const health = new Health(() => { ramu.standAt(spawnAt[0], spawnAt[1], spawnY); ramu.releaseKeys(); stats.count('knockouts'); daakus?.calm(); }, play?.stage.lead);
   if (params.has('debug')) (window as unknown as { __health: Health }).__health = health;
   // goons (dark-clothed men in the crowd) run at Ramu and punch / kick; his own punch staggers them
   const mugged = (d: number) => { const was = health.value; health.hurt(d); if (health.value < was) { ramu.flinch(); void playSfx('punch', 0.9); } };
@@ -673,7 +681,7 @@ void main() {
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
-      if (play.stage.n === 2) { void stage2(director, ramu, map, hooks, TEST_FROM || 1); return; }
+      if (play.stage.n === 2) { void stage2(director, ramu, map, built?.tank ?? null, hooks, TEST_FROM || 1); return; }
       const part = import.meta.env.DEV && params.has('debug') && mela ? params.get('part') : null;
       if (part === '2') void stage1Part2(director, ramu, mela!, hooks, Number(params.get('from')) || 4);   // (&from=5: at the seat's mission)
       else if (part === '3') void stage1Part3(director, ramu, mela!, hooks, (params.get('leg') as Part3From | null) ?? 'start');

@@ -41,8 +41,9 @@ export class CollisionWorld {
     }
   }
 
-  addWall(ring: P2[], h: number, cam = true, camH = h, thin = false): void {
-    this.addRing(ring, h, cam, camH, 0, thin);
+  /** `base`: where it starts (a railing up on a gallery: walkers below pass under it) */
+  addWall(ring: P2[], h: number, cam = true, camH = h, thin = false, base = 0): void {
+    this.addRing(ring, h, cam, camH, base, thin);
   }
 
   addFloor(f: (x: number, z: number) => number | null): void {

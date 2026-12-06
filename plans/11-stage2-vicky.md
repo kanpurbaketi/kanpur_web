@@ -171,7 +171,18 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
    - `src/game/story/stage2.ts`: the two missions (out of the compound → the paan shop; → the park gate), then "Mission passed".
    - The 18+ tag on the card, and a one-time "I am 18 or older" (`shell.ts ageCheck`, kept in the browser; it isn't stored with the account yet).
    - Stage 1 starts as before.
-4. **The water tank:** model, collision, ladder and stair; walk it down.
+4. **The water tank** (done): `src/world/waterTank.ts`, built in code like the maut ka kuan, not in Blender, so its walkable parts and colliders are worked out from the same numbers.
+   - **The structure:**
+     - 8 columns with ring beams, the tank 16 m up (its wall painted, with a Jal Sansthan band, rain streaks and damp), and a railed gallery round it.
+     - A flat roof at 21 m with vents, a manhole and a lightning rod.
+     - A ladder from the roof to the gallery.
+     - A steel stair winding almost a full turn outside the columns, from the gate's side up into an opening in the gallery. The opening's low end is railed, so the way down is the long way round from the ladder, level with the stair's top.
+     - A walled compound with its gate on the west, and a Jal Sansthan board.
+   - **In the stage:**
+     - Stage 2 starts on the roof.
+     - "E — climb down/up the ladder", with `hang_idle` standing in for the ladder clip until step 5.
+     - Mission 1's hints: ladder → round the gallery to the stair's top → down and out of the gate → the paan shop.
+   - **Checked** with the game's own collision: the gallery, the stair and the gate all walkable from roof to road; the short way is railed; the compound wall holds. 60 fps.
 5. **Vicky:** adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
 6. **The opening:** the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.
 7. **The paan shop** and mission 1 (beats 6–10).

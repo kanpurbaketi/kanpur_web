@@ -6,7 +6,9 @@
  defaults. The mela's own checks in src/world (melaSite.ts inMela and its users) stay where they are: the mela is only
  in the Moti Jheel map, and they already ask for it by area.
 */
+import type * as THREE from 'three';
 import type { MapData } from './types';
+import { WaterTank } from './waterTank';
 
 export interface Site {
   /** the i18n key of the place's name (loading page, profile) */
@@ -15,8 +17,18 @@ export interface Site {
   crowd: number;
   /** the stage-1 world: the mela, its route, the Nagar Nigam, the cart keepers and the line at the gate */
   mela: boolean;
-  /** where the player starts when nothing else says (x, z), or null: by the Moti Jheel metro (the old default) */
-  spawn(map: MapData): [number, number] | null;
+  /** where the player starts when nothing else says (x, z, and how high), or null: by the Moti Jheel metro (the old default) */
+  spawn(map: MapData, built: SiteBuild | null): [number, number, number] | null;
+  /** the site's own structures (stage 2: the water tank), built once the map is in */
+  build?(map: MapData): SiteBuild | null;
+}
+
+/** what a site builds: its meshes, and what Ramu walks on and into; `tank` for the story */
+export interface SiteBuild {
+  group: THREE.Group;
+  walls: { ring: [number, number][]; h: number; base: number; camH: number; thin: boolean }[];
+  floors: ((x: number, z: number) => number | null)[];
+  tank?: WaterTank;
 }
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
@@ -25,8 +37,14 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    // at the foot of the water tank, on the road side (until the tank is built: then up on its top, stage 2's start)
-    spawn: (map) => { const t = map.landmarks.water_tank; return t ? [t[0] + 4, t[1] + 12] : null; },
+    // up on the water tank's roof (stage 2 starts there)
+    spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },
+    build: (map) => {
+      const t = map.landmarks.water_tank;
+      if (!t) return null;
+      const tank = new WaterTank(t[0], t[1]);
+      return { group: tank.group, walls: tank.walls, floors: tank.floors, tank };
+    },
   },
 };
 

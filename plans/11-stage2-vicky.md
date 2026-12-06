@@ -1,0 +1,180 @@
+# Stage 2, part 1: Vicky ("Bicky"), the water tank, the paan shop, on to Brijendra Swaroop Park
+
+## Context
+Stage 2 has a new lead character and a new part of Kanpur.
+
+**The lead:**
+- Vicky, whom everyone calls "Bicky", is a grown man who does lighting and electrics for events.
+- He wakes up on top of Harsh Nagar's water tank after a night of drinking.
+- A call from the PA of a local politician (Sharma ji) gets him moving. Tonight's programme at Brijendra Swaroop Park needs its lights and power, and he can't mess it up.
+
+**The setting:** Stage 1 plays in `moti_jheel`. Stage 2 plays in a new OSM part around Harsh Nagar, built with the existing pipeline in `tools/osm/`, so the streets between the tank, the paan shop and the park are the real ones.
+
+This part covers the story up to Vicky reaching the park, which is decorated for the political event (a local politician coming, a dance performance). What happens at the park is a later plan.
+
+## Open questions (needed before building)
+1. **Exact places.** OSM has no name for Harsh Nagar or for Brijendra Swaroop Park. Photon and Nominatim find neither, and the local copy in `data/raw/` has no match. The water tank in Harsh Nagar isn't tagged either. I need three Google Maps pins (or lat/lon):
+   - the water tank Vicky sleeps on;
+   - the paan shop (or just "the nearest road corner", and I'll place it);
+   - Brijendra Swaroop Park, ideally its main gate.
+2. **Vicky's look.** Age, build, face, clothes (vest and lungi in bed, then a shirt over trousers or jeans?), moustache?
+   - Does he reuse the grown-up Ramu model (`ramu_adult_rig`, Mixamo-rigged) with a new face and clothes, or get a new model?
+3. **The baksa.** "Humara baksa" is read here as his electrician's box: a dented tin box with a handle, carried in one hand. Is that right, or is it a bag?
+4. **Rating.** The opening has bottles and a woman in his bed. Should the stage card carry an "18+" tag?
+
+## The script, beat by beat
+| # | Beat | In the game |
+|---|------|-------------|
+| 0 | **Loading → intro card** | "Stage 2: Bijli ka theka" (working title) in Harsh Nagar. Start. |
+| 1 | **Dawn on the tank** (cutscene) | **Opening shot:** a slow push-in across Harsh Nagar's rooftops to the top of the water tank, at early light with a low sun and haze. **On the flat top:**<ul><li>a thin mattress (gadda) and a blanket;</li><li>Vicky asleep on his back, the blanket over his legs only, bare-chested, in a lungi or shorts;</li><li>beside him, a woman asleep on her side, facing away, her bare back to the camera and the blanket up to her waist; her face is never seen;</li><li>3–5 empty and half-empty bottles (a desi tharra bottle, a beer bottle on its side), a steel glass and a namkeen packet;</li><li>his phone next to his head.</li></ul>**Framing rule:** the woman is only ever seen from behind, at a distance or soft-focused. Nothing more is shown. |
+| 2 | **The call** | The phone buzzes and rings: a ringtone plus a vibration rattle on the tank's steel. The screen lights up "Unknown". Lying down, eyes shut, he gropes for it and answers. *Vicky: "Kaun hai bhai, subah subah call pel raha hai?"* · *Caller (voice only, phone filter): "PA bol rahe hain."* · *Vicky: "Kiska PA, dada?"* · *Caller: "Sharma ji ka PA."* |
+| 3 | **He sits up** | He sits up straight, wide awake, the blanket sliding off his legs: *"Namaste sir! Kaise yaad kiya?"* · *Caller: "Aaj program hai. Lighting aur bijli tumhe dekhni hai. Yaad rahe, gadbad nahi honi chahiye."* · *Vicky: "Are maalik, ek mauka diya hai, niraash nahi karenge."* The call cuts (a beep). He looks at the phone. |
+| 4 | **Getting dressed** | He gets up, picks his shirt off the railing, puts it on (one arm, then the other) and buttons two buttons. Phone into his pocket. |
+| 5 | **The girl** | Without turning round, the woman says: *"Jaate jaate bus ka kiraya dekar jaao."* · Vicky, already walking: *"Are hato."* A dismissive wave. |
+| 6 | **Stage starts** | Control goes to Vicky on the tank top. **Mission 1:** "Get to the paan shop". |
+| 7 | **Down the ladder** | At the tank's rim, a steel ladder on one side goes down to the gallery ring under the bowl. "E — climb down" plays the climb (a ladder clip, locked to the rungs, camera behind). |
+| 8 | **The spiral stair** | From the gallery, a circular stair winds round the tank's central shaft to the ground. He walks it freely, a ramp for collision as on the maut ka kuan, with the rail stopping falls. Waypoint at the stair's foot. |
+| 9 | **To the paan shop** | Out of the tank compound's gate onto the road, then along real Harsh Nagar streets (OSM) to the paan gumti. Morning street life: milk cycles, a sweeper, autos. |
+| 10 | **At the paan shop** (within about 2.5 m of the counter) | **Cutscene:** *Vicky: "Paan lagao ek, aur humara baksa de do."* The paanwala folds a paan (leaf, katha, chuna, supari: the fold-and-hand clip) and hands it over. Vicky puts it in his mouth and chews (`chew` loop, a cheek bulge if the face rig allows). The paanwala reaches under the counter and thumps the baksa onto it. Vicky picks it up in his left hand. |
+| 11 | **Mission 2** | "Go to Brijendra Swaroop Park". The baksa stays in his hand from here on: an upper-body carry layer, so he still walks and runs, and the box swings. Waypoint at the park gate. |
+| 12 | **Arrival** | At the gate: a short cutscene of the decorated park. Banners with the (fictional) neta's face, flags and bunting, a shamiana, rows of plastic chairs, a stage with a dance floor and speaker stacks, a generator, and loose cables everywhere. *"Chalo, kaam shuru."* Part 1 ends here (`hooks.step(2)`); part 2 continues inside the park. |
+
+Every cutscene can be skipped (Skip / Enter), landing in the same end state, as in stage 1.
+
+## Building blocks
+
+### 1. Map data from OSM (the new part)
+**The area.** A new area, `harsh_nagar`, in `tools/osm/areas.json`:
+- a bbox covering the tank, the paan shop and the park, plus about 250 m of margin;
+- `landmarks`: `water_tank`, `paan_shop`, `bs_park_gate`, all from the pins in open question 1;
+- `water_names` and park names as needed. OSM's park polygon gets the name "Brijendra Swaroop Park" in convert.py's name table (`names.cache.json`), and if OSM has no polygon, a hand-drawn one.
+
+**Data steps,** the same as for moti_jheel:
+1. `fetch_osm.py`, `fetch_overture.py`, `fetch_msbuildings.py`;
+2. `fetch_mapillary.py` if Harsh Nagar has coverage;
+3. `convert.py --area harsh_nagar` → `public/data/harsh_nagar/map.json`.
+
+**Street styles.** `street_styles.json` gets entries for Harsh Nagar's lanes: residential, 2–3 floor houses, narrow lanes, open drains, many wires.
+
+**The tank isn't in OSM,** so it's added as a landmark (see 3). Its footprint is removed from the buildings, and its compound wall and gate are placed.
+
+### 2. Stages that aren't Moti Jheel
+`main.ts` and `world/*` check `map.area === 'moti_jheel'` in many places: the mela, the route, the crowd factor, the trees in the mela, the vendors.
+- Gather these checks into a **site module per area**: `src/world/sites/motiJheel.ts`, `src/world/sites/harshNagar.ts`.
+  - Each site has `build(map, scene, lights)`, `spawn`, `crowd`, `update` and `clearings`.
+  - `main.ts` picks the site by `map.area`. Stage 1 must behave exactly as before.
+- **`stages.ts`:** `{ n: 2, built: true, area: 'harsh_nagar' }`.
+- **`TEST_STARTS[2]`:**
+  - `from=1`: the tank top, after the call;
+  - `from=2`: the stair's foot;
+  - `from=3`: at the paan shop;
+  - `from=4`: mission 2 with the baksa.
+- **i18n:**
+  - `stage.2.title/desc/goal`;
+  - `place.harsh_nagar` (हर्ष नगर);
+  - `m.s2.paan`, `m.s2.park`.
+
+### 3. The water tank (Blender, `tools/blender/build_tank.py`)
+**The model:**
+- An Intze-type overhead tank, about 22 m tall: a concrete shaft (about 4 m across) and a bowl with a flat roof and a low railing.
+- A steel ladder from the gallery ring up to the roof.
+- A spiral stair of concrete treads round the shaft with a pipe rail, a ground-level door, and a little fenced compound with a gate.
+- Weathered paint and water stains (realistic style). LOD for distance, since it's a skyline object visible from far.
+
+**In the game:**
+- A collision ramp for the spiral, like the maut ka kuan.
+- A `ladder` zone (top and bottom points) for the climb.
+- The roof's railing has a gap at the ladder.
+
+**The roof's dressing** (`storyProps.ts`): gadda, blanket, bottles, glass, namkeen packet, phone, and the shirt on the railing.
+
+### 4. Characters
+- **Vicky (player):**
+  - based on `ramu_adult_rig` (same skeleton, so all clips and the gun layer work) with a new texture, head and clothes. Waits on open question 2;
+  - two outfits: in bed (lungi, bare chest) and dressed (shirt). The shirt is a separate mesh shown from beat 4;
+  - `src/player/ramu.ts` is generalised with a `character` option (`ramu` | `vicky`). No new player class.
+- **The woman:** a static posed mesh (lying on her side, back to camera) under a cloth-simulated blanket, baked in Blender. She isn't a rig (she doesn't move except a slow breathing scale), and nothing below the blanket is modelled.
+- **The paanwala:** an `uncle_rig` variant (vest, gamchha on the shoulder, a red-stained mouth) behind a paan gumti (a new prop: a wooden box shop, betel leaves in a wet cloth, brass and steel tins, a mirror, hanging gutka strips).
+- **The PA:** voice only (phone-filtered audio).
+
+### 5. Animations (Mixamo / katpootli, baked by `build_ramu_rig.py` for Vicky's rig)
+- **Lying and phone:**
+  - `lie_sleep` (on his back, breathing);
+  - `lie_phone` (reaching for the phone, holding it to his ear);
+  - `sit_up_phone` (sitting up fast, phone at the ear);
+  - `stand_from_floor`.
+- **Dressing:** `shirt_on` (key-posed in katpootli: one arm, the other, two buttons).
+- **Climbing:** `ladder_down` (a loop locked to rung spacing, 0.3 m), `ladder_off_bottom`.
+- **Paan:** `take_item` (one hand), `eat_pan` (hand to mouth), `chew` (head and jaw loop, layered).
+  - The paanwala gets `fold_pan` and `put_on_counter` (keyed).
+- **Carrying:** `carry_box_L`, an upper-body layer for the baksa (arm down, slight lean the other way).
+- **The woman:** `breathe` only (a scale on the chest).
+
+### 6. Props in the hand
+- **`HandProp`** (already used for the mic and lota): the phone (beats 2–4), the paan (beat 10), and the baksa (from beat 10 to the end).
+- **The baksa:** a tin electrician's box with a handle, dents, chipped blue paint and a padlock (`build_props.py`).
+
+### 7. Sound
+- **Ringtone:** an old film-song style melody (CC0 or made by us), with a vibration rattle on steel.
+- **Phone filter for the PA's voice:** band-pass 300–3400 Hz plus light distortion (WebAudio). The same filter works for future calls.
+- **Morning ambience:** birds, distant pressure horns, a temple bell. No crowd loop (as decided earlier).
+- **Paan sounds:** leaf rustle, the tin's lid, the box's thump on the counter.
+- **Voice slots:** `public/audio/voice/stage2/<id>.mp3` per line; until recorded, subtitles set the timing.
+
+### 8. The park, decorated (`src/world/sites/bsPark.ts`)
+The real park polygon from OSM, dressed for a political rally with a dance programme:
+- **Entrance:** a gate arch of marigold and cloth, and banners and hoardings with a fictional neta, "Sharma ji", and a fictional party (no real party symbols or real politicians).
+- **Seating:** a shamiana over rows of red plastic chairs, and a VIP sofa row.
+- **The stage:** a raised stage with a backdrop, a dance floor, truss lights and speaker towers.
+- **Power:** a diesel generator on a trolley, with cables snaking to the stage. These are Vicky's job in part 2.
+- **People:** a few workers setting chairs, a tent-house man, and early arrivals. More come in part 2.
+- **This part ends at the gate.** The interior is built here because the arrival shot sees it.
+
+### 9. Missions on the maps
+- **Mission 1** targets: the ladder top → the stair's foot → the compound gate → the paan shop. The dotted path on the big map uses the real roads.
+- **Mission 2** targets the park gate.
+- The minimap and the big map use the `harsh_nagar` part.
+
+## Critical files
+- **New:**
+  - `plans/11-stage2-vicky.md`
+  - `src/game/story/stage2.ts`
+  - `src/world/sites/{motiJheel,harshNagar,bsPark}.ts`
+  - `tools/blender/build_tank.py`
+  - `public/data/harsh_nagar/map.json`
+  - Vicky's rig and textures
+  - `public/models/tank.glb`, `paan_gumti.glb`, `baksa.glb`, `bed_scene.glb`
+- **Changed:**
+  - `tools/osm/areas.json` and `street_styles.json`
+  - `src/main.ts` (site selection)
+  - `src/game/stages.ts`
+  - `src/i18n.ts`
+  - `src/player/ramu.ts` (character option)
+  - `src/world/storyProps.ts`
+  - `src/world/handProp.ts`
+  - `src/game/story/director.ts` (`Who`: `vicky`, `pa`, `girl`, `paanwala`)
+  - `src/game/story/sfx.ts`
+  - `tools/blender/build_props.py`, `build_ramu_rig.py`
+
+## Build order (a commit after each)
+1. This plan.
+2. **OSM:** `harsh_nagar` area from the pins; fetch, convert and check the map in the game (`?area=harsh_nagar`).
+3. **Sites refactor:** stage 1 unchanged (its Playwright scripts pass); stage 2 opens in Harsh Nagar.
+4. **The water tank:** model, collision, ladder and stair; walk it down.
+5. **Vicky:** model, outfits and rig clips; the player as Vicky.
+6. **The opening:** the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.
+7. **The paan shop** and mission 1 (beats 6–10).
+8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12).
+9. **Tuning:** shots, timings, Hindi and English, phone layout.
+
+## Verification
+- `npx tsc --noEmit` and `npm run build` pass.
+- **Stage 1 still plays through unchanged** (`scripts/stage1*.mjs`).
+- **`scripts/stage2.mjs`** (Playwright, `?debug&stage=2`):
+  - screenshots of each cutscene shot (framing of the woman checked: back only, nothing more);
+  - climbing down the ladder and the stair;
+  - the walk to the paan shop, the paan scene, and the baksa in his hand while running;
+  - mission 2 to the park gate and the arrival shot.
+- **Map:** Harsh Nagar's streets against OSM (shapes, widths), and the minimap and big map with targets.
+- **Both languages;** phone width (390 px).
+- **Frame rate:** at the park at least that of the mela; iOS memory within the stage 1 budget (one part loaded).

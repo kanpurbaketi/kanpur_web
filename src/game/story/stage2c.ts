@@ -197,7 +197,7 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     ramu.standUp(v.x, v.z, 0);
   }
   fans.reset(); fansOn = false;          // (the fans' people are the barrier's jumpers now)
-  await stage2d(d, ramu, park, world, hooks, { bips, sharma, bahubali, bipsGuards, sharmaGuards, fans: fans.fans.map((f) => f.p), audience, pa });
+  await stage2d(d, ramu, park, world, hooks, { bips, sharma, bahubali, bipsGuards, sharmaGuards, fans: fans.fans.map((f) => f.p), audience, pa }, from);
   ramu.punchClip = 'punch';
 }
 

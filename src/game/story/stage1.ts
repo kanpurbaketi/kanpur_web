@@ -32,6 +32,10 @@ export interface StoryHooks {
   done(toastKey?: string, big?: boolean): void | Promise<void>;
   /** a toast on the way (a part done) */
   note(toastKey: string): void;
+  /** hurt him (a blow in a story fight: the life bar, the flinch) */
+  hurt?(n: number): void;
+  /** laid out (the life bar ran out): up again by himself after a moment */
+  knockedOut?(): boolean;
 }
 
 const CART_R = 4.5;

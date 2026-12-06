@@ -14,6 +14,7 @@ import { ShowMusic } from './music';
 import { playSfx } from './sfx';
 import type { Audience } from './stage2c';
 import type { StoryHooks } from './stage1';
+import { stage2e } from './stage2e';
 
 /*
  Stage 2, part 2, beats 21-22 (plans/12-stage2-part2.md): the show.
@@ -24,7 +25,7 @@ import type { StoryHooks } from './stage1';
                their feet and bobbing to the beat
    mission 4   people climb the steel barrier and run for the foot of the stage: Vicky's shove throws one back over it
                (src/game/crowdControl.ts, Jumpers). Five who reach the stage = failed, and it starts again. 60 s
- Test start 6: the show (everyone in place, the arrivals skipped).
+ Test start 6: the show (everyone in place, the arrivals skipped). Test start 7: the blackout (stage2e.ts).
 */
 
 type L = (x: number, f: number, y?: number) => THREE.Vector3;
@@ -43,7 +44,7 @@ const FOLLOW = [-12.5, 13.5];                 // the follow spots' tripods (x; f
 const REACHED_MAX = 5;
 const BARRIER_SECS = 60;
 
-export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast): Promise<void> {
+export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, from: number): Promise<void> {
   const L: L = (x, f, y = 0) => park.at(f, x, y);
   const stageY = STAGE_H + 0.03;
   const { bips, sharma, bahubali } = c;
@@ -110,6 +111,33 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
     }
   });
 
+  // the show, as the blackout finds it and the fix brings it back
+  const show: Show = {
+    blackout: () => {
+      music.stop(2.4, true);
+      lightsUp(false);
+      dancing = false;
+      bips.idle();
+      park.venue.setLights(false);
+    },
+    restore: () => {
+      park.venue.setLights(true);
+      lightsUp(true);
+      music.start();
+      dancing = true;
+    },
+  };
+  const restAside = () => { const aside = L(5.8, STAGE_F0 + 1.0, stageY); anchor.place(aside.x, aside.z); anchor.position.y = stageY; anchor.visible = true; anchor.floor = () => stageY; anchor.faceTowards(L(0, 38).x, L(0, 38).z); anchor.idle(); };
+  if (from >= 7) {
+    // the blackout's test start: the show on, Vicky by the sofas
+    restAside();
+    lightsUp(true);
+    music.start();
+    c.audience.stand(true);
+    dancing = true;
+    return stage2e(d, ramu, park, world, hooks, c, show);
+  }
+
   // ---- the swagat
   const atMic = L(0.6, STAGE_F0 + 1.3, stageY);
   await d.scene(async () => {
@@ -155,8 +183,7 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
     await d.wait(2.5);
   });
   // (skipped: everything as the scene leaves it)
-  anchor.floor = () => stageY;
-  { const aside = L(5.8, STAGE_F0 + 1.0, stageY); anchor.place(aside.x, aside.z); anchor.position.y = stageY; anchor.faceTowards(L(0, 38).x, L(0, 38).z); anchor.idle(); }
+  restAside();
   lightsUp(true);
   if (!music.running) music.start();
   c.audience.stand(true);
@@ -212,9 +239,13 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
   ramu.punchClip = 'punch';
   hooks.step(5);
   void playSfx('applause', 0.6, 3);
-  await hooks.done('story.s2.part2c', true);
+  hooks.note('story.s2.part2c');
   void sharma;
+  await stage2e(d, ramu, park, world, hooks, c, show);
 }
+
+/** the show's power: off all at once (the cut cable), back on (it's joined) */
+export interface Show { blackout(): void; restore(): void }
 
 /** where the people outside the barrier climb it: along its sides by the seating, and at the front by the gap */
 function jumpPoints(L: L): JumpPoint[] {
@@ -232,14 +263,14 @@ function jumpPoints(L: L): JumpPoint[] {
 }
 
 /** a beam's cone: its tip at the origin, opening along -y to 1 m (scaled to its length) */
-function beamGeometry(): THREE.BufferGeometry {
+export function beamGeometry(): THREE.BufferGeometry {
   return new THREE.CylinderGeometry(0.1, 0.75, 1, 28, 1, true).translate(0, -0.5, 0);
 }
 
 /** additive light in the air: bright along its axis as seen, soft at its edges, fading away from the lamp */
-function beamMat(color: string): THREE.ShaderMaterial {
+export function beamMat(color: string, strength = 0.32): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color(color) }, strength: { value: 0.32 } },
+    uniforms: { color: { value: new THREE.Color(color) }, strength: { value: strength } },
     vertexShader: `
       varying float vAlong; varying vec3 vN; varying vec3 vV;
       void main() {
@@ -263,7 +294,7 @@ function beamMat(color: string): THREE.ShaderMaterial {
 
 const _dir = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
 /** a beam from where it hangs to `at` (a little past, onto the floor behind her) */
-function aimBeam(b: THREE.Mesh, at: THREE.Vector3): void {
+export function aimBeam(b: THREE.Mesh, at: THREE.Vector3): void {
   _dir.subVectors(at, b.position);
   const len = _dir.length() * 1.08;
   b.quaternion.setFromUnitVectors(_down, _dir.normalize());

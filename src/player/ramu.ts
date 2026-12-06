@@ -46,6 +46,9 @@ export interface Ride extends RidePose {
 /** Ramu: third-person walk / run / jump with an orbit camera. Port of kanpur/game/scripts/player/ramu.gd. */
 /** the shove (the punch key in crowd control): played this much faster than the clip, its hands meeting the chest this far in */
 const SHOVE_SPEED = 1.6, SHOVE_LANDS = 0.55;
+/** the throw (a stone, stage 2: the punch key while he holds one): Mixamo's Throw Object, its long wind-up played fast; the
+ *  hand lets go this far into the clip (at its speed) */
+const THROW_SPEED = 1.8, THROW_RELEASE = 2.45;
 
 export class Ramu {
   readonly root = new THREE.Group();
@@ -59,7 +62,7 @@ export class Ramu {
   /** punches thrown so far (the game checks it to see when one was thrown) */
   punches = 0;
   /** what the punch key plays: his punch, or (crowd control, stage 2) a two-handed shove that hurts nobody */
-  punchClip: 'punch' | 'shove' = 'punch';
+  punchClip: 'punch' | 'shove' | 'throw' = 'punch';
   /** seconds left of being knocked about (no control while it runs) */
   stun = 0;
   /** laid out (the life bar ran out): he falls and lies there until the game wakes him */
@@ -282,6 +285,7 @@ export class Ramu {
 
   /** how long after a punch starts the fist lands, seconds (at the admin's punch speed) */
   get punchDelay(): number {
+    if (this.punchClip === 'throw') return THROW_RELEASE / THROW_SPEED;
     return this.punchClip === 'shove' ? SHOVE_LANDS / SHOVE_SPEED : PUNCH_LANDS / this.cfg.punchSpeed;
   }
 
@@ -473,7 +477,7 @@ export class Ramu {
       this.punches++;
       const a = this.actions[this.punchClip] ?? this.actions.punch;
       a.reset();
-      a.timeScale = this.punchClip === 'punch' ? this.cfg.punchSpeed : SHOVE_SPEED;
+      a.timeScale = this.punchClip === 'punch' ? this.cfg.punchSpeed : this.punchClip === 'throw' ? THROW_SPEED : SHOVE_SPEED;
       this.play(this.actions[this.punchClip] ? this.punchClip : 'punch', 0.05);
     }
     this.punchQueued = false;
@@ -866,7 +870,7 @@ export class Ramu {
         if (ONCE.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
         this.actions[clip.name] = a;
       }
-      this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions.punch || e.action === this.actions.shove) this.punching = false; });
+      this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions.punch || e.action === this.actions.shove || e.action === this.actions.throw) this.punching = false; });
       this.play('idle', 0);
     }).catch((e) => console.error('Ramu model failed to load', e));
   }

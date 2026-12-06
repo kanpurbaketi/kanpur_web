@@ -249,6 +249,13 @@ a switch:
    go home at dusk. Test start 6. The washes don't change colour yet.
 7. **The blackout, Bahubali, mission 5** (beats 23–27): the torch, the two daakus, the stone, the fight, the fix, the happy
    dance.
+   *Built (2026-12-07):* `src/game/story/stage2e.ts` (the blackout: lights, spots and music wind down, boos;
+   Bahubali's torch on Vicky and his line; Vicky's phone torch; mission 5 out through the staff gap to a stack of drums
+   by the generator room; the two daakus by a lantern, one with cutters at the joint, the other with his toz laid on the
+   drum, rubbing khaini; the stone, E to take it, an arc to aim with the camera, the punch key throws), `src/game/stone.ts`
+   (the throw, the arc, a head hit), `src/game/brawl.ts` (the fist fight; the toz man up after 6.5 s to join in),
+   Ramu's `throw` punch clip. A miss: he takes up the toz and shoots, failed, again from the stone; knocked out in the
+   fight, the same. Then E at the joint, the ring, the lights and music back, applause, Vicky's dance. Test start 7.
 8. **The shot, the tear, mission 6 first half** (beats 28–31): the flying guard, the hostages, the gun, Bips following,
    the daakus.
 9. **The Omni** and the gate (beats 32–34): its model, the hostage walk, slow motion, three bullets, the glass.

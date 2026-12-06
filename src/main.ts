@@ -768,6 +768,8 @@ void main() {
         step: (n: number) => { step = n; if (play.run !== null) account.runBeat(play.run, run.played, runStats()); },
         done: finish,
         note: (key: string) => toast(tk(key), 5),
+        hurt: (n: number) => mugged(n),
+        knockedOut: () => health.knockedOut,
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)

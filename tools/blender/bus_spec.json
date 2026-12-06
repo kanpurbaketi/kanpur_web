@@ -1,0 +1,33 @@
+{
+  "_": "The city bus's layout, shared by tools/blender/bus_livery.mjs (its paint) and build_bus.py (its body). Game frame: x to the bus's LEFT, y up, z FORWARD, metres. The door side is the left (+x).",
+  "L": 9.6,
+  "W": 2.5,
+  "skirt": 0.42,
+  "eave": 2.82,
+  "crown": 3.0,
+  "floor": 0.98,
+  "wheel": { "x": 1.0, "front": 3.0, "rear": -1.9, "r": 0.48, "w": 0.3, "arch": 0.6 },
+  "band": [1.5, 2.45],
+  "left": {
+    "windows": [[-4.55, -3.75], [-2.6, -1.5], [-1.38, -0.28], [-0.16, 0.94], [2.2, 3.3], [3.42, 4.5]],
+    "doors": [[-3.62, -2.72], [1.08, 2.04]]
+  },
+  "right": {
+    "windows": [[-4.55, -3.45], [-3.33, -2.23], [-2.11, -1.01], [-0.89, 0.21], [0.33, 1.43], [1.55, 2.65], [2.77, 3.62], [3.74, 4.55]],
+    "doors": []
+  },
+  "windscreen": [-1.13, 1.13, 1.38, 2.5],
+  "board": [-1.0, 1.0, 2.55, 2.78],
+  "rearWindow": [-1.0, 1.0, 1.75, 2.42],
+  "tex": { "w": 2048, "h": 1024, "side": 340, "end": 344 },
+  "liveries": {
+    "bus": {
+      "base": "#e9e6dc", "skirt": "#7b5aa6", "stripe": "#b49ad6", "roof": "#5aa9d6", "trim": "#1a1a1c",
+      "name": "कानपुर नगर बस सेवा", "dest": "कल्याणपुर — रावतपुर — घंटाघर", "plate": "UP 78 E 4512", "fleet": "214"
+    },
+    "bus_green": {
+      "base": "#e5dfc9", "skirt": "#2f7a3c", "stripe": "#e0b52c", "roof": "#2f7a3c", "trim": "#1a1a1c",
+      "name": "जय माँ दुर्गा ट्रेवल्स", "dest": "किदवई नगर — मोतीझील — बिठूर", "plate": "UP 78 B 9031", "fleet": "07"
+    }
+  }
+}

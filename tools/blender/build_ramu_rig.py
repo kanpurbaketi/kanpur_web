@@ -36,6 +36,9 @@ CHARS = {
     'anaya': ('anaya/anaya_rigged.fbx', 'anaya_rig.glb', 1.60, 1024),         # the girl with the candy floss on the well's gallery
     'daaku_leader': ('daaku_leader/daaku_leader_rigged.fbx', 'daaku_leader_rig.glb', 1.80, 1024),   # Explore world: the daakus' leader, in the well
     'daaku_member': ('daaku_member/daaku_member_rigged.fbx', 'daaku_member_rig.glb', 1.74, 1024),   # and his men
+    'pa': ('PA/PA_rigged.fbx', 'pa_rig.glb', 1.68, 1024),                              # stage 2: Sharma ji's PA
+    'bahubali': ('bahubali/bahubali_rigged.fbx', 'bahubali_rig.glb', 1.88, 1024),      # stage 2: the minister's big man
+    'politician': ('politician/local_politician_rigged.fbx', 'politician_rig.glb', 1.70, 1024),   # stage 2: Sharma ji
 }
 CHAR = argv[argv.index('--char') + 1] if '--char' in argv else 'ramu'
 PLAYER = CHAR in ('ramu', 'ramu_adult')     # the player: Ramu's own clips, no light copy
@@ -64,13 +67,13 @@ ARMED = PLAYER or CHAR in ('uncle',) or CHAR.startswith('daaku')
 # the daakus' TOZ shotgun (src/game/daakus.ts: "Firing Rifle", aimed from the shoulder, a shot's kick): theirs only
 RIFLE_CLIPS = {'rifle_fire'}
 
-# clips only the guards play (shouting at Ramu while they talk: person.ts talkClip): not baked into the others
+# clips only the guards play (shouting at Ramu while they talk: person.ts talkClip), and Bahubali: not baked into the others
 GUARD_ONLY = {'yell'}
 
 # Rigged standing in an A-pose (arms down, hands turned their own way): the clips are rotations relative to the T-pose
 # rest the other rigs share, so on these the arms and hands came out twisted. Before anything else their bones are posed
 # to the uncle's rest orientations (the same T-pose, the same bone rolls) and that pose made their rest (to_tpose below).
-APOSE = {'kumar', 'anchor', 'buddha', 'anaya', 'daaku_leader', 'daaku_member'}
+APOSE = {'kumar', 'anchor', 'buddha', 'anaya', 'daaku_leader', 'daaku_member', 'pa', 'bahubali', 'politician'}
 REF_REST = None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if CHAR in APOSE:
@@ -871,7 +874,7 @@ def import_mixamo_clips():
             continue
         if name in RIFLE_CLIPS and not CHAR.startswith('daaku'):
             continue
-        if name in GUARD_ONLY and not CHAR.startswith('security'):
+        if name in GUARD_ONLY and not (CHAR.startswith('security') or CHAR == 'bahubali'):
             continue
         before = set(bpy.data.objects)
         bpy.ops.import_scene.fbx(filepath=f)

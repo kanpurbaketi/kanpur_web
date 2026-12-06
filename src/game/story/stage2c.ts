@@ -35,19 +35,19 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
   const stageY = STAGE_H + 0.03;
 
   // the cast: Bips and her two, Sharma ji, Bahubali and his two, and the fans
-  const [[bipsA], bg, [sharmaA], guards, fanBoys, fanUncles, fanGirls] = await Promise.all([
+  const [[bipsA], bg, [sharmaA], [bahubaliA], guards, fanBoys, fanUncles, fanGirls] = await Promise.all([
     makeActors('anaya', 1),
     makeActors('security', 2, false),
-    makeActors('buddha', 1),
-    makeActors('security', 3, false),
+    makeActors('politician', 1),
+    makeActors('bahubali', 1),
+    makeActors('security', 2, false),
     makeActors('boy', 4, true),
     makeActors('uncle', 3, true),
     makeActors('girl', 2, true),
   ]);
   const P = (a: Actor) => { const p = new Person(a, 0, 0, 0, 0); p.visible = false; world.add(a.root); return p; };
   const bips = P(bipsA), sharma = P(sharmaA);
-  const bipsGuards = bg.map(P), [bahubali, ...sharmaGuards] = guards.map(P);
-  bahubali.actor.shape(1.06, 1.18);                     // the big one
+  const bipsGuards = bg.map(P), bahubali = P(bahubaliA), sharmaGuards = guards.map(P);
   bips.talkClip = null;
   const people = [bips, sharma, ...bipsGuards, bahubali, ...sharmaGuards];
   d.frame.add((dt) => { for (const p of people) if (p.visible) p.update(dt); });

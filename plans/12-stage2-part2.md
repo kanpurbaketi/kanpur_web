@@ -111,9 +111,9 @@ a switch:
 ### 3. The cast
 | Who | Body | Notes |
 |---|---|---|
-| **The PA** | `uncle_rig`, a new kurta and Nehru jacket look | phone held (`HandProp`), voice already in part 1 |
-| **Sharma ji (minister)** | `kumar_rig` or `buddha_rig` with a white kurta-pyjama and saffron-free shawl look | fictional, no party symbols |
-| **Bahubali** | `security_rig` (the broad one), a safari suit look, gold chain, torch in hand | |
+| **The PA** | `pa_rig` (the user's model: white shirt, glasses) | phone held (`HandProp`), voice already in part 1 |
+| **Sharma ji (minister)** | `politician_rig` (the user's model: white kurta-pyjama, maroon Nehru jacket) | fictional, no party symbols |
+| **Bahubali** | `bahubali_rig` (the user's model: black shirt, orange gamchha, chains), torch in hand | |
 | **Minister's guards** (3) and **Bips' bodyguards** (2) | `security_rig` / `security_thin_rig`, black safari suits | the guards are killed in beats 28–29 |
 | **Bips** | stand-in `anaya_rig` in a stage costume look; her own model later (open question 2) | dances, hands up, runs and follows |
 | **The anchor** | `anchor_rig` (stage 1's) | |
@@ -239,7 +239,7 @@ a switch:
    `src/game/story/stage2c.ts` (the seated audience and the standing crowd as figures, the white Bolero and the black
    Ambassador with its red light at the kerb, the two escorts, 45 s of keeping them clear, a full bar restarting the
    part), `src/ui/pressure.ts`; the stage's side steps rebuilt to climb toward the stage. Test start 5. Still to come:
-   the new looks (Bips' costume, Bahubali's safari suit and chain, the guards in black safari), the crowd's chanting.
+   Bips' costume and the guards in black safari, the crowd's chanting. The PA, Bahubali and Sharma ji now wear the user's own models (pa_rig, bahubali_rig, politician_rig).
 6. **The show and mission 4** (beats 21–22): the swagat, the dance, spotlights, music, the barrier jumpers.
 7. **The blackout, Bahubali, mission 5** (beats 23–27): the torch, the two daakus, the stone, the fight, the fix, the happy
    dance.

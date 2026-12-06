@@ -61,7 +61,7 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
   });
 
   // the PA: inside the arch, at the metal detectors, all evening
-  const [pa] = await makeActors('uncle', 1, false, ['uncle_c']);
+  const [pa] = await makeActors('pa', 1);
   const paHome = L(1.3, 7.4);
   const paPerson = new Person(pa, paHome.x, 0, paHome.z, 0);
   paPerson.faceTowards(L(0, 0).x, L(0, 0).z);

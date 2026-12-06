@@ -9,12 +9,25 @@ export interface Stage {
   built: boolean;
   /** the part of Kanpur it plays in */
   area?: string;
+  /** who is played: Ramu as a teenager (stage 1) or grown up (stage 2's Vicky is the grown-up Ramu model) */
+  player?: 'teen' | 'adult';
+  /** the name on the life bar and in the knockout line */
+  lead?: 'ramu' | 'vicky';
+  /** 18: an "18+" tag on its card, and a one-time "I am 18 or older" before it starts (src/ui/shell.ts ageCheck) */
+  rating?: 18;
+  /** how many missions its introduction lists (stage.<n>.step1..) */
+  steps?: number;
 }
 
 export const STAGE_COUNT = 10;
 
-export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) =>
-  i === 0 ? { n: 1, built: true, area: 'moti_jheel' } : { n: i + 1, built: false });
+/** stage 2 (plans/11-stage2-vicky.md) plays in development only while it is being built */
+const BUILT: Record<number, Omit<Stage, 'n'>> = {
+  1: { built: true, area: 'moti_jheel', player: 'teen', lead: 'ramu', steps: 11 },
+  2: { built: import.meta.env.DEV, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 2 },
+};
+
+export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) => ({ n: i + 1, ...(BUILT[i + 1] ?? { built: false }) }));
 
 export const stage = (n: number): Stage | undefined => STAGES.find((s) => s.n === n);
 
@@ -30,4 +43,5 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
     { from: 7, n: 7, key: 'm.s1.flee' }, { from: 8, n: 8, key: 'm.s1.wheel' }, { from: 9, n: 9, key: 'm.s1.hold' },
     { from: 10, n: 10, key: 'm.s1.kuan' }, { from: 11, n: 11, key: 'm.s1.girl' },
   ],
+  2: [{ from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }],
 };

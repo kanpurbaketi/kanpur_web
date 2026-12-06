@@ -59,6 +59,7 @@ export function stagesView(opts: { current?: number; done?: Set<number>; onMsg: 
     const name = el('span', 'sh-stage-t', s.built ? tk(`stage.${s.n}.title`) : t('stage.soon'));
     const state = el('span', 'sh-stage-s',
       here ? t('stage.playing') : !open ? `🔒 ${t('stage.locked')}` : opts.done?.has(s.n) ? `✓ ${t('stage.done')}` : s.built ? `▶ ${t('stage.play')}` : t('stage.soon'));
+    if (s.built && s.rating) name.append(' ', el('span', 'sh-rating', t('stage.rating18')));
     b.append(num, el('span', 'sh-stage-l', t('stage.n', { n: s.n })), name, state);
     b.setAttribute('aria-label', `${t('stage.n', { n: s.n })}: ${name.textContent}, ${state.textContent}`);
     b.addEventListener('click', async () => {
@@ -512,6 +513,37 @@ export function introCard(n: number, steps: number): Promise<void> {
   });
 }
 
+// ---------- 18+ ----------
+
+const AGE_KEY = 'ramu.age18';
+
+/** a stage for adults (stage 2): "I am 18 or older" once, kept in this browser; false if they go back */
+export function ageCheck(n: number): Promise<boolean> {
+  try { if (localStorage.getItem(AGE_KEY) === '1') return Promise.resolve(true); } catch { /* private mode: ask each time */ }
+  return new Promise((resolve) => {
+    const ov = el('div', 'sh-overlay on');
+    const card = el('div', 'sh-card sh-intro');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    const yes = el('button', 'sh-btn', t('age.yes'));
+    const no = el('button', 'sh-btn ghost', t('age.no'));
+    yes.type = no.type = 'button';
+    const finish = (ok: boolean) => {
+      ov.remove();
+      if (ok) try { localStorage.setItem(AGE_KEY, '1'); } catch { /* not kept */ }
+      resolve(ok);
+    };
+    yes.addEventListener('click', () => finish(true));
+    no.addEventListener('click', () => finish(false));
+    const row = el('div', 'sh-quit-row');
+    row.append(no, yes);
+    card.append(el('div', 'sh-pop-k', t('stage.n', { n })), el('h2', '', t('age.title')), el('p', 'sh-muted', t('age.text', { n })), row);
+    ov.append(card);
+    document.body.append(ov);
+    no.focus();
+  });
+}
+
 export function loadingFailed(e: unknown): void {
   const line = document.querySelector('.sh-load-line');
   if (line) line.textContent = t('load.failed', { e: String(e) });
@@ -557,6 +589,7 @@ const css = `
 .sh-stage-n { font-size: 30px; font-weight: 800; line-height: 1; color: #d9621a; }
 .sh-stage-l { font-size: 12px; color: #7a6e62; margin-top: 4px; }
 .sh-stage-t { font-weight: 650; font-size: 15px; }
+.sh-rating { display: inline-block; padding: 1px 6px; border-radius: 5px; background: #b3261e; color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
 .sh-stage-s { margin-top: auto; padding-top: 8px; font-size: 12px; font-weight: 600; color: #2e7d32; }
 .sh-stage.locked { background: #efe9df; color: #8a7e70; cursor: default; }
 .sh-stage.locked .sh-stage-n { color: #b3a898; }

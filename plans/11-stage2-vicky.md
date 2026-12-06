@@ -164,7 +164,13 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
    - `convert.py` gained `road_names`, `extra_parks` and `clear`.
    - `public/data/harsh_nagar/map.json`: 3350 buildings, 254 roads.
    - Opens with `?debug&area=harsh_nagar` (development only), with Ramu by the paan shop until stage 2 exists. 60 fps there.
-3. **Sites refactor:** stage 1 unchanged (its Playwright scripts pass); stage 2 opens in Harsh Nagar.
+3. **Sites refactor** (done):
+   - `src/world/sites.ts`: each area's place name, crowd and spawn, and whether it has the mela. `main.ts` uses it instead of the `moti_jheel` checks; the mela's own checks in `src/world` stay, since the mela is only in that map.
+   - `stages.ts`: stage 2 (`harsh_nagar`, the adult model, "VICKY" on the life bar, 18+, 2 missions; development only until it's finished); test starts 1–2.
+   - Stage 2 plays by day.
+   - `src/game/story/stage2.ts`: the two missions (out of the compound → the paan shop; → the park gate), then "Mission passed".
+   - The 18+ tag on the card, and a one-time "I am 18 or older" (`shell.ts ageCheck`, kept in the browser; it isn't stored with the account yet).
+   - Stage 1 starts as before.
 4. **The water tank:** model, collision, ladder and stair; walk it down.
 5. **Vicky:** adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
 6. **The opening:** the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.

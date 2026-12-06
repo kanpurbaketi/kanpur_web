@@ -2,13 +2,14 @@ import * as THREE from 'three';
 
 /*
  Night-time support:
-   NIGHT            true unless ?time=day
+   NIGHT            true unless ?time=day, or a stage that plays by day (stage 2 starts at dawn: ?stage=2)
    nightUniform     0 / 1, read by the facade shader (lit windows, backlit shop signs)
    LightPool        a few real point lights that hop to whichever street lamp / mela light is nearest the camera
    halos()          additive round glow sprites (THREE.Points) for lamps and bulbs; everything else is emissive
 */
 
-export const NIGHT = new URLSearchParams(location.search).get('time') !== 'day';
+const q = new URLSearchParams(location.search);
+export const NIGHT = q.get('time') !== 'day' && q.get('stage') !== '2';
 export const nightUniform = { value: NIGHT ? 1 : 0 };
 
 export interface LightSource { x: number; y: number; z: number; color: THREE.Color; intensity: number; range: number }

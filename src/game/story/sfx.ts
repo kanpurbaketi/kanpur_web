@@ -189,3 +189,100 @@ function growl(volume: number): void {
   n.connect(nlp).connect(out);
   for (const s of [osc, gurgle, n]) { s.start(t0); s.stop(t0 + dur + 0.05); }
 }
+
+/**
+ A diesel generator (stage 2's, in its room): `start()` plays the pull-cord's whirr, a cough or two and the catch, then it
+ runs: a low throbbing sawtooth with a knock and some rattle, its loudness set by `level` (the story: by distance, 0
+ stopped). `stop()` runs it down. Made here (no file).
+*/
+export class Engine {
+  private out: GainNode | null = null;
+  private nodes: AudioScheduledSourceNode[] = [];
+  private loud = 0;
+
+  /** the pull and the catch; resolves once it is running */
+  async start(): Promise<void> {
+    const c = audio();
+    void c.resume();
+    const t0 = c.currentTime + 0.05;
+    // the cord: a whirr of noise rising and falling, twice, the second catching
+    for (const [t, len] of [[0, 0.5], [0.9, 0.6]] as const) {
+      const n = noise(c, len + 0.1), bp = c.createBiquadFilter(), g = c.createGain();
+      bp.type = 'bandpass'; bp.Q.value = 2;
+      bp.frequency.setValueAtTime(300, t0 + t); bp.frequency.linearRampToValueAtTime(1100, t0 + t + len * 0.4); bp.frequency.linearRampToValueAtTime(200, t0 + t + len);
+      g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(0.35, t0 + t + 0.08); g.gain.linearRampToValueAtTime(0, t0 + t + len);
+      n.connect(bp).connect(g).connect(c.destination);
+      n.start(t0 + t); n.stop(t0 + t + len + 0.1);
+    }
+    // a cough after the first pull: two dull knocks
+    for (const t of [0.55, 0.7]) knock(c, t0 + t, 0.7, 55);
+    this.run(t0 + 1.4);
+    await new Promise((r) => setTimeout(r, 1700));
+  }
+
+  /** running from time `at`: the throb, rising to its idle over a second */
+  private run(at: number): void {
+    const c = audio();
+    const out = (this.out = c.createGain());
+    out.gain.setValueAtTime(0, at);
+    out.gain.linearRampToValueAtTime(this.loud, at + 0.8);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 1.2;
+    lp.connect(out).connect(c.destination);
+    // the firing: a sawtooth at the engine's beat, its loudness knocked by a faster one
+    const osc = c.createOscillator(), trem = c.createOscillator(), tg = c.createGain(), og = c.createGain();
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(18, at); osc.frequency.linearRampToValueAtTime(25, at + 1);
+    trem.type = 'square'; trem.frequency.value = 12.5;
+    og.gain.value = 0.5; tg.gain.value = 0.35;
+    trem.connect(tg).connect(og.gain);
+    osc.connect(og).connect(lp);
+    const sub = c.createOscillator(), sg = c.createGain();
+    sub.type = 'triangle'; sub.frequency.value = 50; sg.gain.value = 0.25;
+    sub.connect(sg).connect(lp);
+    // the rattle of the panels: noise, band-passed, gated by the same beat
+    const n = noise(c, 2), bp = c.createBiquadFilter(), ng = c.createGain();
+    (n as AudioBufferSourceNode).loop = true;
+    bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.8;
+    ng.gain.value = 0.05;
+    trem.connect(ng.gain);
+    n.connect(bp).connect(ng).connect(out);
+    for (const s of [osc, trem, sub, n]) { s.start(at); this.nodes.push(s); }
+  }
+
+  /** how loud (0..1): the story sets it from the listener's distance */
+  set level(v: number) {
+    this.loud = v;
+    if (this.out) this.out.gain.setTargetAtTime(v, audio().currentTime, 0.1);
+  }
+
+  get running(): boolean { return this.out !== null; }
+
+  /** run down: the throb slowing and fading over a second and a half */
+  stop(): void {
+    const c = audio(), t = c.currentTime;
+    if (!this.out) return;
+    this.out.gain.setTargetAtTime(0, t, 0.4);
+    for (const s of this.nodes) { if ((s as OscillatorNode).frequency) (s as OscillatorNode).frequency.linearRampToValueAtTime(6, t + 1.5); s.stop(t + 1.8); }
+    this.nodes = [];
+    this.out = null;
+  }
+}
+
+/** white noise, `secs` long */
+function noise(c: AudioContext, secs: number): AudioBufferSourceNode {
+  const b = c.createBuffer(1, Math.ceil(c.sampleRate * secs), c.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource();
+  s.buffer = b;
+  return s;
+}
+
+/** a dull knock at time t (a low thump falling in pitch) */
+function knock(c: AudioContext, t: number, v: number, f: number): void {
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(f * 2, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.12);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  o.connect(g).connect(c.destination);
+  o.start(t); o.stop(t + 0.3);
+}

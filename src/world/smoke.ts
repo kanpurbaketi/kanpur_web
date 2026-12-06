@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NIGHT } from './night';
+import { DUSK, NIGHT, onNightLevel } from './night';
 
 /**
  * Smoke from a damaged engine: soft round puffs (one THREE.Points, one draw) that rise, drift, grow and fade.
@@ -58,6 +58,7 @@ export class Smoke {
         }`,
     });
     this.points = new THREE.Points(g, m);
+    if (DUSK && !NIGHT) onNightLevel((k) => { m.uniforms.uLight.value = 1 - 0.68 * k; });   // (stage 2's evening)
     this.points.frustumCulled = false;
     this.points.renderOrder = 3;
   }

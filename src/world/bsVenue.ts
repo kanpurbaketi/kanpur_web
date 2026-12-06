@@ -47,6 +47,15 @@ export const BARRIER: P2[] = [[-2, 12.5], [-15, 12.5], [-15, 45.5], [16.5, 45.5]
 const TEAR: [P2, P2] = [[-21.5, 42], [-21.5, 45]];
 /** the generator room: x0..x1, f0..f1; its door on the x1 wall, f from DOOR[0] to DOOR[1] */
 const ROOM = { x0: -28.5, x1: -23.5, f0: 43, f1: 48 }, DOOR = [44.6, 45.9] as const, ROOM_H = 2.8;
+/** the story's places at the generator room (x, f): where Vicky stands for each job and what he faces, where the baksa
+ goes down, the exhaust's top */
+export const SPOT = {
+  panel: { stand: [-24.3, 46.6], face: [-23.6, 46.6] },
+  cable: { stand: [-22.55, 45.0], face: [-22.4, 45.95] },
+  genset: { stand: [-24.55, 45.6], face: [-26, 45.6] },
+  baksa: [-22.9, 44.1],
+  exhaust: [GEN_X - 0.3, 3.25, GEN_F - 0.9],
+} as const;
 
 export interface Venue {
   /** its lights for the city's LightPool (world; their intensity 0 while off); `onLights` is told when they change */
@@ -239,10 +248,10 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
     [-10, 14, 4.1, '#ffe2b8', 140, 28], [10, 14, 4.1, '#ffe2b8', 140, 28], [-10, 34, 4.1, '#ffe2b8', 120, 26], [10, 34, 4.1, '#ffe2b8', 120, 26],
     [-4, STAGE_F0 + 0.3, 6.6, '#ff5fa8', 170, 16], [0, STAGE_F0 + 0.3, 6.6, '#ffc25a', 190, 16], [4, STAGE_F0 + 0.3, 6.6, '#6aa8ff', 170, 16],
     [0, 4.5, 4.6, '#ffd9a0', 90, 16], [-18.2, 29, 2.9, '#e8f0ff', 70, 16], [19, 29, 2.9, '#e8f0ff', 70, 16], [0, 47.5, 2.9, '#e8f0ff', 60, 16],
-    [-23.2, (DOOR[0] + DOOR[1]) / 2, 2.6, '#ffd59a', 45, 9],
+    [-23.2, (DOOR[0] + DOOR[1]) / 2, 2.75, '#ffd59a', 10, 7],
   ];
   const lightSources: LightSource[] = SRC.map(([x, f, y, col]) => { const w = W(x, f, y); return { x: w.x, y: w.y, z: w.z, color: new THREE.Color(col), intensity: 0, range: 1 }; });
-  for (const [x, f, y, col] of SRC) bulbs.push({ x, y, z: f, color: new THREE.Color(col), size: 1.6 });
+  for (const [x, f, y, col, i] of SRC) bulbs.push({ x, y, z: f, color: new THREE.Color(col), size: i < 20 ? 0.5 : 1.6 });
   const bulbPts = halos(bulbs, 1.0);
   bulbPts.visible = false;
   bulbPts.frustumCulled = false;

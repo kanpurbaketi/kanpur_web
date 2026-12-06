@@ -43,5 +43,7 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
     { from: 7, n: 7, key: 'm.s1.flee' }, { from: 8, n: 8, key: 'm.s1.wheel' }, { from: 9, n: 9, key: 'm.s1.hold' },
     { from: 10, n: 10, key: 'm.s1.kuan' }, { from: 11, n: 11, key: 'm.s1.girl' },
   ],
-  2: [{ from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }],
+  2: [
+    { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' },
+  ],
 };

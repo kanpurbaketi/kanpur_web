@@ -12,6 +12,7 @@ import type { Director } from './director';
 import { hangUp, ring } from './phone';
 import { playSfx } from './sfx';
 import type { StoryHooks } from './stage1';
+import { stage2b, type Baksa } from './stage2b';
 
 /*
  Stage 2, part 1 (plans/11-stage2-vicky.md): Vicky, "Bicky", in Harsh Nagar. Built so far:
@@ -22,7 +23,7 @@ import type { StoryHooks } from './stage1';
                and down the winding stair, out of the compound's gate, to the paan shop on Chandra Gupta Road
    mission 2   Brijendra Swaroop Park: up to the main road, to the park's gate at the corner by the metro
     the park    mission 2 ends at the gate: through the arch, over the shamiana to the stage (src/world/bsPark.ts), "chalo,
-               kaam shuru". Part 1 ends there.
+               kaam shuru". Part 2, the programme, goes on from there (./stage2b.ts).
  The places are the map's landmarks (tools/osm/areas.json harsh_nagar: the user's pins).
 */
 
@@ -76,8 +77,8 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
     hooks.step(1);
   } else ramu.standAt(shop.front.x, shop.front.z);
   // at the counter: the paan, the baksa (a test start of mission 2 skips it: he leaves with the box in his hand)
-  d.fastForward = from === 2;
-  await paanScene(d, ramu, shop, wala, world);
+  d.fastForward = from >= 2;
+  const baksaInHand = await paanScene(d, ramu, shop, wala, world);
   d.fastForward = false;
   // off up the road, the park's way: turned along it from the counter, the camera behind him (not behind the gumti)
   {
@@ -92,10 +93,13 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
   const crew = workers(bsPark, world);
   d.frame.add((dt) => { for (const w of crew) w.update(dt); });
   const outside = bsPark.at(-3, 0);
-  await d.mission(2, 'm.s2.park', [{ at: [outside.x, outside.z], hint: 'm.s2.park.h1', done: at(park, 6) }]);
+  if (from <= 2) await d.mission(2, 'm.s2.park', [{ at: [outside.x, outside.z], hint: 'm.s2.park.h1', done: at(park, 6) }]);
+  d.fastForward = from >= 3;
   await arrival(d, ramu, bsPark);
+  d.fastForward = false;
   hooks.step(2);
-  await hooks.done('story.s2.part1', true);
+  // part 2: the programme (./stage2b.ts)
+  await stage2b(d, ramu, bsPark, world, baksaInHand, hooks, from);
 }
 
 /**
@@ -266,7 +270,7 @@ async function paanwala(shop: PaanShop, parent: THREE.Object3D): Promise<Person>
  it; Vicky takes it in his left hand. Skipped, it lands the same: the paan eaten, the box in his left hand, which it
  stays in from here on.
 */
-async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, world: THREE.Object3D): Promise<void> {
+async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, world: THREE.Object3D): Promise<Baksa> {
   const leaf = paanMesh(), box = baksa();
   leaf.visible = false;
   box.visible = false;
@@ -336,6 +340,7 @@ async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, 
   ramu.carry = 'carry_l';                         // the arm held for it, not swinging
   wala.idle();
   ramu.standUp(ramu.position.x, ramu.position.z, 0);
+  return { mesh: box, held: boxHeld };
 }
 
 /**

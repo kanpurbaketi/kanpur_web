@@ -1042,7 +1042,35 @@ totalEmissiveRadiance = diffuseColor.rgb * uGlow;`);
       set('run', 'run', hs / 5.0);
     }
     this.mixer.update(dt);
+    this.applyCarry(dt);
     this.face?.update(dt);
+  }
+
+  /**
+   Something carried in his left hand (stage 2: the baksa): the clip named here (carry_l) holds that arm, from the
+   shoulder to the fingers, as its first frame has it, over whatever the rest of him does (walking, running, standing,
+   a held pose), the hand at his side round the handle; a gesture has the whole arm back. Eased in and out. Null: none.
+  */
+  carry: string | null = null;
+  private carryW = 0;
+  private carryOf = '';
+  private carryPose: { bone: THREE.Object3D; q: THREE.Quaternion }[] = [];
+  private applyCarry(dt: number): void {
+    const want = this.carry && this.gestureT <= 0 ? 1 : 0;
+    this.carryW += (want - this.carryW) * Math.min(1, dt * 8);
+    if (this.carry && this.carry !== this.carryOf) {
+      const clip = this.actions[this.carry]?.getClip();
+      this.carryOf = this.carry;
+      this.carryPose = [];
+      for (const t of clip?.tracks ?? []) {
+        const [node, prop] = t.name.split('.');
+        if (prop !== 'quaternion' || !/Left(Shoulder|Arm|ForeArm|Hand)/.test(node)) continue;
+        const bone = this.model.getObjectByName(node);
+        if (bone) this.carryPose.push({ bone, q: new THREE.Quaternion().fromArray(Array.from(t.values.slice(0, 4))) });
+      }
+    }
+    if (this.carryW < 0.005) return;
+    for (const k of this.carryPose) k.bone.quaternion.slerp(k.q, this.carryW);
   }
 }
 

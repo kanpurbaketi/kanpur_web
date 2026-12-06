@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Ramu } from '../../player/ramu';
 import { makeActors } from '../../world/actors';
 import { HandProp } from '../../world/handProp';
+import type { BsPark } from '../../world/bsPark';
 import { BAKSA_GRIP, baksa, paan as paanMesh, type PaanShop } from '../../world/paanShop';
 import { Person } from '../../world/person';
 import { BED_VICKY_W, RoofBed } from '../../world/roofBed';
@@ -20,7 +21,8 @@ import type { StoryHooks } from './stage1';
    mission 1   the paan shop: down the ladder to the gallery (E at its top; E at its foot goes back up), round the gallery
                and down the winding stair, out of the compound's gate, to the paan shop on Chandra Gupta Road
    mission 2   Brijendra Swaroop Park: up to the main road, to the park's gate at the corner by the metro
- To come: the baksa carried (an arm held for it, not swinging), the decorated park.
+    the park    mission 2 ends at the gate: through the arch, over the shamiana to the stage (src/world/bsPark.ts), "chalo,
+               kaam shuru". Part 1 ends there.
  The places are the map's landmarks (tools/osm/areas.json harsh_nagar: the user's pins).
 */
 
@@ -41,9 +43,9 @@ const BED_A = 1.15, BED_R = 3.4;
  `from`: 0 the stage from its start (the opening); else the mission to start at (a test start, from the Testing menu):
  Vicky is put where the one before leaves him
 */
-export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterTank | null, shop: PaanShop | null, hooks: StoryHooks, from = 0): Promise<void> {
+export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterTank | null, shop: PaanShop | null, bsPark: BsPark | null, hooks: StoryHooks, from = 0): Promise<void> {
   const park = map.landmarks.bs_park_gate;
-  if (!tank || !shop || !park) throw new Error('stage 2: the Harsh Nagar map has no water tank / paan_shop / bs_park_gate');
+  if (!tank || !shop || !park || !bsPark) throw new Error('stage 2: the Harsh Nagar map has no water tank / paan_shop / bs_park_gate (or the park)');
   const world = tank.group.parent ?? tank.group;
   const front: [number, number] = [shop.front.x, shop.front.z];
   const at = (p: [number, number], r: number) => (x: number, z: number) => Math.hypot(x - p[0], z - p[1]) < r;
@@ -78,7 +80,12 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
   await paanScene(d, ramu, shop, wala, world);
   d.fastForward = false;
 
-  await d.mission(2, 'm.s2.park', [{ at: park, hint: 'm.s2.park.h1', done: at(park, 6) }]);
+  // the park's workers, getting it ready (there by the time he is)
+  const crew = workers(bsPark, world);
+  d.frame.add((dt) => { for (const w of crew) w.update(dt); });
+  const outside = bsPark.at(-3, 0);
+  await d.mission(2, 'm.s2.park', [{ at: [outside.x, outside.z], hint: 'm.s2.park.h1', done: at(park, 6) }]);
+  await arrival(d, ramu, bsPark);
   hooks.step(2);
   await hooks.done('story.s2.part1', true);
 }
@@ -190,6 +197,53 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
   ramu.faceTowards(tank.ladder.top.x, tank.ladder.top.z);
 }
 
+/** three of the tent house's men about the park: one on the stage, one among the chairs, one by the generator */
+function workers(park: BsPark, parent: THREE.Object3D): Person[] {
+  const out: Person[] = [];
+  const spots: [THREE.Vector3, string, number][] = [
+    [park.stageFront.clone().add(park.at(1.5, -2.5).sub(park.at(0, 0))), 'look_around', 0],
+    [park.at(20, 4.6), 'pick_up', 0.6],
+    [park.generator.clone().add(park.at(0, -2.3).sub(park.at(0, 0))), 'idle', 1.2],
+  ];
+  void makeActors('uncle', spots.length).then((as) => as.forEach((a, i) => {
+    const [p, clip, turn] = spots[i];
+    const face = Math.atan2(park.inward.x, park.inward.z) + Math.PI + turn;   // toward the gate, more or less
+    const w = new Person(a, p.x, p.y, p.z, face);
+    parent.add(a.root);
+    w.hold(clip, clip === 'pick_up' ? 0.6 : 1);
+    out.push(w);
+  }));
+  return out;
+}
+
+/**
+ Beat 12: at the park's gate. Through the marigold arch, then a crane over the shamiana and its chairs to the stage
+ (its truss, the speakers, the generator, the men at work); back to Vicky, the box in his hand: "chalo, kaam shuru".
+*/
+async function arrival(d: Director, ramu: Ramu, park: BsPark): Promise<void> {
+  const g = park.at(-2.2, 0.4);
+  ramu.standUp(g.x, g.z, 0);
+  ramu.model.rotation.y = Math.atan2(-park.inward.x, -park.inward.z);           // facing in
+  await d.scene(async () => {
+    // behind him, low, through the arch
+    d.shot({ pos: park.at(-7, 1.1, 1.5), look: park.at(8, -0.2, 3.2), fov: 46 }, 0, new THREE.Vector3(0, 0.08, 0));
+    await d.wait(3.2);
+    // up over the arch and in, over the chairs, to the stage
+    d.shot({ pos: park.at(2, 2.5, 7.5), look: park.at(30, 0, 2.5), fov: 50 }, 0);
+    await d.wait(0.05);
+    d.shot({ pos: park.at(15, 2.4, 3.1), look: park.at(37, 0, 2.4), fov: 50 }, 6);
+    await d.wait(6.4);
+    // the generator and its cables, the job in hand
+    d.shot({ pos: park.at(33, 15.5, 2.4), look: park.at(41, 9.5, 1.1), fov: 44 }, 0);
+    await d.wait(2.6);
+    // him, at the gate
+    d.shot(d.front(ramu, { dist: 1.9, side: 0.6, drop: 0.25, fov: 40 }), 0);
+    await d.wait(0.4);
+    await d.say('vicky', ramu.face, 'kaam');
+  });
+  ramu.standUp(g.x, g.z, 0);
+}
+
 /** the paanwala: the uncle's body, behind the counter */
 async function paanwala(shop: PaanShop, parent: THREE.Object3D): Promise<Person> {
   const [a] = await makeActors('uncle', 1);
@@ -271,6 +325,7 @@ async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, 
   inWala.holder(null);
   box.visible = true;
   boxHeld.holder(ramu.model);
+  ramu.carry = 'carry_l';                         // the arm held for it, not swinging
   wala.idle();
   ramu.standUp(ramu.position.x, ramu.position.z, 0);
 }

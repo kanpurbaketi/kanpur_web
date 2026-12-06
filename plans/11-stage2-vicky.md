@@ -248,7 +248,15 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
    - **Starts:** mission 1 now ends at the counter's front. Skip, and the Testing menu's mission 2 start, land him with the box in hand.
    - **`HandProp`** can now hold things in the left hand (`side`); the mic stays in the right.
    - **Stage 2 is playable** (`built: true`) for players the admin page has unlocked it for. Part 1 ends at the park's gate.
-8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12).
+8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12). **Done:**
+   - **The carry:** `Ramu.carry = 'carry_l'` holds his left arm in the box's pose over whatever he's playing (walk, run, idle), blended in and out; the box hangs from the left palm.
+   - **`src/world/bsPark.ts`:** the decorated park, built in code at the park's gate, facing into it:
+     - a marigold arch, text-only hoardings for "Sharma ji" (fictional, no party symbol), bunting and flags;
+     - a striped shamiana (20 × 20 m) over rows of red plastic chairs, white VIP sofas and a red carpet aisle;
+     - the stage with its backdrop, truss and par cans, the speakers, and a diesel generator behind it with its cables.
+   - **The ground is cleared:** `Site.clear` tells `City` where not to plant trees.
+   - **Workers:** three uncles setting up, on the stage, among the chairs and at the generator.
+   - **The arrival:** mission 2 ends at the gate. The shots go through the arch, then a crane over the chairs under the shamiana toward the stage, then the generator, then Vicky: "Chalo, kaam shuru." Then Mission passed.
 9. **Tuning:** shots, timings, Hindi and English, phone layout.
 
 ## Verification

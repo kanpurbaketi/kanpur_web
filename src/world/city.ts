@@ -49,7 +49,8 @@ export class City {
     facade: null as unknown as THREE.MeshStandardMaterial,
   };
 
-  constructor(readonly map: MapData) {
+  /** `clear`: ground the site keeps clear of trees (its own things stand there) */
+  constructor(readonly map: MapData, clear: ((x: number, z: number) => boolean) | null = null) {
     this.mats.facade = makeFacadeMaterial(map.floor_h);
     this.buildGround();
     const tiles = new Map<string, { flat: MeshBuilder; water: MeshBuilder; bld: MeshBuilder }>();
@@ -160,7 +161,7 @@ export class City {
       const m = this.add(t.bld, this.mats.facade, true, true);
       if (m) this.buildingMeshes.push(m);
     }
-    this.addTrees(trees.filter(([x, z]) => map.area !== 'moti_jheel' || (!inMela(x, z, 12) && treeClear(x, z))));   // the mela occupies a clearing; the statue stands clear
+    this.addTrees(trees.filter(([x, z]) => (map.area !== 'moti_jheel' || (!inMela(x, z, 12) && treeClear(x, z))) && !clear?.(x, z)));   // the mela occupies a clearing; the statue stands clear
     this.addTanks(tanks);
   }
 

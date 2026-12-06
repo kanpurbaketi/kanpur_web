@@ -194,7 +194,69 @@ def fuse_fingers():
         print(f'FINGERS {s}: {moved} vertices of the other fingers onto the index')
 
 
+# characters whose auto-rig put one hand's finger bones wrong: that hand is rebuilt as the other's mirror image
+# (ramu_adult: the right index chain starts in the middle of the palm, so the palm folded when the fingers curled)
+MIRROR_HAND = {'ramu_adult': ('Left', 'Right')}
+
+
+def mirror_hand(src, dst):
+    """
+    The `dst` hand made the mirror image of the `src` one (across x = 0, the model standing in the T-pose): its finger
+    bones put where the other hand's are, and the skin from a little up the forearm out to the fingertips weighted as
+    the matching vertex on the other side is (its nearest, mirrored).
+    """
+    from mathutils import kdtree, Vector
+    bones = arm.data.bones
+    hand = next(b for b in bones if b.name.endswith(src + 'Hand'))
+    pre = hand.name[:-len(src + 'Hand')]
+    # the finger bones
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = arm
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm.data.edit_bones
+    for j in (1, 2, 3, 4):
+        a, b = eb.get(f'{pre}{src}HandIndex{j}'), eb.get(f'{pre}{dst}HandIndex{j}')
+        if a is None or b is None:
+            continue
+        b.head = Vector((-a.head.x, a.head.y, a.head.z))
+        b.tail = Vector((-a.tail.x, a.tail.y, a.tail.z))
+        b.roll = -a.roll
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # the skin: every vertex past this far out along the arm on the dst side takes its mirror's weights
+    M = mesh.matrix_world
+    hx = abs((arm.matrix_world @ hand.head_local).x)
+    reach = hx - 0.06                                            # from 6 cm up the forearm
+    sgn = 1 if (arm.matrix_world @ hand.head_local).x > 0 else -1
+    vs = mesh.data.vertices
+    srcv = [v for v in vs if (M @ v.co).x * sgn > reach]
+    tree = kdtree.KDTree(len(srcv))
+    for i, v in enumerate(srcv):
+        p = M @ v.co
+        tree.insert(Vector((-p.x, p.y, p.z)), i)
+    tree.balance()
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    swap = lambda n: n.replace(src, dst) if (src in n) else n
+    gl = mesh.vertex_groups
+    done, far = 0, 0.0
+    for v in vs:
+        p = M @ v.co
+        if -p.x * sgn <= reach:
+            continue
+        _, i, dist = tree.find(p)
+        far = max(far, dist)
+        w = [(swap(names[g.group]), g.weight) for g in srcv[i].groups]
+        for g in list(v.groups):
+            gl[g.group].remove([v.index])
+        for n, wt in w:
+            (gl.get(n) or gl.new(name=n)).add([v.index], wt, 'REPLACE')
+        done += 1
+    print(f'HAND {dst} = mirrored {src}: {done} vertices, the farthest match {far * 100:.1f} cm')
+
+
 fuse_fingers()
+if CHAR in MIRROR_HAND:
+    mirror_hand(*MIRROR_HAND[CHAR])
 mesh.matrix_parent_inverse = arm.matrix_world.inverted()
 vs = [v.co for v in mesh.data.vertices]
 lo = min(v.z for v in vs)

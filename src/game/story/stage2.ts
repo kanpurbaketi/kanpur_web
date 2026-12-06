@@ -211,7 +211,7 @@ function workers(park: BsPark, parent: THREE.Object3D): Person[] {
   const spots: [THREE.Vector3, string, number][] = [
     [park.stageFront.clone().add(park.at(1.5, -2.5).sub(park.at(0, 0))), 'look_around', 0],
     [park.at(20, 4.6), 'pick_up', 0.6],
-    [park.generator.clone().add(park.at(0, -2.3).sub(park.at(0, 0))), 'idle', 1.2],
+    [park.generator.clone().add(park.at(-1, 1.7).sub(park.at(0, 0))), 'idle', 1.2],
   ];
   void makeActors('uncle', spots.length).then((as) => as.forEach((a, i) => {
     const [p, clip, turn] = spots[i];
@@ -242,7 +242,7 @@ async function arrival(d: Director, ramu: Ramu, park: BsPark): Promise<void> {
     d.shot({ pos: park.at(15, 2.4, 3.1), look: park.at(37, 0, 2.4), fov: 50 }, 6);
     await d.wait(6.4);
     // the generator and its cables, the job in hand
-    d.shot({ pos: park.at(34, -16, 3.2), look: park.at(41.5, -9.5, 1), fov: 46 }, 0);
+    d.shot({ pos: park.at(48.8, -22.2, 2.0), look: park.at(45, -24.5, 0.9), fov: 52 }, 0);
     await d.wait(2.6);
     // him, at the gate
     d.shot(d.front(ramu, { dist: 1.9, side: 0.6, drop: 0.25, fov: 40 }), 0);

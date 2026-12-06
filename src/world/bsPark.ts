@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MapData } from './types';
+import { buildVenue, GEN_F, GEN_X, type Venue } from './bsVenue';
 
 /*
  Brijendra Swaroop Park dressed for tonight's programme (stage 2, beat 12; plans/11-stage2-vicky.md): Sharma ji's
@@ -31,6 +32,8 @@ export class BsPark {
   /** for the story: the stage's front middle (world, on its top), where workers stand about */
   readonly stageFront: THREE.Vector3;
   readonly generator: THREE.Vector3;
+  /** the kanats, the barrier, the generator room and the lights (built with the rest) */
+  venue!: Venue;
 
   constructor(gx: number, gz: number, cx: number, cz: number) {
     this.gate = new THREE.Vector3(gx, 0, gz);
@@ -41,7 +44,7 @@ export class BsPark {
     this.group.position.copy(this.gate);
     this.group.rotation.y = Math.atan2(this.inward.x, this.inward.z);
     this.stageFront = this.at(STAGE_F0, 0, STAGE_H);
-    this.generator = this.at(STAGE_F1 + 2.5, -10);   // on the stage's left: the metro's viaduct crosses its right
+    this.generator = this.at(GEN_F, GEN_X);           // in its room, on the stage's right between the two kanats (bsVenue.ts)
     this.build();
   }
 
@@ -68,7 +71,7 @@ export class BsPark {
     const [gx, gz, cx, cz] = l, n = Math.hypot(cx - gx, cz - gz), fx = (cx - gx) / n, fz = (cz - gz) / n;
     return (x, z) => {
       const f = (x - gx) * fx + (z - gz) * fz, s = -(x - gx) * fz + (z - gz) * fx;
-      return f > -3 && f < STAGE_F1 + 7 && Math.abs(s) < 17;
+      return f > -3 && f < 57 && s > -27 && s < 32;     // (s: to the right going in, the park's -x: the generator room's side, bsVenue.ts)
     };
   }
 
@@ -113,7 +116,7 @@ export class BsPark {
     }
 
     // ---------------- the shamiana over the seating
-    const SF0 = 11, SF1 = 31, SW = 10;
+    const SF0 = 14, SF1 = 34, SW = 10;
     const top = shamianaGeometry(SW * 2, SF1 - SF0, 4.2, 5.4);
     B.add(top, M.shamiana, lx(0, 0, (SF0 + SF1) / 2));
     for (const f of [SF0, (SF0 + SF1) / 2, SF1]) for (const s of [-SW, -SW / 2, 0, SW / 2, SW]) {
@@ -171,7 +174,7 @@ export class BsPark {
       B.add(new THREE.CircleGeometry(0.095, 10).rotateX(Math.PI - 0.6), M.lens, lx(x, TH - 0.44, F0 + 0.07));
     }
     // the speaker stacks, either side of the stage's front
-    for (const s of [-1, 1]) {
+    for (const s of [1]) {
       for (let k = 0; k < 3; k++) {
         box(1.0, 0.75, 0.8, s * (SW2 + 1.6), 0.375 + k * 0.76, F0 + 0.6, M.speaker);
         for (const dy of [-0.15, 0.15]) B.add(new THREE.CircleGeometry(0.16, 16).rotateY(Math.PI), M.cone, lx(s * (SW2 + 1.6), 0.375 + k * 0.76 + dy, F0 + 0.19));
@@ -179,17 +182,8 @@ export class BsPark {
       this.walls.push({ ring: this.ring(s * (SW2 + 1.6), F0 + 0.6, 1.1, 0.9), h: 2.3, base: 0, camH: 0, thin: false });
     }
 
-    // ---------------- the generator on its trolley, its cables to the stage
-    const G = [-10, F1 + 2.5] as const;
-    box(3.2, 1.7, 1.4, G[0], 1.25, G[1], M.genset);
-    box(3.6, 0.12, 1.6, G[0], 0.38, G[1], M.steel);
-    for (const dx of [-1.3, 1.3]) for (const dz of [-0.75, 0.75]) B.add(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 14).rotateZ(Math.PI / 2), M.tyre, lx(G[0] + dx, 0.3, G[1] + dz));
-    rod(V(G[0] + 0.9, 2.1, G[1] + 0.3), V(G[0] + 0.9, 2.7, G[1] + 0.3), 0.06, M.steel);
-    for (let k = 0; k < 3; k++) {
-      const c = new THREE.CatmullRomCurve3([V(G[0] + 1.6, 0.6, G[1] - 0.2 + k * 0.15), V(G[0] + 2.6, 0.04, G[1] - 1.5 + k * 0.3), V(-7.5 - k * 0.4, 0.04, F1 - 2 + k * 0.5), V(-SW2 - 0.2, 0.04, F0 + 2.4 + k * 0.6), V(-SW2 + 0.3, H + 0.04, F0 + 2.6 + k * 0.6)]);
-      B.add(new THREE.TubeGeometry(c, 40, 0.025, 5), M.cable, new THREE.Matrix4());
-    }
-    this.walls.push({ ring: this.ring(G[0], G[1], 3.6, 1.7), h: 2.1, base: 0, camH: 0, thin: false });
+    // ---------------- the kanat rings, the barrier, the tents, the generator room, the night's lights (bsVenue.ts)
+    this.venue = buildVenue(this, { B, M, box, rod, V });
 
     // ---------------- bunting: from the arch to the shamiana, and along its sides; flags on poles on the way in
     const flags: THREE.Matrix4[] = [];
@@ -206,10 +200,6 @@ export class BsPark {
     for (const s of [-1, 1]) bunt(V(s * SW, 4.15, SF0), V(s * SW, 4.15, SF1), 0.6);
     bunt(V(-SW, 4.15, SF1), V(-SW2 - 0.4, 6.5, F0 + 0.3), 0.6);
     bunt(V(SW, 4.15, SF1), V(SW2 + 0.4, 6.5, F0 + 0.3), 0.6);
-    for (const f of [4, 7.5]) for (const s of [-1, 1]) {
-      rod(V(s * 3.4, 0, f), V(s * 3.4, 3.6, f), 0.03, M.bamboo);
-      B.add(new THREE.PlaneGeometry(0.9, 0.6).translate(0.45, 0, 0), M.flag, lx(s * 3.4, 3.25, f));
-    }
     const flagGeo = new THREE.BufferGeometry().setFromPoints([V(-0.12, 0, 0), V(0.12, 0, 0), V(0, -0.22, 0)]);
     flagGeo.computeVertexNormals();
     const flagMesh = new THREE.InstancedMesh(flagGeo, M.bunting, flags.length);
@@ -240,7 +230,7 @@ export class BsPark {
   }
 
   /** a rectangle in the park's frame (middle x, z; wide, deep) as a world ring */
-  private ring(x: number, z: number, w: number, d: number): P2[] {
+  ring(x: number, z: number, w: number, d: number): P2[] {
     const m = this.matrix();
     return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => {
       const v = new THREE.Vector3(x + a, 0, z + b).applyMatrix4(m);
@@ -249,10 +239,10 @@ export class BsPark {
   }
 }
 
-const STAGE_F0 = 33, STAGE_F1 = 39, STAGE_H = 1.2;
+export const STAGE_F0 = 36, STAGE_F1 = 42, STAGE_H = 1.2;
 
 /** geometries gathered by material, merged into one mesh each */
-class Batch {
+export class Batch {
   private by = new Map<THREE.Material, THREE.BufferGeometry[]>();
   add(g: THREE.BufferGeometry, m: THREE.Material, at: THREE.Matrix4): void {
     const ng = (g.index ? g.toNonIndexed() : g).applyMatrix4(at);
@@ -277,7 +267,7 @@ class Batch {
 }
 
 /** a square truss from a to b: four chords, zigzag lacing */
-function truss(rod: (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material, sides?: number) => void, a: THREE.Vector3, b: THREE.Vector3, half: number, m: THREE.Material): void {
+export function truss(rod: (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material, sides?: number) => void, a: THREE.Vector3, b: THREE.Vector3, half: number, m: THREE.Material): void {
   const dir = b.clone().sub(a), len = dir.length();
   dir.normalize();
   const u = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
@@ -331,7 +321,7 @@ function shamianaGeometry(w: number, d: number, edge: number, ridge: number): TH
 
 // ---------------------------------------------------------------- materials, painted here
 
-function mats() {
+export function mats() {
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.8, ...o });
   return {
     whiteCloth: std({ color: '#f3efe6' }),

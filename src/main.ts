@@ -770,6 +770,32 @@ void main() {
         note: (key: string) => toast(tk(key), 5),
         hurt: (n: number) => mugged(n),
         knockedOut: () => health.knockedOut,
+        // stage 2's gunfight: the revolver (made the first time asked), blood where bullets hit, the daakus' bullets in him
+        combat: () => {
+          if (!blood) {
+            blood = new Blood((x, z, y) => { const f = world.floorAt(x, z, y); return f > -0.01 && f < 0.05 ? 0.05 : f; });
+            scene.add(blood.group);
+          }
+          if (!gun) {
+            gun = new Gun(scene, ramu, controls, world, [peds], blood);
+            if (params.has('debug')) (window as unknown as { __gun: Gun }).__gun = gun;
+          }
+          document.body.classList.add('armed');
+          const b = blood;
+          return {
+            world, gun,
+            shotBy: (dmg: number) => {
+              const was = health.value;
+              health.hurt(dmg);
+              if (health.value >= was) return;
+              ramu.flinch();
+              void playSfx('flesh', 0.8);
+              const at = new THREE.Vector3(ramu.position.x, ramu.position.y + 1.3, ramu.position.z);
+              b.spray(at, new THREE.Vector3(-Math.sin(ramu.facing), 0, -Math.cos(ramu.facing)).negate(), false);
+            },
+            heal: () => health.heal(1000),
+          };
+        },
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)

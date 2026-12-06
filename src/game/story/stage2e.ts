@@ -13,6 +13,7 @@ import { StoneThrow } from '../stone';
 import type { Director } from './director';
 import { playSfx } from './sfx';
 import type { StoryHooks } from './stage1';
+import { stage2f } from './stage2f';
 import { aimBeam, beamGeometry, beamMat, type Cast, type Show } from './stage2d';
 
 /*
@@ -28,7 +29,7 @@ import { aimBeam, beamGeometry, beamMat, type Cast, type Show } from './stage2d'
               joins in with his fists. A miss: he takes up his gun and shoots Vicky dead; failed, again from the stone.
               Laid out in the fight: failed, again from the stone. Both down: E at the joint, the ring filling; the lights
               and the music come back, the crowd cheers, Vicky dances
- Test start 7: the show on, just before the blackout.
+ Test start 7: the show on, just before the blackout. Then stage2f.ts (the daakus take the show).
 */
 
 type L = (x: number, f: number, y?: number) => THREE.Vector3;
@@ -40,8 +41,14 @@ const CUTTER: [number, number] = [-22.45, 45.15];     // the man at the cable jo
 const LANTERN: [number, number] = [-23.05, 44.5];
 const GUN_ON: [number, number, number] = [-22.4, 42.6, 0.6];   // on the tipped drum (bsVenue.ts)
 
-export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, show: Show): Promise<void> {
+export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, show: Show, start = 0): Promise<void> {
   const L: L = (x, f, y = 0) => park.at(f, x, y);
+  if (start >= 8) {
+    // the gunfight's test start: the lights back, Vicky at the generator room
+    const me = L(-23.0, 41.0);
+    ramu.standUp(me.x, me.z, 0);
+    return stage2f(d, ramu, park, world, hooks, c, show);
+  }
   const v = park.venue;
   const { bahubali } = c;
 
@@ -284,7 +291,8 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
   lantern.intensity = 0;
   stone.dispose();
   hooks.step(6);
-  await hooks.done('story.s2.part2d', true);
+  hooks.note('story.s2.part2d');
+  await stage2f(d, ramu, park, world, hooks, c, show);
 }
 
 /** a 200 l oil drum, blue, its paint chipped */

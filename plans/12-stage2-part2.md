@@ -258,6 +258,14 @@ a switch:
    fight, the same. Then E at the joint, the ring, the lights and music back, applause, Vicky's dance. Test start 7.
 8. **The shot, the tear, mission 6 first half** (beats 28–31): the flying guard, the hostages, the gun, Bips following,
    the daakus.
+   *Built (2026-12-07):* `src/game/story/stage2f.ts` (a shot, Sharma ji's guard flying backwards out through the inner
+   kanat, tearing it (its wall taken out of the collision world), the revolver by him: E, `hooks.combat()` makes the Gun
+   in the story; through the tear, the crowd running, Bips and the anchor with their hands up on the stage, a daaku at her
+   back; Sharma ji and Bahubali at the sofas with the leader's toz on them; the leader takes Sharma ji off, Bahubali
+   runs, the audience is gone), `src/game/hostages.ts` (hands up by the arms' IK, as no clip came; a toz aimed from a
+   fist; hostages Vicky's bullets can hit), `Daakus.placed` in `src/game/daakus.ts` (six men placed in the venue, two on
+   the stage keeping their places). Bips, freed, keeps behind him and to his left. A bullet in Bips or Vicky shot down:
+   failed, again from the tear. Test start 8. Ammo is not counted yet (step 9's three bullets).
 9. **The Omni** and the gate (beats 32–34): its model, the hostage walk, slow motion, three bullets, the glass.
 10. **The end** (beat 35), Mission passed; fail and retry checkpoints for every mission.
 11. **Tuning:** shots, timings, both languages, phone layout, frame rate with the full venue crowd.

@@ -1,3 +1,5 @@
+import type { CollisionWorld } from '../../player/collide';
+import type { Gun } from '../../player/gun';
 import type { Ramu } from '../../player/ramu';
 import * as THREE from 'three';
 import type { GateQueue } from '../../world/gateQueue';
@@ -36,6 +38,17 @@ export interface StoryHooks {
   hurt?(n: number): void;
   /** laid out (the life bar ran out): up again by himself after a moment */
   knockedOut?(): boolean;
+  /** the gun in his hand (stage 2's gunfight): the collision world, the revolver (made the first time), a daaku's bullet in him */
+  combat?(): Combat;
+}
+
+export interface Combat {
+  world: CollisionWorld;
+  gun: Gun;
+  /** a bullet of theirs in him: the life bar, the flinch, the blood */
+  shotBy(dmg: number): void;
+  /** the life bar full again */
+  heal(): void;
 }
 
 const CART_R = 4.5;

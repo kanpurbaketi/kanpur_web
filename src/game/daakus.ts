@@ -69,6 +69,8 @@ interface Daaku {
   x: number; y: number; z: number; heading: number;
   post: [number, number]; postHeading: number;
   leader: boolean; onStage: boolean;
+  /** keeps his place (a story's: the man holding a hostage): turns and shoots, never goes after him */
+  stay: boolean;
   alert: number;                  // s left of being after Ramu
   seen: [number, number];         // where he was last seen or heard
   sees: boolean; lookT: number;   // can see him (checked every so often)
@@ -150,6 +152,38 @@ export class Daakus implements Targets {
     return g;
   }
 
+  /**
+   * A story's gang (stage 2's venue): men at the places given (`y`: up on something, the stage; `stay`: keeps his place),
+   * awake from the start, no ambush and no waves. Their index in `men` is their index in `places`.
+   */
+  static async placed(world: CollisionWorld, ramu: Ramu, places: { x: number; z: number; heading: number; y?: number; stay?: boolean; leader?: boolean }[]): Promise<Daakus> {
+    const g = new Daakus(world, ramu);
+    const nBoss = places.filter((p) => p.leader).length;
+    const [men, boss, gunScene] = await Promise.all([makeActors(DAAKU_RIG, places.length - nBoss), nBoss ? makeActors(LEADER_RIG, nBoss) : Promise.resolve([]),
+      gltfLoader().loadAsync('models/toz.glb').then((x) => x.scene)]);
+    g.gunScene = gunScene;
+    g.awake = true;
+    g.endless = false;
+    let mi = 0, bi = 0;
+    for (const p of places) {
+      const d = g.man(p.leader ? boss[bi++] : men[mi++], p.x, p.z, p.heading, !!p.leader, false, 1);
+      if (p.y !== undefined) d.y = p.y;
+      d.stay = !!p.stay;
+      g.men.push(d);
+    }
+    return g;
+  }
+
+  /** no more waves after a leader goes down (a story's gang) */
+  private endless = true;
+
+  /** man `i` is down */
+  isOut(i: number): boolean { return !!this.men[i]?.out; }
+  /** man `i`'s place now (world) */
+  at(i: number, out: THREE.Vector3): THREE.Vector3 { const d = this.men[i]; return out.set(d.x, d.y, d.z); }
+  /** man `i` after Ramu now (seen him or heard a shot), as if he had seen him there */
+  rouse(i: number): void { const d = this.men[i]; if (!d || d.out) return; d.alert = ALERT; d.seen = [this.ramu.position.x, this.ramu.position.z]; }
+
   /** a daaku in `a`'s body at (x, z), with his gun */
   private man(a: Actor, x: number, z: number, heading: number, leader: boolean, onStage: boolean, wave: number): Daaku {
     const body = a.root.children[0];
@@ -165,7 +199,7 @@ export class Daakus implements Targets {
       hand: findBone(body, 'RightHand'), index: findBone(body, 'RightHandIndex1'), arm: findBone(body, 'RightArm'),
       spine: findBone(body, 'Spine1') ?? findBone(body, 'Spine'), head: findBone(body, 'Head'), top: findBone(body, 'HeadTop_End'),
       left: findBone(body, 'LeftHand'), leftTip: findBone(body, 'LeftHandMiddle1'),
-      x, y, z, heading, post: [x, z], postHeading: heading, leader, onStage,
+      x, y, z, heading, post: [x, z], postHeading: heading, leader, onStage, stay: false,
       alert: 0, seen: [x, z], sees: false, lookT: Math.random() * 0.3, fireT: 1 + Math.random() * 2, aimW: 0, flinch: 0,
       hits: 0, out: false, fwd: false, sweep: false, kvx: 0, kvz: 0, key: 0, shots: 0, aimFace: null, edits: [],
       wave, hunter: wave > 1, ringA: 0, stuckT: 0, gone: false, detour: [x, z], detourT: 0, side: 1,
@@ -306,7 +340,7 @@ export class Daakus implements Targets {
           this.fire(d, d3);
           d.fireT = (d.leader ? 1.0 : 1.4) + Math.random() * 1.3;
         }
-      } else if (d.alert > 0 && !d.onStage) {
+      } else if (d.alert > 0 && !d.onStage && !d.stay) {
         // after him: to where he was last seen (or heard)
         const tx = d.seen[0] - d.x, tz = d.seen[1] - d.z, l = Math.hypot(tx, tz);
         if (l > 2.5) {
@@ -332,7 +366,7 @@ export class Daakus implements Targets {
         else d.alert = Math.min(d.alert, 3);           // nobody there: a look round, then back to waiting
       } else if (d.alert > 0) {
         face = Math.atan2(-dx, -dz) + Math.PI;            // (on the stage: turned toward him, waiting for a sight of him)
-      } else if (!d.onStage && Math.hypot(d.post[0] - d.x, d.post[1] - d.z) > 1.5) {
+      } else if (!d.onStage && !d.stay && Math.hypot(d.post[0] - d.x, d.post[1] - d.z) > 1.5) {
         // nothing going on: back to his place, walking
         const tx = d.post[0] - d.x, tz = d.post[1] - d.z, l = Math.hypot(tx, tz);
         speed = 1.4;
@@ -417,7 +451,7 @@ export class Daakus implements Targets {
       if (!fromBehind) d.heading = Math.atan2(dir.x, dir.z);
       d.kvx = dir.x * 0.6; d.kvz = dir.z * 0.6;
       d.aimW = 0;
-      if (d.leader) { this.onLeaderDown(); if (this.nextWaveT <= 0) this.nextWaveT = WAVE_DELAY; }
+      if (d.leader) { this.onLeaderDown(); if (this.endless && this.nextWaveT <= 0) this.nextWaveT = WAVE_DELAY; }
       return 'dead';
     }
     d.flinch = 0.55;

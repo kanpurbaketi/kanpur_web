@@ -14,16 +14,16 @@
 let ctx: AudioContext | null = null;
 export const audio = (): AudioContext => (ctx ??= new AudioContext());
 
-export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock';
+export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock' | 'screams';
 
 /** the recordings of each (a random one plays) */
 const FILES: Record<Sfx, string[]> = {
   stomach: ['stomach'], applause: ['applause'], boo: ['boo'], thud: ['thud'],
   punch: ['punch1', 'punch2', 'punch3', 'punch4'],
-  shot: ['shot1', 'shot2'], flesh: ['flesh1', 'flesh2', 'flesh3'], ricochet: ['ricochet'], cock: ['cock'],
+  shot: ['shot1', 'shot2'], flesh: ['flesh1', 'flesh2', 'flesh3'], ricochet: ['ricochet'], cock: ['cock'], screams: ['screams'],
 };
 /** how loud each recording plays at volume 1 (they are loudness-matched; the crowds sit a little under the hits) */
-const GAIN: Record<Sfx, number> = { stomach: 0.9, applause: 0.8, boo: 0.8, thud: 0.8, punch: 0.7, shot: 0.9, flesh: 0.8, ricochet: 0.5, cock: 0.6 };
+const GAIN: Record<Sfx, number> = { stomach: 0.9, applause: 0.8, boo: 0.8, thud: 0.8, punch: 0.7, shot: 0.9, flesh: 0.8, ricochet: 0.5, cock: 0.6, screams: 0.8 };
 
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 function load(name: string): Promise<AudioBuffer | null> {
@@ -67,10 +67,11 @@ export async function playSfx(name: Sfx, volume = 1, secs = 3.5): Promise<void> 
   if (c.state === 'suspended') void c.resume();
   const list = FILES[name];
   const buf = await Promise.race([load(list[Math.floor(Math.random() * list.length)]), new Promise<null>((r) => setTimeout(() => r(null), 120))]);
-  if (buf) return recording(buf, volume * GAIN[name], name === 'applause' || name === 'boo' ? secs : buf.duration);
+  if (buf) return recording(buf, volume * GAIN[name], name === 'applause' || name === 'boo' || name === 'screams' ? secs : buf.duration);
   if (name === 'stomach') growl(volume);
   else if (name === 'applause') applause(volume, secs);
   else if (name === 'boo') boo(volume, secs);
+  else if (name === 'screams') screams(volume, secs);
   else thud(volume);
 }
 
@@ -104,6 +105,35 @@ function boo(volume: number, dur: number): void {
     o.connect(g);
     g.connect(f1); g.connect(f2);
     for (const x of [o, vib]) { x.start(start); x.stop(t0 + dur + 0.05); }
+  }
+}
+
+/** a crowd panicking (no recording): voices high and wild, each a cry gliding up and down through a vowel, overlapping */
+function screams(volume: number, dur: number): void {
+  const c = audio();
+  void c.resume();
+  const t0 = c.currentTime + 0.02;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0.16 * volume, t0);
+  out.gain.setValueAtTime(0.16 * volume, t0 + Math.max(0.1, dur - 1));
+  out.gain.linearRampToValueAtTime(0, t0 + dur);
+  out.connect(c.destination);
+  const n = Math.round(dur * 5);
+  for (let i = 0; i < n; i++) {
+    const start = t0 + Math.random() * Math.max(0.2, dur - 0.9), len = 0.5 + Math.random() * 0.7, f = 380 + Math.random() * 520;
+    const o = c.createOscillator(), g = c.createGain(), vf = c.createBiquadFilter(), vib = c.createOscillator(), vg = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * 0.8, start);
+    o.frequency.linearRampToValueAtTime(f * 1.25, start + len * 0.3);
+    o.frequency.exponentialRampToValueAtTime(f * 0.6, start + len);
+    vib.frequency.value = 6 + Math.random() * 4; vg.gain.value = f * 0.03;
+    vib.connect(vg).connect(o.frequency);
+    vf.type = 'bandpass'; vf.frequency.value = 900 + Math.random() * 1400; vf.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(0.5 + Math.random() * 0.5, start + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + len);
+    o.connect(vf).connect(g).connect(out);
+    for (const x of [o, vib]) { x.start(start); x.stop(start + len + 0.05); }
   }
 }
 

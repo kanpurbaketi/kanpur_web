@@ -46,6 +46,15 @@ export class CollisionWorld {
     this.addRing(ring, h, cam, camH, base, thin);
   }
 
+  /** a wall taken away (as given to addWall: a sheet torn open) */
+  removeWall(ring: P2[]): void {
+    const same = (s: Seg, a: P2, b: P2) => s.ax === a[0] && s.az === a[1] && s.bx === b[0] && s.bz === b[1];
+    for (const [k, l] of this.cells) {
+      const keep = l.filter((s) => !ring.some((a, i) => same(s, a, ring[(i + 1) % ring.length])));
+      if (keep.length !== l.length) this.cells.set(k, keep);
+    }
+  }
+
   addFloor(f: (x: number, z: number) => number | null): void {
     this.floors.push(f);
   }

@@ -223,6 +223,8 @@ export class Gun {
 
   /** more people who can be shot (the daakus, once they are in) */
   addTargets(t: Targets): void { this.crowds.push(t); }
+  /** ... and gone again (a story's gang, replaced on a retry) */
+  removeTargets(t: Targets): void { const i = this.crowds.indexOf(t); if (i >= 0) this.crowds.splice(i, 1); }
 
   /**
    * A shot that will hit someone, offered before it lands (Explore world: the bullet cam, for the daakus' leader): true

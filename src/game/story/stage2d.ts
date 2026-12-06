@@ -126,6 +126,13 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
       music.start();
       dancing = true;
     },
+    stop: () => {
+      music.stop(0.6);
+      lightsUp(false);
+      dancing = false;
+      bips.idle();
+    },
+    anchor,
   };
   const restAside = () => { const aside = L(5.8, STAGE_F0 + 1.0, stageY); anchor.place(aside.x, aside.z); anchor.position.y = stageY; anchor.visible = true; anchor.floor = () => stageY; anchor.faceTowards(L(0, 38).x, L(0, 38).z); anchor.idle(); };
   if (from >= 7) {
@@ -135,7 +142,7 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
     music.start();
     c.audience.stand(true);
     dancing = true;
-    return stage2e(d, ramu, park, world, hooks, c, show);
+    return stage2e(d, ramu, park, world, hooks, c, show, from);
   }
 
   // ---- the swagat
@@ -245,7 +252,13 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
 }
 
 /** the show's power: off all at once (the cut cable), back on (it's joined) */
-export interface Show { blackout(): void; restore(): void }
+export interface Show {
+  blackout(): void;
+  restore(): void;
+  /** the show over (the daakus): the music off, the follow spots off, Bips stops dancing; the venue's lights stay */
+  stop(): void;
+  anchor: Person;
+}
 
 /** where the people outside the barrier climb it: along its sides by the seating, and at the front by the gap */
 function jumpPoints(L: L): JumpPoint[] {

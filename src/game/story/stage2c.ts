@@ -315,6 +315,8 @@ export interface Audience {
   stand(on: boolean): void;
   /** bobbing to the music: the beat count (each beat they change pose) */
   dance(beat: number): void;
+  /** all gone (they ran: the daakus) */
+  clear(): void;
 }
 
 export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
@@ -359,6 +361,7 @@ export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
   return {
     stand(on) { up = on; seated.visible = !on; upA.visible = on; upB.visible = false; },
     dance(beat) { if (!up) return; const odd = Math.floor(beat) % 2 === 1; upA.visible = !odd; upB.visible = odd; },
+    clear() { up = false; seated.visible = upA.visible = upB.visible = false; },
   };
 }
 

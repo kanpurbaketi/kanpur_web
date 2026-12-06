@@ -198,7 +198,37 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - `clipSpeed(name, k)` sets how fast a clip plays;
      - `sitAt` with the clip he is already held in keeps playing it (moving him along, as on the ladder), instead of starting it over.
    - **The ladder** uses its own clip: 9 s top to bottom, the clip's pace following the climb, played backwards going up.
-6. **The opening:** the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.
+6. **The opening** (done): the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.
+   - **`src/world/roofBed.ts`:** the bed sits on the roof, 1.15 rad round from the ladder, clear of the vents and the manhole. It has:
+     - a durrie and a ticking-striped gadda;
+     - one printed blanket. Its height over the gadda is worked out from the bodies under it (his legs and feet; her side, hip and shoulder). It has two shapes: over them both, and pushed over to her side once he sits up;
+     - two desi bottles and a beer, two steel glasses, a torn bhujia packet with crumbs;
+     - his phone, with a canvas screen: dark, "Unknown" ringing, or in a call. It buzzes on the gadda while it rings;
+     - his shirt thrown over the railing.
+
+     Everything is painted in code.
+   - **The woman** is a stand-in: the college girl's body, still, on her side and rolled 70° toward face-down, under the blanket to her shoulders. From any angle only her hair, the back of her head and a shoulder show. Her own model (the user's Gemini image → 3D) replaces it.
+   - **`src/game/story/phone.ts`** (WebAudio, until recordings come):
+     - a ringtone with the vibration under it;
+     - the hang-up beeps;
+     - a phone-line filter on the PA's recorded lines (`Director` `ON_PHONE`).
+   - **`stage2.ts` `opening()`:**
+     - the push-in from over Harsh Nagar;
+     - the two of them seen from his side;
+     - the phone close-up; he gropes for it (`lie_phone`, the phone into his palm);
+     - the four call lines lying down (`lie_talk`);
+     - "Sharma ji": `sit_up`, the blanket off his legs, three lines (`sit_talk`), the hang-up;
+     - the phone pocketed; `floor_rise` (his height eased up 0.78 m to the gadda); a walk to the railing;
+     - `shirt_on`, his own texture back halfway through;
+     - her line over her shoulder from behind, "are hato" with a head shake.
+
+     Lying and floor-sitting clips play 0.78 m under the floor (`LIE`). One-shot clips are driven by tweens, so Skip lands at their ends.
+   - **Starts:**
+     - a normal start plays the opening;
+     - Skip lands him dressed at the railing with mission 1;
+     - the Testing menu's mission 1 start (`from=1`) runs it fast-forwarded to the same place.
+   - **Lines:** `line.s2.*` and `who.vicky/pa/woman`, in English and Hindi.
+   - **Director:** `frame` (per-frame hooks for props in hands).
 7. **The paan shop** and mission 1 (beats 6–10).
 8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12).
 9. **Tuning:** shots, timings, Hindi and English, phone layout.

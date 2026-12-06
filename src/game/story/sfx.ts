@@ -12,7 +12,7 @@
 */
 
 let ctx: AudioContext | null = null;
-const audio = () => (ctx ??= new AudioContext());
+export const audio = (): AudioContext => (ctx ??= new AudioContext());
 
 export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock';
 

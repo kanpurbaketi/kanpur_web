@@ -4,6 +4,7 @@ import type { Guide } from '../../ui/hud';
 import { Subtitles } from '../../ui/subtitles';
 import type { Face } from '../../world/face';
 import { CutCam, type Shot } from './cutcam';
+import { phoneVoice } from './phone';
 
 /*
  Runs a stage's story (src/game/story/stage<n>.ts), written as plain async code:
@@ -15,13 +16,16 @@ import { CutCam, type Shot } from './cutcam';
    mission(...)      the box at the top: the mission, the hint for the next place on the way, how far it is;
                      resolves when the last place is reached (a place further on skips those before it)
    tween(s, f)       f(0..1) every frame for s seconds (somebody pushed aside): straight to f(1) when skipped
+   frame             run every frame (props in hands)
    prompt            an offer on the use key (E): its line in the tip while `when()` holds; act() on the key
    shot / front      the cutscene camera
  Skip ends a scene at once: every wait in it resolves straight away, so whatever the scene does after its waits (where
  people end up, what is set) still happens. update(dt) runs every frame after Ramu's, while the game is not paused.
 */
 
-export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator';
+export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'vicky' | 'pa' | 'woman';
+/** heard through a phone (their recordings filtered as a phone line) */
+const ON_PHONE = new Set<Who>(['pa']);
 
 /** a value, or one worked out again every frame (a hint that changes as he gets closer, a search area that shrinks) */
 type Live<T> = T | (() => T);
@@ -64,6 +68,8 @@ export class Director {
   /** a test start (the Testing menu): scenes on the way to the chosen mission are skipped as they begin */
   fastForward = false;
   private black: HTMLDivElement | null = null;
+  /** run every frame (after Ramu's clip has posed him): a scene's props in hands */
+  readonly frame = new Set<(dt: number) => void>();
   /** an offer on the use key, while `when()` holds and no scene runs (`key`: its i18n line, with {key}; it may change as he moves) */
   prompt: { key: Live<string>; when: () => boolean; act: () => void } | null = null;
 
@@ -89,6 +95,7 @@ export class Director {
       else this.box.target = live(s.at);
     }
     this.box.update(dt, this.ramu.position.x, this.ramu.position.z);
+    for (const f of this.frame) f(dt);
     this.cam.update(dt);
   }
 
@@ -168,7 +175,7 @@ export class Director {
   async say(who: Who, face: Face | null | undefined, id: string, key = `line.s${this.stage}.${id}`, text?: () => string): Promise<void> {
     if (this.skipping) return;
     this.subs.show(t(`who.${who}` as Parameters<typeof t>[0]), text ? text() : tk(key));
-    const recorded = await this.recording(`audio/voice/stage${this.stage}/${id}.mp3`);
+    const recorded = await this.recording(`audio/voice/stage${this.stage}/${id}.mp3`, ON_PHONE.has(who));
     // no recording: as long as the Hindi takes to say, or the subtitle to read if that is longer
     const words = (l: 'en' | 'hi') => (text ? text() : tIn(l, key)).split(/\s+/).length;
     const secs = recorded ?? LINE_PAD + WORDS_S * Math.max(words('hi'), words('en'));
@@ -181,7 +188,7 @@ export class Director {
   }
 
   /** plays the recording if there is one: its length, or null */
-  private recording(url: string): Promise<number | null> {
+  private recording(url: string, phone = false): Promise<number | null> {
     return new Promise((done) => {
       const a = new Audio(url);
       const t0 = setTimeout(() => done(null), 600);
@@ -189,6 +196,7 @@ export class Director {
         clearTimeout(t0);
         if (!isFinite(a.duration) || this.skipping) return done(null);
         this.voice = a;
+        if (phone) phoneVoice(a);
         void a.play().catch(() => {});
         done(a.duration + 0.25);
       }, { once: true });

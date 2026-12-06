@@ -28,6 +28,7 @@ import { Landmarks } from './world/landmarks';
 import { Pedestrians } from './world/pedestrians';
 import { makeStalls, Traffic } from './world/props';
 import { makeOccupancy, StreetDetail } from './world/streetDetail';
+import { Litter } from './world/litter';
 import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
 import { DAWN, LightPool, NIGHT, updateGlow } from './world/night';
@@ -162,6 +163,9 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const occupied = makeOccupancy(map);
   const detail = new StreetDetail(map, occupied);
   scene.add(detail.group);
+  const litter = new Litter(map, occupied, desktop);
+  scene.add(litter.group);
+  if (params.has('debug')) (window as unknown as { __litter: Litter }).__litter = litter;
   const lightPool = new LightPool(scene, desktop ? 10 : 8);
   if (NIGHT) for (const [x, z] of detail.lamps) lightPool.add(x, 8.2, z, lampColor(x, z), 170, 32);
   if (params.has('debug')) (window as unknown as { __lamps: [number, number][] }).__lamps = detail.lamps;

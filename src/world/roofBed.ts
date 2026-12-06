@@ -96,7 +96,7 @@ export class RoofBed {
     this.screen = ph.screen;
     this.screenTex = ph.tex;
     this.phone.position.set(-0.58, this.top - roof + 0.005, 0.8);
-    this.phone.rotation.y = 0.5;
+    this.phone.rotation.y = PHONE_RY;
     this.phoneRest.copy(this.phone.position);
     this.group.add(this.phone);
 
@@ -156,7 +156,7 @@ export class RoofBed {
       const on = this.ringT % 1.5 < 1;
       this.phone.position.copy(this.phoneRest);
       if (on) this.phone.position.x += Math.sin(this.ringT * 190) * 0.0015;
-      this.phone.rotation.y = 0.5 + (on ? Math.sin(this.ringT * 160) * 0.01 : 0);
+      this.phone.rotation.y = PHONE_RY + (on ? Math.sin(this.ringT * 160) * 0.01 : 0);
     }
   }
 }
@@ -383,6 +383,9 @@ function namkeen(): THREE.Group {
   }
   return g;
 }
+
+/** the phone's turn on the gadda: its top toward his feet, so the screen reads the right way up in the shot from there */
+const PHONE_RY = 0.5 + Math.PI;
 
 /** a cheap smartphone, lying on its back: 7.2 x 15 cm; its screen a canvas (dark, ringing "Unknown", in a call) */
 function phoneMesh(): { group: THREE.Group; screen: THREE.MeshStandardMaterial; tex: THREE.CanvasTexture } {

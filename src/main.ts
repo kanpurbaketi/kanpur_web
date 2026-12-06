@@ -30,7 +30,7 @@ import { makeStalls, Traffic } from './world/props';
 import { makeOccupancy, StreetDetail } from './world/streetDetail';
 import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
-import { LightPool, NIGHT, updateGlow } from './world/night';
+import { DAWN, LightPool, NIGHT, updateGlow } from './world/night';
 import { LampPools, lampColor } from './world/lampPools';
 import { Controls, label } from './game/controls';
 import { Driving } from './player/drive';
@@ -120,11 +120,11 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
 
   const scene = new THREE.Scene();
   // ?time=day for the afternoon; the default is a clear night with a high moon
-  const SUN_DIR = (NIGHT ? new THREE.Vector3(0.35, 0.75, -0.45) : new THREE.Vector3(-0.45, 0.62, 0.5)).normalize();
-  const haze = new THREE.Color(NIGHT ? '#1a2036' : '#cfc8b6');   // night: dusty blue-grey sky glow; day: warm haze
+  const SUN_DIR = (NIGHT ? new THREE.Vector3(0.35, 0.75, -0.45) : DAWN ? new THREE.Vector3(0.86, 0.4, 0.32) : new THREE.Vector3(-0.45, 0.62, 0.5)).normalize();   // dawn: low in the east-south-east
+  const haze = new THREE.Color(NIGHT ? '#1a2036' : DAWN ? '#dfccb2' : '#cfc8b6');   // night: dusty blue-grey sky glow; day: warm haze
   if (NIGHT) renderer.toneMappingExposure = 1.35;
   scene.background = haze;
-  scene.fog = new THREE.FogExp2(haze, NIGHT ? 0.0024 : 0.0021);
+  scene.fog = new THREE.FogExp2(haze, NIGHT ? 0.0024 : DAWN ? 0.0022 : 0.0021);
   const sky = skyDome(SUN_DIR, haze);
   scene.add(sky);
 
@@ -140,8 +140,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.environmentIntensity = NIGHT ? 0.5 : 0.75;
 
   const camera = new THREE.PerspectiveCamera(Number(params.get('fov')) || 70, innerWidth / innerHeight, 0.1, 2500);
-  scene.add(NIGHT ? new THREE.HemisphereLight('#5a6fa8', '#2a2430', 0.55) : new THREE.HemisphereLight('#cfdcea', '#7a6a52', 0.35));
-  const sun = new THREE.DirectionalLight(NIGHT ? '#9fb4ff' : '#ffe9c7', NIGHT ? 0.9 : 3.2);   // the moon, at night
+  scene.add(NIGHT ? new THREE.HemisphereLight('#5a6fa8', '#2a2430', 0.55) : DAWN ? new THREE.HemisphereLight('#c9d6e8', '#806a54', 0.42) : new THREE.HemisphereLight('#cfdcea', '#7a6a52', 0.35));
+  const sun = new THREE.DirectionalLight(NIGHT ? '#9fb4ff' : DAWN ? '#ffd3a2' : '#ffe9c7', NIGHT ? 0.9 : DAWN ? 2.9 : 3.2);   // the moon, at night
   sun.castShadow = true;
   sun.shadow.mapSize.set(desktop ? 4096 : 2048, desktop ? 4096 : 2048);
   Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, near: 1, far: 450 });
@@ -181,6 +181,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   // the site's own structures (stage 2: Harsh Nagar's water tank, src/world/waterTank.ts)
   const built = site.build?.(map) ?? null;
+  if (params.has('debug')) (window as unknown as { __built: unknown }).__built = built;   // for test scripts
   if (built) {
     scene.add(built.group);
     for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0, w.camH, w.thin, w.base);
@@ -399,7 +400,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // ... and the line for tickets at the mela's gate, roped off, a guard at the gap
   const queue = keepers ? await GateQueue.create() : null;
   // the street's sounds: a shout when somebody is run over, crickets at night
-  const ambience = new CityAmbience(NIGHT);
+  const ambience = new CityAmbience(NIGHT, DAWN);
   if (params.has('debug')) (window as unknown as { __ambience: CityAmbience }).__ambience = ambience;
   // somebody run over: a shout, as loud as it is near the camera, from its side
   peds.onRunOver = (x, z, _speed, byPlayer) => {
@@ -699,9 +700,9 @@ function skyDome(sunDir: THREE.Vector3, haze: THREE.Color): THREE.Mesh {
     fog: false,
     uniforms: {
       sun: { value: sunDir.clone() },
-      zenith: { value: new THREE.Color(night ? '#04070f' : '#7f9fc0') },
+      zenith: { value: new THREE.Color(night ? '#04070f' : DAWN ? '#8aa9c8' : '#7f9fc0') },
       horizon: { value: haze.clone() },
-      glow: { value: new THREE.Color(night ? '#cdd8ff' : '#fff0d0') },
+      glow: { value: new THREE.Color(night ? '#cdd8ff' : DAWN ? '#ffd49a' : '#fff0d0') },
       night: { value: night ? 1 : 0 },
     },
     vertexShader: `varying vec3 vDir;

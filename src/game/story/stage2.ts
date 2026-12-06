@@ -79,6 +79,14 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
   d.fastForward = from === 2;
   await paanScene(d, ramu, shop, wala, world);
   d.fastForward = false;
+  // off up the road, the park's way: turned along it from the counter, the camera behind him (not behind the gumti)
+  {
+    const o = ramu.position, go = bsPark.at(-3, 0);
+    const ax = Math.cos(shop.frontFace), az = -Math.sin(shop.frontFace);
+    const sign = ax * (go.x - o.x) + az * (go.z - o.z) >= 0 ? 1 : -1;
+    ramu.faceTowards(o.x + sign * ax * 5, o.z + sign * az * 5);
+    ramu.yaw = ramu.facing;
+  }
 
   // the park's workers, getting it ready (there by the time he is)
   const crew = workers(bsPark, world);
@@ -234,7 +242,7 @@ async function arrival(d: Director, ramu: Ramu, park: BsPark): Promise<void> {
     d.shot({ pos: park.at(15, 2.4, 3.1), look: park.at(37, 0, 2.4), fov: 50 }, 6);
     await d.wait(6.4);
     // the generator and its cables, the job in hand
-    d.shot({ pos: park.at(33, 15.5, 2.4), look: park.at(41, 9.5, 1.1), fov: 44 }, 0);
+    d.shot({ pos: park.at(34, -16, 3.2), look: park.at(41.5, -9.5, 1), fov: 46 }, 0);
     await d.wait(2.6);
     // him, at the gate
     d.shot(d.front(ramu, { dist: 1.9, side: 0.6, drop: 0.25, fov: 40 }), 0);

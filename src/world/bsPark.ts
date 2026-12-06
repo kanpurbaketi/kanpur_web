@@ -41,7 +41,7 @@ export class BsPark {
     this.group.position.copy(this.gate);
     this.group.rotation.y = Math.atan2(this.inward.x, this.inward.z);
     this.stageFront = this.at(STAGE_F0, 0, STAGE_H);
-    this.generator = this.at(STAGE_F1 + 2.5, 10);
+    this.generator = this.at(STAGE_F1 + 2.5, -10);   // on the stage's left: the metro's viaduct crosses its right
     this.build();
   }
 
@@ -180,13 +180,13 @@ export class BsPark {
     }
 
     // ---------------- the generator on its trolley, its cables to the stage
-    const G = [10, F1 + 2.5] as const;
+    const G = [-10, F1 + 2.5] as const;
     box(3.2, 1.7, 1.4, G[0], 1.25, G[1], M.genset);
     box(3.6, 0.12, 1.6, G[0], 0.38, G[1], M.steel);
     for (const dx of [-1.3, 1.3]) for (const dz of [-0.75, 0.75]) B.add(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 14).rotateZ(Math.PI / 2), M.tyre, lx(G[0] + dx, 0.3, G[1] + dz));
-    rod(V(G[0] - 0.9, 2.1, G[1] + 0.3), V(G[0] - 0.9, 2.7, G[1] + 0.3), 0.06, M.steel);
+    rod(V(G[0] + 0.9, 2.1, G[1] + 0.3), V(G[0] + 0.9, 2.7, G[1] + 0.3), 0.06, M.steel);
     for (let k = 0; k < 3; k++) {
-      const c = new THREE.CatmullRomCurve3([V(G[0] - 1.6, 0.6, G[1] - 0.2 + k * 0.15), V(G[0] - 2.6, 0.04, G[1] - 1.5 + k * 0.3), V(7.5 + k * 0.4, 0.04, F1 - 2 + k * 0.5), V(SW2 + 0.2, 0.04, F0 + 2.4 + k * 0.6), V(SW2 - 0.3, H + 0.04, F0 + 2.6 + k * 0.6)]);
+      const c = new THREE.CatmullRomCurve3([V(G[0] + 1.6, 0.6, G[1] - 0.2 + k * 0.15), V(G[0] + 2.6, 0.04, G[1] - 1.5 + k * 0.3), V(-7.5 - k * 0.4, 0.04, F1 - 2 + k * 0.5), V(-SW2 - 0.2, 0.04, F0 + 2.4 + k * 0.6), V(-SW2 + 0.3, H + 0.04, F0 + 2.6 + k * 0.6)]);
       B.add(new THREE.TubeGeometry(c, 40, 0.025, 5), M.cable, new THREE.Matrix4());
     }
     this.walls.push({ ring: this.ring(G[0], G[1], 3.6, 1.7), h: 2.1, base: 0, camH: 0, thin: false });

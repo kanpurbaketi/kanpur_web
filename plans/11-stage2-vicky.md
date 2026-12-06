@@ -257,7 +257,11 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
    - **The ground is cleared:** `Site.clear` tells `City` where not to plant trees.
    - **Workers:** three uncles setting up, on the stage, among the chairs and at the generator.
    - **The arrival:** mission 2 ends at the gate. The shots go through the arch, then a crane over the chairs under the shamiana toward the stage, then the generator, then Vicky: "Chalo, kaam shuru." Then Mission passed.
-9. **Tuning:** shots, timings, Hindi and English, phone layout.
+9. **Tuning:** shots, timings, Hindi and English, phone layout. **Done:**
+   - **Dawn** (`DAWN` in `src/world/night.ts`, stage 2 unless `?time=day`): a low sun from the east-south-east, warm and a little weaker, a warm haze, a paler sky, a stronger sky light. **Morning birds** take the crickets' place (`CityAmbience`, made in WebAudio).
+   - **The generator** moved to the stage's left, because the metro's viaduct crosses its right and a pier hid it in every shot. The park's `at()` side axis matched to the group's own +x (it was mirrored).
+   - **Shots:** the crane ends under the shamiana's roof, looking at the stage; the generator is seen with its cables and the man minding it. The ringing phone is turned so "Unknown" reads the right way up from the shot at his feet. After the paan shop he faces up the road toward the park, with the camera behind him, not behind the gumti.
+   - **Checked** in English and Hindi, on a desktop, a phone held upright (390 × 844) and sideways (844 × 390). The subtitles, the mission box and Mission passed all fit; the woman's face is never in shot.
 
 ## Verification
 - `npx tsc --noEmit` and `npm run build` pass.

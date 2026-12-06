@@ -3,6 +3,7 @@
    shouts     somebody run over (or Ramu knocked down by a vehicle): a shout, one of public/audio/shout1.mp3,
               shout2.mp3, shout3.mp3 (whichever are there), as loud as it is near; until one is there, nothing
    crickets   at night, faint chirping (made here, no file)
+   birds      in the morning (stage 2), sparrow-like whistles (made here, no file)
  (No background chatter of a crowd: a looped recording sounded put on, not of the place.)
  It starts with the first key or click (browsers will not play before one). update() every frame; shout() where somebody
  was hit.
@@ -19,7 +20,9 @@ export class CityAmbience {
   private lastShout = 0;
   private chirpT = 1;
 
-  constructor(private night: boolean) {
+  private birdT = 0.5;
+
+  constructor(private night: boolean, private morning = false) {
     const start = () => {
       this.start();
       removeEventListener('keydown', start);
@@ -55,6 +58,7 @@ export class CityAmbience {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     if (this.night && (this.chirpT -= dt) <= 0) { this.chirp(); this.chirpT = 0.5 + Math.random() * 1.2; }
+    if (this.morning && (this.birdT -= dt) <= 0) { this.bird(); this.birdT = 0.6 + Math.random() * 2.2; }
   }
 
   /** somebody hit by a vehicle `d` m from the listener (`pan` -1..1: to the left / right): a shout */
@@ -97,5 +101,29 @@ export class CityAmbience {
     o.connect(g).connect(out);
     o.start(now);
     o.stop(now + n * 0.045 + 0.05);
+  }
+
+  /** a morning bird: a few quick falling or rising whistles (sparrows, a bulbul), from somewhere around */
+  private bird(): void {
+    const c = this.ctx!, now = c.currentTime;
+    const p = c.createStereoPanner();
+    p.pan.value = Math.random() * 1.8 - 0.9;
+    const out = c.createGain();
+    out.gain.value = 0.012 + Math.random() * 0.018;
+    out.connect(p).connect(this.out!);
+    const base = 2400 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4), fall = Math.random() < 0.6;
+    for (let i = 0; i < n; i++) {
+      const t = now + i * (0.09 + Math.random() * 0.06), len = 0.05 + Math.random() * 0.05;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      const f0 = base * (0.92 + Math.random() * 0.16);
+      o.frequency.setValueAtTime(fall ? f0 * 1.25 : f0 * 0.8, t);
+      o.frequency.exponentialRampToValueAtTime(fall ? f0 * 0.8 : f0 * 1.25, t + len);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(1, t + 0.01);
+      g.gain.linearRampToValueAtTime(0, t + len);
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + len + 0.02);
+    }
   }
 }

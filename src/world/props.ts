@@ -78,6 +78,10 @@ const busSeats: Seat[] = [driverAt(-0.82, 1.5, 3.9),
   ...([[0.78, 2.5], [-0.78, 1.6], [0.78, 0.4], [-0.78, -0.8], [0.78, -2.0], [-0.78, -3.1]] as const).map(([x, z]) => passenger(x, 1.45, z))];
 interface Link { to: number; off: number; bus: boolean; slow?: boolean }
 /** most vehicles at a time on the slow (stage 1 corridor) roads */
+/** m/s a vehicle creeps past somebody beside its way at (under what knocks a walker down: pedestrians.ts KNOCK_TRAFFIC) */
+const CREEP = 1.1;
+/** s a vehicle stands for somebody in its way before it creeps on round them */
+const HELD_MAX = 8;
 const SLOW_MAX = 6;
 interface Node { x: number; z: number; links: Link[] }
 export interface Vehicle {
@@ -85,6 +89,8 @@ export interface Vehicle {
   vmax: number; v: number;
   a: number; b: number; link: Link; t: number; len: number;
   x: number; z: number; heading: number; fresh: boolean;
+  /** s it has stood for somebody on foot in its way (it creeps on round them after HELD_MAX) */
+  heldBy: number;
   /** close to the player: drawn with the full model and casting a shadow (else the far, cut-down model) */
   near: boolean;
   /** Ramu has it: driven by the player, not the traffic */
@@ -415,7 +421,7 @@ export class Traffic {
       this.riderSeat.push(riders[ki].map((r) => r.seat));
       for (let i = 0; i < k.count; i++) {
         this.cars.push({
-          kind: ki, slot: i, vmax: k.speed * (0.85 + Math.random() * 0.3), v: 0,
+          kind: ki, slot: i, vmax: k.speed * (0.85 + Math.random() * 0.3), v: 0, heldBy: 0,
           a: 0, b: 0, link: { to: 0, off: 0, bus: false }, t: 0, len: 1, x: 0, z: 0, heading: 0, fresh: true, near: false,
           player: false, parked: false, empty: false, dist: 0, steer: 0, sim: null, lamps: 0, dark: false, next: null, blinkT: 0, roll: 0, pitch: 0, damage: 0, broken: 0, own: null, hitT: 0, pinned: false, locked: false,
         });
@@ -701,9 +707,31 @@ export class Traffic {
     return [A.x + dx * c.t + dz * off, A.z + dz * c.t - dx * off, Math.atan2(dx, dz)];
   }
 
+  /** where the people on foot are (x, z pairs), each frame: a vehicle stops for anybody in its way (pedestrians.ts) */
+  people: (() => ArrayLike<number>) | null = null;
+
+  /**
+   * Whether a walker can cross from (x0, z0) to (x1, z1), taking `secs` to: no moving vehicle will come within reach of
+   * that line in that time (one standing will not move off while they are in front of it; Ramu's, if he drives, counts
+   * even standing). A walker waits at the edge until it is.
+   */
+  roadClear(x0: number, z0: number, x1: number, z1: number, secs: number): boolean {
+    for (const c of this.cars) {
+      if (c.fresh || (c.v < 0.5 && !c.player)) continue;     // standing: it will not move off with anybody in front of it
+      if (Math.abs(c.x - x0) > 80 || Math.abs(c.z - z0) > 80) continue;
+      const k = this.kinds[c.kind];
+      const fxv = Math.sin(c.heading), fzv = Math.cos(c.heading);
+      const reach = Math.max(c.v, 2) * secs + k.halfL + 2;            // where it can be by then
+      const bx = c.x - fxv * k.halfL, bz = c.z - fzv * k.halfL, ex = c.x + fxv * reach, ez = c.z + fzv * reach;
+      if (segDist(bx, bz, ex, ez, x0, z0, x1, z1) < k.halfW + 1.1) return false;
+    }
+    return true;
+  }
+
   /** (fx, fz): player / camera; (dirX, dirZ): camera look direction; (px, pz): the player to stop for. */
   update(dt: number, fx: number, fz: number, dirX: number, dirZ: number, px = Infinity, pz = Infinity): void {
     this.clock += dt;
+    const walkers = this.people?.() ?? null;
     for (const c of this.cars) {
       if (c.player) continue;                 // Ramu drives it (drive())
       if (c.pinned && !c.sim) continue;       // parked by its owner, untouched: stands where it is
@@ -731,6 +759,27 @@ export class Traffic {
         const dx = px - c.x, dz = pz - c.z;
         const ahead = dx * fxv + dz * fzv, side = Math.abs(dx * fzv - dz * fxv);
         if (ahead > -k.halfL && ahead < k.halfL + 4.5 && side < k.halfW + 0.9) want = 0;
+      }
+      // anybody on foot in its way (crossing, or stepped out), ahead or about to step against its side: stop short of
+      // them, in time from the speed it is going. Somebody close beside its way (on the edge, at a corner it turns
+      // round): it creeps past at a walk (a touch at that pace only nudges them aside). Held up by one for long (who
+      // does not move off): it creeps on round them
+      if (walkers && want > 0) {
+        const look = k.halfL + 2.5 + (c.v * c.v) / 12;
+        const turning = c.len - c.t < 7 && !!c.next && c.next.to >= 0 && this.turnOf(c.a, c.b, c.next.to) !== 0;
+        const near = k.halfW + 0.45, wide = k.halfW + (turning ? 1.1 : 0.6);
+        let stop = false, creep = false;
+        for (let i = 0; i < walkers.length; i += 2) {
+          const dx = walkers[i] - c.x, dz = walkers[i + 1] - c.z;
+          if (Math.abs(dx) > look + 2 || Math.abs(dz) > look + 2) continue;
+          const ahead = dx * fxv + dz * fzv, side = Math.abs(dx * fzv - dz * fxv);
+          if (ahead <= -k.halfL * 0.6 || ahead >= look || side >= wide) continue;
+          if (side < near) { stop = true; break; }
+          creep = true;
+        }
+        c.heldBy = stop ? c.heldBy + dt : 0;
+        if (stop) want = c.heldBy > HELD_MAX ? Math.min(want, CREEP) : 0;
+        else if (creep) want = Math.min(want, CREEP);
       }
       // a slower vehicle ahead in the same direction: follow it
       for (const o of this.cars) {
@@ -1268,4 +1317,20 @@ export async function makeStalls(map: MapData, occupied: (x: number, z: number) 
   mesh.frustumCulled = false;
   picked.forEach((p, i) => mesh.setMatrixAt(i, M.makeRotationY(p.rot).setPosition(p.x, p.y, p.z)));
   return { mesh, posts: picked.map((p) => [p.x, p.z, 0.65]) };
+}
+
+/** the shortest distance between segments a-b and c-d (2D) */
+function segDist(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number): number {
+  const cross = (px: number, pz: number, qx: number, qz: number) => px * qz - pz * qx;
+  const rX = bx - ax, rZ = bz - az, sX = dx - cx, sZ = dz - cz, den = cross(rX, rZ, sX, sZ);
+  if (Math.abs(den) > 1e-9) {
+    const t = cross(cx - ax, cz - az, sX, sZ) / den, u = cross(cx - ax, cz - az, rX, rZ) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0;           // they cross
+  }
+  const pt = (px: number, pz: number, qx: number, qz: number, ex: number, ez: number) => {
+    const lx = ex - qx, lz = ez - qz, l2 = lx * lx + lz * lz;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - qx) * lx + (pz - qz) * lz) / l2)) : 0;
+    return Math.hypot(qx + lx * t - px, qz + lz * t - pz);
+  };
+  return Math.min(pt(ax, az, cx, cz, dx, dz), pt(bx, bz, cx, cz, dx, dz), pt(cx, cz, ax, az, bx, bz), pt(dx, dz, ax, az, bx, bz));
 }

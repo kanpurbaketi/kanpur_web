@@ -372,6 +372,9 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     if (route) traffic.pin(route.parking);      // stage 1: parked along the kerbs, locked (Ramu can pick a lock)
     peds.vehicleAt = (x, z, r) => traffic.hit(x, z, r);
     peds.vehiclePush = (x, z, r) => traffic.pushOut(x, z, r);
+    peds.roadClear = (x0, z0, x1, z1, secs) => traffic.roadClear(x0, z0, x1, z1, secs);
+    const walkers: number[] = [];
+    traffic.people = () => peds.walkers(walkers);
     // the scorecard: what his driving breaks
     traffic.onDamage = (kind, points, lamp, crash) => {
       stats.count('damageRs', repairRs(kind, points, lamp));

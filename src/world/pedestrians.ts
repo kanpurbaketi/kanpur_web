@@ -8,6 +8,10 @@ import { Actor, CLIP_SECS, KICK_LANDS, makeActors, PUNCH_LANDS, RigName, rigHeig
  A fixed pool of people is kept around the player: they walk the street network (footpath where a road
  has one, otherwise the edge of the carriageway), pick a random turn at each junction, pause now and then,
  and some just stand around. Anyone left far behind is moved to a street ahead / out of sight.
+ They keep off the carriageway: on the footpath, or just off the road's edge where there is none. Where their way
+ takes them over to the other side of a road (at a junction; now and then one turns back to go along the other side)
+ they stop at the edge, wait until nothing coming will be there while they cross (roadClear: the traffic's), and walk
+ straight over. The traffic stops for anybody in its way (props.ts Traffic.people).
  Meeting the player: brushed against, a person takes a step back and aside, waits a moment and walks on. Punched, they
  reel (take the punch), turn on him and hit back for a while. The third punch (the fifth, for a security guard) lays them
  out: they stay down, and are only put back on their feet somewhere else once the player is long gone.
@@ -18,6 +22,12 @@ import { Actor, CLIP_SECS, KICK_LANDS, makeActors, PUNCH_LANDS, RigName, rigHeig
 
 const SPAWN_MIN = 60, SPAWN_MAX = 170, DESPAWN = 195; // metres from the player
 const SIDEWALK_Y = 0.16;
+/** a new way starting further than this across from where they are: they cross the road to it */
+const CROSS_MIN = 1.6;
+/** at a junction, the chance of turning back along the other side of the street (crossing it) */
+const CROSS_BACK = 0.22;
+/** m/s: the traffic going slower than this only nudges a walker aside (Ramu's vehicle knocks them down from 1.2) */
+const KNOCK_TRAFFIC = 2.5;
 // the guards run at the player and punch / kick (where huntIf allows)
 const AGGRO = 14, CHASE = 3.4, REACH = 1.6, PUNCH_DMG = 8, KICK_DMG = 12;
 // anybody else, once punched: hits back for a while (not as hard as a goon, and does not follow as far or as fast)
@@ -47,7 +57,10 @@ interface Node { x: number; z: number; links: Link[] }
 
 interface Ped {
   speed: number;
-  jitter: number;     // personal sideways offset
+  jitter: number;     // personal sideways offset (outward: away from the road's middle)
+  /** crossing the road: from (cx0, cz0) to (cx1, cz1), `cross` m of `crossLen` done (0: not crossing); waiting at the
+   *  edge for the traffic while crossWait */
+  cross: number; crossLen: number; cx0: number; cz0: number; cx1: number; cz1: number; crossWait: boolean;
   dodge: number;      // stepping round something in the way: to which side (±1), 0 when not
   a: number; b: number; link: Link; t: number; len: number;
   x: number; y: number; z: number; heading: number;
@@ -121,6 +134,9 @@ export class Pedestrians {
   vehicleAt: ((x: number, z: number, r: number) => { vx: number; vz: number; speed: number; player: boolean } | null) | null = null;
   /** somebody knocked down by a vehicle, where, how fast it was going, and whether Ramu was driving it */
   onRunOver: ((x: number, z: number, speed: number, byPlayer: boolean) => void) | null = null;
+  /** whether a walker can cross from (x0, z0) to (x1, z1) now: nothing coming will be there while they cross (the
+   *  traffic's); none: always */
+  roadClear: ((x0: number, z0: number, x1: number, z1: number, secs: number) => boolean) | null = null;
   /** the share of the crowd made with the light bodies (actors.ts makeActors `lite`), set before populate */
   lite = 0;
   private rigged: number[] = [];     // indices of everybody (test scripts read it)
@@ -203,8 +219,8 @@ export class Pedestrians {
     for (const r of map.roads) {
       if (r.bridge) continue;
       const walk = r.sidewalk === 'both' || r.sidewalk === 'yes';
-      // on the footpath where there is one, otherwise along the edge of the road
-      const off = walk ? r.w / 2 + 1.0 : Math.max(0.5, r.w / 2 - 0.4);
+      // on the footpath where there is one, otherwise just off the edge of the road (not in its lanes)
+      const off = walk ? r.w / 2 + 1.0 : r.w / 2 + 0.6;
       const y = walk ? SIDEWALK_Y : 0.05;
       for (let i = 0; i < r.pts.length - 1; i++) {
         const a = nodeAt(r.pts[i][0], r.pts[i][1]), b = nodeAt(r.pts[i + 1][0], r.pts[i + 1][1]);
@@ -219,7 +235,7 @@ export class Pedestrians {
     const style = RIGGED[rig];
     return {
       speed: style.speed[0] + Math.random() * (style.speed[1] - style.speed[0]),
-      jitter: (Math.random() - 0.5) * 0.7, dodge: 0,
+      jitter: Math.random() * 0.45, dodge: 0, cross: 0, crossLen: 0, cx0: 0, cz0: 0, cx1: 0, cz1: 0, crossWait: false,
       a: 0, b: 0, link: { to: 0, off: 0, y: 0 }, t: 0, len: 1,
       x: 0, y: 0, z: 0, heading: 0, moving: 1, wait: 0, fresh: true,
       hostile: rig === 'goon' || rig === 'security', grudge: 0, mode: 0, atkKind: 0, atkT: 0, atkE: 0, struck: false, cool: 0, stun: 0, guard: 0, down: 0, downT: 0, kvx: 0, kvz: 0, panic: 0,
@@ -245,7 +261,7 @@ export class Pedestrians {
     if (!cands.length) return false;
     // a fresh start: whatever happened to them where they were is forgotten
     p.hits = 0; p.shotN = 0; p.dead = false; p.sweep = false; p.flinch = 0; p.angry = 0; p.grudge = 0; p.out = false; p.down = 0; p.mode = 0; p.atkKind = 0; p.atkE = 0; p.guard = 0; p.stun = 0; p.panic = 0;
-    p.ox = 0; p.oz = 0; p.hold = 0; p.block = 0; p.fwd = false;
+    p.ox = 0; p.oz = 0; p.hold = 0; p.block = 0; p.fwd = false; p.crossLen = 0; p.crossWait = false;
     p.a = cands[Math.floor(Math.random() * cands.length)];
     const links = this.nodes[p.a].links;
     this.setLink(p, links[Math.floor(Math.random() * links.length)]);
@@ -338,7 +354,7 @@ export class Pedestrians {
       }
       if (this.vehicleAt && !p.fresh) {
         const v = this.vehicleAt(p.x, p.z, 0.4);
-        if (v && v.speed > 1.2) { this.knockDown(p, v.vx * 0.9, v.vz * 0.9, 3.6); this.onRunOver?.(p.x, p.z, v.speed, v.player); continue; }
+        if (v && v.speed > (v.player ? 1.2 : KNOCK_TRAFFIC)) { this.knockDown(p, v.vx * 0.9, v.vz * 0.9, 3.6); this.onRunOver?.(p.x, p.z, v.speed, v.player); continue; }   // (a slow nudge only pushes them aside)
       }
       if (p.flinch > 0 || p.block > 0) {      // reeling from a punch, or holding a block against one
         p.flinch -= dt;
@@ -376,17 +392,42 @@ export class Pedestrians {
       else {
         walking = true;
         if (p.panic > 0) p.panic -= dt;
-        p.t += p.speed * (p.panic > 0 ? 1.8 : 1) * dt;
+        if (p.crossLen > 0) {
+          // at the road's edge: wait for a gap; then straight over at a brisk walk
+          const pace = p.speed * (p.panic > 0 ? 1.8 : 1.15);
+          if (p.crossWait) {
+            if (!this.roadClear || this.roadClear(p.x, p.z, p.cx1, p.cz1, (p.crossLen - p.cross) / pace + 1.2)) p.crossWait = false;
+            else walking = false;
+          }
+          if (!p.crossWait) {
+            p.cross += pace * dt;
+            if (p.cross >= p.crossLen) p.crossLen = 0;      // over: on along the new way
+          }
+        } else p.t += p.speed * (p.panic > 0 ? 1.8 : 1) * dt;
         if (p.t >= p.len) {
           // junction: any street except straight back, unless it is a dead end
           const here = p.b, from = p.a;
           const opts = this.nodes[here].links.filter((l) => l.to !== from);
+          // now and then back the way they came, on the other side of the road (over it, here)
+          const back = Math.random() < CROSS_BACK && !this.local ? this.nodes[here].links.find((l) => l.to === from) : undefined;
           p.a = here;
-          this.setLink(p, opts.length ? opts[Math.floor(Math.random() * opts.length)] : this.nodes[here].links[0]);
+          this.setLink(p, back ?? (opts.length ? opts[Math.floor(Math.random() * opts.length)] : this.nodes[here].links[0]));
+          // the new way starts across the road: over it, once the traffic lets them
+          const [sx, , sz] = this.target(p);
+          const far = Math.hypot(sx - p.x, sz - p.z);
+          if (far > CROSS_MIN && !this.local) {
+            p.cross = 0; p.crossLen = far; p.crossWait = true;
+            p.cx0 = p.x; p.cz0 = p.z; p.cx1 = sx; p.cz1 = sz;
+          }
           if (Math.random() < p.linger) { p.wait = (2 + Math.random() * 6) * (p.linger > 0.2 ? 2.5 : 1); this.pickIdle(p); }
         }
       }
-      const [tx, ty, tz, th] = this.target(p);
+      let [tx, ty, tz, th] = this.target(p);
+      if (p.crossLen > 0) {                   // crossing (or waiting to): on the straight line over the road
+        const f = Math.min(1, p.cross / p.crossLen);
+        tx = p.cx0 + (p.cx1 - p.cx0) * f; tz = p.cz0 + (p.cz1 - p.cz0) * f; if (f < 0.9) ty = 0.05;   // (down on the road, up the kerb at the end)
+        th = Math.atan2(-(p.cx1 - p.cx0), -(p.cz1 - p.cz0));
+      }
       const k = Math.min(1, dt * 5);
       // held up by something in the way (a pole, a cart, a parked bike): they step aside and go round it
       const lag = Math.hypot(tx + p.ox - p.x, tz + p.oz - p.z);
@@ -469,6 +510,13 @@ export class Pedestrians {
   }
 
   /** Keep Ramu (a circle of radius r at foot height y) out of the people: returns his corrected [x, z]. */
+  /** where everybody out on the streets is (x, z pairs into `out`, a reused array): the traffic stops for them */
+  walkers(out: number[]): number[] {
+    out.length = 0;
+    for (let i = 0; i < this.active; i++) { const p = this.peds[i]; if (!p.fresh) out.push(p.x, p.z); }
+    return out;
+  }
+
   /** the places on the walking graph (footpath and aisle corners): somewhere a person can stand */
   spots(): [number, number][] { return this.nodes.map((n) => [n.x, n.z]); }
 
@@ -746,6 +794,7 @@ export class Pedestrians {
 
   /** Back onto the nearest street after a chase. */
   private snapToGraph(p: Ped): void {
+    p.crossLen = 0; p.crossWait = false;
     let best = -1, bd = Infinity;
     for (let i = 0; i < this.nodes.length; i++) {
       const n = this.nodes[i];

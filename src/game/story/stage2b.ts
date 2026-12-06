@@ -6,7 +6,7 @@ import { makeActors } from '../../world/actors';
 import type { BsPark } from '../../world/bsPark';
 import { SPOT } from '../../world/bsVenue';
 import type { HandProp } from '../../world/handProp';
-import { setNightLevel } from '../../world/night';
+import { nightLevel, setNightLevel } from '../../world/night';
 import { Person } from '../../world/person';
 import { Smoke } from '../../world/smoke';
 import type { Director } from './director';
@@ -40,7 +40,7 @@ const JOB: Record<Job, { spot: { stand: readonly [number, number]; face: readonl
   genset: { spot: SPOT.genset, clip: 'pick_start', secs: 2.5, cam: [-23.95, 47.45, 1.85], look: [-25.7, 45.4, 1.0] },
 };
 
-export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, baksa: Baksa, hooks: StoryHooks, from: number): Promise<void> {
+export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, baksa: Baksa, hooks: StoryHooks, from: number, crew: Person[] = []): Promise<void> {
   const v = park.venue;
   /** the venue's frame: x across (the park's +x, to the left going in), f in from the gate */
   const L = (x: number, f: number, y = 0) => park.at(f, x, y);
@@ -59,6 +59,9 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
     }
     smoke.update(dt);
   });
+
+  // the tent house's men go home as it gets dark
+  d.frame.add(() => { if (nightLevel.value > 0.7) for (const w of crew) w.visible = false; });
 
   // the PA: inside the arch, at the metal detectors, all evening
   const [pa] = await makeActors('pa', 1);
@@ -103,7 +106,7 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
     v.setLights(true);
   }
   // the audience in their seats, the poor crowd standing round them
-  seatAudience(park, world);
+  const audience = seatAudience(park, world);
   if (from <= 4) {
     ramu.standUp(v.genDoor.x, v.genDoor.z, 0);
     ramu.faceTowards(v.staffGap.x, v.staffGap.z);
@@ -112,7 +115,7 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
     await d.mission(3, 'm.s2.gate', [{ at: [v.outerGate.x, v.outerGate.z], hint: 'm.s2.gate.h1', done: near(v.outerGate, 2.5) }]);
     hooks.step(3);
   }
-  await stage2c(d, ramu, park, world, hooks, paPerson);
+  await stage2c(d, ramu, park, world, hooks, paPerson, audience, from);
 }
 
 /**

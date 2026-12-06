@@ -99,7 +99,7 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
   d.fastForward = false;
   hooks.step(2);
   // part 2: the programme (./stage2b.ts)
-  await stage2b(d, ramu, bsPark, world, baksaInHand, hooks, from);
+  await stage2b(d, ramu, bsPark, world, baksaInHand, hooks, from, crew);
 }
 
 /**

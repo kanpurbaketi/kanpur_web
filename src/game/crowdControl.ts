@@ -294,3 +294,182 @@ export class Escort {
     });
   }
 }
+
+/*
+ Mission 4 (beat 22): people jumping the barrier. One comes out of the crowd outside the steel barrier, goes to it,
+ climbs over (a bend for the top bar, a jump over it) and runs for the foot of the stage. Vicky's shove on one on the
+ barrier or inside it throws him back over it: he lands outside, falls, gets up and goes back into the crowd. One who
+ gets to the stage counts; he dances there a moment and the guards see him off.
+*/
+
+export interface JumpPoint {
+  /** outside the barrier, where he climbs from; inside, where he lands */
+  out: THREE.Vector3; in: THREE.Vector3;
+  /** from where he lands to the foot of the stage */
+  run: THREE.Vector3[];
+  /** where in the crowd he comes from */
+  from: THREE.Vector3;
+}
+
+type JState = 'gone' | 'go' | 'grab' | 'over' | 'run' | 'thrown' | 'lie' | 'up' | 'leave' | 'there';
+
+interface Jumper { p: Person; s: JState; t: number; pt: JumpPoint; i: number; a: THREE.Vector3; b: THREE.Vector3 }
+
+const CLIMB_GRAB = 0.7, CLIMB_OVER = 0.9, THROW_SECS = 0.7;
+
+export class Jumpers {
+  readonly js: Jumper[];
+  points: JumpPoint[] = [];
+  /** at most this many at once, one every `every` seconds */
+  most = 0;
+  every = 4;
+  /** how many got to the stage; how many Vicky threw back */
+  reached = 0;
+  thrown = 0;
+  speed = 2.6;
+  private next = 1;
+  private seen = -1;
+  private landIn = -1;
+
+  constructor(people: Person[], private ramu: Ramu) {
+    this.js = people.map((p) => ({ p, s: 'gone' as JState, t: 0, pt: null as unknown as JumpPoint, i: 0, a: new THREE.Vector3(), b: new THREE.Vector3() }));
+  }
+
+  reset(): void {
+    for (const j of this.js) { j.s = 'gone'; j.p.visible = false; j.p.face.talking = false; }
+    this.reached = this.thrown = 0;
+    this.next = 1;
+  }
+
+  /** everyone back out (the mission over) */
+  clear(): void {
+    this.most = 0;
+    for (const j of this.js) if (j.s !== 'gone') { j.s = 'gone'; j.p.visible = false; }
+  }
+
+  private spawn(): void {
+    const j = this.js.find((q) => q.s === 'gone');
+    if (!j || !this.points.length) return;
+    // a point nobody is using now
+    const busy = new Set(this.js.filter((q) => q.s !== 'gone').map((q) => q.pt));
+    const free = this.points.filter((p) => !busy.has(p));
+    if (!free.length) return;
+    j.pt = free[Math.floor(Math.random() * free.length)];
+    const f = j.pt.from;
+    j.p.place(f.x, f.z);
+    j.p.position.y = 0;
+    j.p.idle();
+    j.p.visible = true;
+    j.p.walkTo(j.pt.out.x, j.pt.out.z, 2.2);
+    j.s = 'go';
+  }
+
+  /** thrown back over the barrier from where he is */
+  private throwBack(j: Jumper): void {
+    j.a.copy(j.p.position);
+    j.b.copy(j.pt.out).addScaledVector(j.pt.out.clone().sub(j.pt.in).setY(0).normalize(), 1.1);
+    j.p.place(j.a.x, j.a.z, j.p.towards(this.ramu.position.x, this.ramu.position.z));
+    j.p.gesture('fall', `jf${Math.random()}`, 99);
+    j.s = 'thrown'; j.t = 0;
+    this.thrown++;
+  }
+
+  update(dt: number): void {
+    const ramu = this.ramu;
+    // Vicky's shove: who's in front of him and within reach, on the barrier or over it, goes back over
+    if (this.seen < 0) this.seen = ramu.punches;
+    if (ramu.punches !== this.seen) {
+      this.seen = ramu.punches;
+      let near: Jumper | null = null, nd = 2.6;
+      for (const j of this.js) {
+        if (j.s !== 'grab' && j.s !== 'over' && j.s !== 'run') continue;
+        const d = Math.hypot(j.p.position.x - ramu.position.x, j.p.position.z - ramu.position.z);
+        if (d < nd) { nd = d; near = j; }
+      }
+      if (near) ramu.faceTowards(near.p.position.x, near.p.position.z);
+      this.landIn = ramu.punchDelay;
+    }
+    if (this.landIn >= 0 && (this.landIn -= dt) < 0) {
+      this.landIn = -1;
+      const fx = -Math.sin(ramu.facing), fz = -Math.cos(ramu.facing);
+      let best: Jumper | null = null, bd = 2.0;
+      for (const j of this.js) {
+        if (j.s !== 'grab' && j.s !== 'over' && j.s !== 'run') continue;
+        const dx = j.p.position.x - ramu.position.x, dz = j.p.position.z - ramu.position.z, d = Math.hypot(dx, dz);
+        if (d < bd && dx * fx + dz * fz > d * 0.2) { best = j; bd = d; }
+      }
+      if (best) { this.throwBack(best); this.onThrow?.(); }
+    }
+
+    if ((this.next -= dt) <= 0) {
+      this.next = this.every * (0.75 + Math.random() * 0.5);
+      if (this.js.filter((j) => j.s !== 'gone').length < this.most) this.spawn();
+    }
+
+    for (const j of this.js) {
+      if (j.s === 'gone') continue;
+      const p = j.p;
+      j.t += dt;
+      switch (j.s) {
+        case 'go':
+          if (!p.walking) { p.faceTowards(j.pt.in.x, j.pt.in.z); p.gesture('pick_up', `jg${Math.random()}`, CLIMB_GRAB + 0.3); j.s = 'grab'; j.t = 0; }
+          break;
+        case 'grab':
+          if (j.t >= CLIMB_GRAB) { j.a.copy(p.position); p.gesture('jump', `jj${Math.random()}`, CLIMB_OVER + 0.2); j.s = 'over'; j.t = 0; }
+          break;
+        case 'over': {
+          // up and over the top bar (1.1 m), down inside
+          const k = Math.min(1, j.t / CLIMB_OVER);
+          p.position.x = j.a.x + (j.pt.in.x - j.a.x) * k;
+          p.position.z = j.a.z + (j.pt.in.z - j.a.z) * k;
+          p.position.y = Math.sin(k * Math.PI) * 1.05;
+          if (k >= 1) { p.position.y = 0; j.s = 'run'; j.i = 0; }
+          break;
+        }
+        case 'run': {
+          const g = j.pt.run[j.i];
+          if (!p.walking || Math.hypot(g.x - p.position.x, g.z - p.position.z) < 0.2) {
+            if (Math.hypot(g.x - p.position.x, g.z - p.position.z) < 0.2) j.i++;
+            if (j.i >= j.pt.run.length) {
+              // at the foot of the stage: one more of them through
+              this.reached++;
+              this.onReach?.();
+              p.place(p.position.x, p.position.z);
+              p.hold(Math.random() < 0.5 ? 'dance_silly' : 'dance_hiphop');
+              j.s = 'there'; j.t = 0;
+              break;
+            }
+            const n = j.pt.run[j.i];
+            p.walkTo(n.x, n.z, this.speed);
+          }
+          break;
+        }
+        case 'thrown': {
+          // flung back over the bar, landing on his back outside
+          const k = Math.min(1, j.t / THROW_SECS);
+          p.position.x = j.a.x + (j.b.x - j.a.x) * k;
+          p.position.z = j.a.z + (j.b.z - j.a.z) * k;
+          p.position.y = Math.sin(k * Math.PI) * 1.2;
+          if (k >= 1) { p.position.y = 0; j.s = 'lie'; j.t = 0; }
+          break;
+        }
+        case 'lie':
+          if (j.t > 1.4) { p.gesture('get_up', `ju${Math.random()}`, 2.2); j.s = 'up'; j.t = 0; }
+          break;
+        case 'up':
+          if (j.t > 2.2) { p.idle(); p.walkTo(j.pt.from.x, j.pt.from.z, 1.3); j.s = 'leave'; }
+          break;
+        case 'there':
+          if (j.t > 3.5) { p.idle(); p.walkTo(j.pt.in.x, j.pt.in.z, 2.4); j.s = 'leave'; }
+          break;
+        case 'leave':
+          if (!p.walking) { j.s = 'gone'; p.visible = false; }
+          break;
+      }
+      p.update(dt);
+    }
+  }
+
+  onThrow: (() => void) | null = null;
+  onReach: (() => void) | null = null;
+}

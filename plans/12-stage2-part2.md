@@ -241,6 +241,12 @@ a switch:
    part), `src/ui/pressure.ts`; the stage's side steps rebuilt to climb toward the stage. Test start 5. Still to come:
    Bips' costume and the guards in black safari, the crowd's chanting. The PA, Bahubali and Sharma ji now wear the user's own models (pa_rig, bahubali_rig, politician_rig).
 6. **The show and mission 4** (beats 21–22): the swagat, the dance, spotlights, music, the barrier jumpers.
+   *Built (2026-12-07):* `src/game/story/stage2d.ts` (the anchor up the side steps with the hand mic, the swagat and
+   Bips called on, applause; Bips dancing across the stage, the follow spots' beams and a real spot on her, the audience
+   on its feet and bobbing on the beat; Bahubali's call, mission 4), `src/game/story/music.ts` (the WebAudio dance beat,
+   or public/audio/music/show.mp3 if dropped in; louder near the stacks), `Jumpers` in `src/game/crowdControl.ts`
+   (over the barrier at eight points, thrown back with the shove; five at the stage restarts it). The tent house's men
+   go home at dusk. Test start 6. The washes don't change colour yet.
 7. **The blackout, Bahubali, mission 5** (beats 23–27): the torch, the two daakus, the stone, the fight, the fix, the happy
    dance.
 8. **The shot, the tear, mission 6 first half** (beats 28–31): the flying guard, the hostages, the gun, Bips following,

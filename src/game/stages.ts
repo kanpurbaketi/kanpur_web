@@ -24,7 +24,7 @@ export const STAGE_COUNT = 10;
 /** stage 2: plans/11-stage2-vicky.md (part 1 still being built: it ends at the park's gate) */
 const BUILT: Record<number, Omit<Stage, 'n'>> = {
   1: { built: true, area: 'moti_jheel', player: 'teen', lead: 'ramu', steps: 11 },
-  2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 4 },
+  2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 5 },
 };
 
 export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) => ({ n: i + 1, ...(BUILT[i + 1] ?? { built: false }) }));
@@ -44,6 +44,6 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
     { from: 10, n: 10, key: 'm.s1.kuan' }, { from: 11, n: 11, key: 'm.s1.girl' },
   ],
   2: [
-    { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' }, { from: 5, n: 3, key: 'm.s2.bips' },
+    { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' }, { from: 5, n: 3, key: 'm.s2.bips' }, { from: 6, n: 4, key: 'm.s2.barrier' },
   ],
 };

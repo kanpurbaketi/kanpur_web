@@ -11,6 +11,7 @@ import { cloneCar, loadPBR } from '../../world/vehicleModels';
 import { Escort, Fans, type Vip } from '../crowdControl';
 import type { Director } from './director';
 import { playSfx } from './sfx';
+import { stage2d } from './stage2d';
 import type { StoryHooks } from './stage1';
 
 /*
@@ -30,7 +31,7 @@ const SOFA_UP = 0.08;
 /** the venue's frame: x across (to the left going in), f in from the gate */
 type L = (x: number, f: number, y?: number) => THREE.Vector3;
 
-export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, pa: Person): Promise<void> {
+export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, pa: Person, audience: Audience, from: number): Promise<void> {
   const L: L = (x, f, y = 0) => park.at(f, x, y);
   const stageY = STAGE_H + 0.03;
 
@@ -69,8 +70,34 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
   amby.add(beacon);
   for (const c of [suv, amby]) { c.visible = false; world.add(c); }
 
-  // ---- Bips
+  // where everyone ends up (and where the show's test start puts them)
+  const bipsSpot = L(-4.6, 40.6, stageY);
+  const bipsGuardsAside = () => bipsGuards.forEach((g, k) => { const p = k ? L(-10.15, 39.7) : L(-8.1, 39.9); g.place(p.x, p.z); g.faceTowards(L(0, 25).x, L(0, 25).z); g.visible = true; });
+  const sofa = L(1.9, 32.45);          // (on the front of the cushion: his knees over its edge)
+  const seatSharma = () => {
+    sharma.place(sofa.x, sofa.z);
+    sharma.faceTowards(L(1.9, 40).x, L(1.9, 40).z);
+    sharma.position.y = SOFA_UP;
+    sharma.hold('sitting_talking');
+    sharma.visible = true;
+  };
+  // his men between the sofas and the stage, facing the crowd; Bahubali at his shoulder
+  const placeSharmaMen = () => [bahubali, ...sharmaGuards].forEach((g, k) => {
+    const p = k === 0 ? L(3.3, 33.3) : L(-2.6 + (k - 1) * 8.6, 33.5);
+    g.place(p.x, p.z);
+    g.faceTowards(L(g === bahubali ? 3.3 : 0, 20).x, L(g === bahubali ? 3.3 : 0, 20).z);
+    g.visible = true;
+  });
+  const bipsUp = () => {
+    bips.place(bipsSpot.x, bipsSpot.z);
+    bips.position.y = stageY;
+    bips.faceTowards(L(0, 20).x, L(0, 20).z);
+    bips.visible = true;
+  };
+
   ramu.punchClip = 'shove';
+  if (from <= 5) {
+  // ---- Bips
   const bipsVip: Vip = { person: bips };
   const bipsPath = [L(0, 0.5), L(0, 12), L(0, 13.7), L(-11.2, 13.9), L(-12.3, 16), L(-12.3, 36.3), L(-9.4, 36.9), L(-9.4, STEPS_F)];
   await escortMission(d, ramu, park, fans, {
@@ -83,7 +110,6 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     setFans: (on) => { fansOn = on; }, failed: () => hooks.note('fail.s2.fans'),
   });
   // up the steps, to the back of the stage
-  const bipsGuardsAside = () => bipsGuards.forEach((g, k) => { const p = k ? L(-10.15, 39.7) : L(-8.1, 39.9); g.place(p.x, p.z); g.faceTowards(L(0, 25).x, L(0, 25).z); });
   await d.scene(async () => {
     bipsGuardsAside();
     ramu.standUp(L(-9.4, 37.1).x, L(-9.4, 37.1).z, 0);
@@ -101,10 +127,7 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     bips.walkTo(back.x, back.z, 1.1);
     await d.wait(1.5);
   });
-  const bipsSpot = L(-4.6, 40.6, stageY);
-  bips.place(bipsSpot.x, bipsSpot.z);
-  bips.position.y = stageY;
-  bips.faceTowards(L(0, 20).x, L(0, 20).z);
+  bipsUp();
   bipsGuardsAside();
 
   // ---- Sharma ji
@@ -114,7 +137,6 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     await d.say('pa_live', pa.face, 'sharma_aaye');
     pa.lookAt(null);
   });
-  const sofa = L(1.9, 32.45);          // (on the front of the cushion: his knees over its edge)
   const sharmaVip: Vip = { person: sharma };
   const sharmaPath = [L(0, 0.5), L(0, 12), L(0, 13.7), L(0, 31.3), L(1.9, 31.4)];
   await escortMission(d, ramu, park, fans, {
@@ -126,21 +148,13 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     setFans: (on) => { fansOn = on; }, failed: () => hooks.note('fail.s2.fans'),
   });
   await d.scene(async () => {
-    sharma.place(sofa.x, sofa.z, Math.atan2(park.inward.x, park.inward.z) + Math.PI);
-    sharma.faceTowards(L(1.9, 40).x, L(1.9, 40).z);
-    sharma.position.y = SOFA_UP;
-    sharma.hold('sitting_talking');
+    seatSharma();
     ramu.standUp(L(-0.4, 31.0).x, L(-0.4, 31.0).z, 0);
     ramu.faceTowards(sofa.x, sofa.z);
     d.shot({ pos: L(3.6, 35.0, 1.5), look: L(1.9, 32.2, 1.0), fov: 42 }, 0);
     await d.say('sharma', sharma.face, 'sharma_baith');
   });
-  // his men between the sofas and the stage, facing the crowd; Bahubali at his shoulder
-  [bahubali, ...sharmaGuards].forEach((g, k) => {
-    const p = k === 0 ? L(3.3, 33.3) : L(-2.6 + (k - 1) * 8.6, 33.5);
-    g.place(p.x, p.z);
-    g.faceTowards(L(g === bahubali ? 3.3 : 0, 20).x, L(g === bahubali ? 3.3 : 0, 20).z);
-  });
+  placeSharmaMen();
 
   // ---- keep them clear
   await d.scene(async () => {
@@ -174,9 +188,17 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
   }
   fans.disperse();
   pressure(null);
-  ramu.punchClip = 'punch';
   hooks.step(4);
-  await hooks.done('story.s2.part2b', true);
+  hooks.note('story.s2.part2b');
+  } else {
+    // the show's test start: everyone in their places, Vicky by the stage
+    bipsUp(); bipsGuardsAside(); seatSharma(); placeSharmaMen();
+    const v = L(4.0, 34.9);          // between the sofas and the stage (clear of the shamiana pole at 5, 34)
+    ramu.standUp(v.x, v.z, 0);
+  }
+  fans.reset(); fansOn = false;          // (the fans' people are the barrier's jumpers now)
+  await stage2d(d, ramu, park, world, hooks, { bips, sharma, bahubali, bipsGuards, sharmaGuards, fans: fans.fans.map((f) => f.p), audience, pa });
+  ramu.punchClip = 'punch';
 }
 
 interface EscortSpec {
@@ -288,7 +310,14 @@ function kerbStop(park: BsPark): { stop: THREE.Vector3; heading: number; along: 
  between the barrier and the inner kanat, all facing the stage. Returns the empty seats near the aisle and places in the
  crowd near the gap, where fans come from.
 */
-export function seatAudience(park: BsPark, world: THREE.Object3D): void {
+export interface Audience {
+  /** up on their feet (the show), or in their seats */
+  stand(on: boolean): void;
+  /** bobbing to the music: the beat count (each beat they change pose) */
+  dance(beat: number): void;
+}
+
+export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
   const L: L = (x, f, y = 0) => park.at(f, x, y);
   const spots: Spot[] = [];
   const toStage = (p: THREE.Vector3, x = 0) => { const s = L(x, 40); return Math.atan2(-(s.x - p.x), -(s.z - p.z)); };
@@ -313,7 +342,24 @@ export function seatAudience(park: BsPark, world: THREE.Object3D): void {
   band(3.8, 20.8, 9.3, 12.0, 0.85);
   band(-20.8, -15.8, 12.8, 34, 0.85);
   band(17.2, 20.8, 12.8, 34, 0.85);
-  addFigures(world, spots);
+  const seated = new THREE.Group(), upA = new THREE.Group(), upB = new THREE.Group();
+  addFigures(seated, spots);
+  // standing, two poses each (shown in turn on the beat): in front of their chairs, toward the stage
+  const DANCE: [Spot['pose'], Spot['pose']][] = [['stand_c', 'talk_b'], ['talk_b', 'stand_c'], ['stand_c', 'stand'], ['talk', 'stand_c']];
+  const a: Spot[] = [], b: Spot[] = [];
+  spots.forEach((sp, i) => {
+    const k = DANCE[(sp.n ?? i) % DANCE.length], fwd = sp.pose === 'chair' ? 0.42 : 0;
+    const q = { ...sp, x: sp.x - Math.sin(sp.ry) * fwd, z: sp.z - Math.cos(sp.ry) * fwd };
+    a.push({ ...q, pose: k[0] }); b.push({ ...q, pose: k[1], ry: q.ry + 0.12 });
+  });
+  addFigures(upA, a); addFigures(upB, b);
+  upA.visible = upB.visible = false;
+  world.add(seated, upA, upB);
+  let up = false;
+  return {
+    stand(on) { up = on; seated.visible = !on; upA.visible = on; upB.visible = false; },
+    dance(beat) { if (!up) return; const odd = Math.floor(beat) % 2 === 1; upA.visible = !odd; upB.visible = odd; },
+  };
 }
 
 /** the seats left empty for the fans to come out of: next to the aisle */

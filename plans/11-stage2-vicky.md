@@ -17,8 +17,7 @@ This part covers the story up to Vicky reaching the park, which is decorated for
    - the water tank Vicky sleeps on;
    - the paan shop (or just "the nearest road corner", and I'll place it);
    - Brijendra Swaroop Park, ideally its main gate.
-2. **Vicky's look.** Age, build, face, clothes (vest and lungi in bed, then a shirt over trousers or jeans?), moustache?
-   - Does he reuse the grown-up Ramu model (`ramu_adult_rig`, Mixamo-rigged) with a new face and clothes, or get a new model?
+2. ~~Vicky's look.~~ **Decided:** Vicky is the grown-up Ramu model (`ramu_adult_rig`) as it is.
 3. **The baksa.** "Humara baksa" is read here as his electrician's box: a dented tin box with a handle, carried in one hand. Is that right, or is it a bag?
 4. **Rating.** The opening has bottles and a woman in his bed. Should the stage card carry an "18+" tag?
 
@@ -26,7 +25,7 @@ This part covers the story up to Vicky reaching the park, which is decorated for
 | # | Beat | In the game |
 |---|------|-------------|
 | 0 | **Loading → intro card** | "Stage 2: Bijli ka theka" (working title) in Harsh Nagar. Start. |
-| 1 | **Dawn on the tank** (cutscene) | **Opening shot:** a slow push-in across Harsh Nagar's rooftops to the top of the water tank, at early light with a low sun and haze. **On the flat top:**<ul><li>a thin mattress (gadda) and a blanket;</li><li>Vicky asleep on his back, the blanket over his legs only, bare-chested, in a lungi or shorts;</li><li>beside him, a woman asleep on her side, facing away, her bare back to the camera and the blanket up to her waist; her face is never seen;</li><li>3–5 empty and half-empty bottles (a desi tharra bottle, a beer bottle on its side), a steel glass and a namkeen packet;</li><li>his phone next to his head.</li></ul>**Framing rule:** the woman is only ever seen from behind, at a distance or soft-focused. Nothing more is shown. |
+| 1 | **Dawn on the tank** (cutscene) | **Opening shot:** a slow push-in across Harsh Nagar's rooftops to the top of the water tank, at early light with a low sun and haze. **On the flat top:**<ul><li>a thin mattress (gadda) and a blanket;</li><li>Vicky asleep on his back, the blanket over his legs only, in his vest (the model's shirtless texture, see 4);</li><li>beside him, a woman asleep on her side, facing away, her bare back to the camera and the blanket up to her waist; her face is never seen;</li><li>3–5 empty and half-empty bottles (a desi tharra bottle, a beer bottle on its side), a steel glass and a namkeen packet;</li><li>his phone next to his head.</li></ul>**Framing rule:** the woman is only ever seen from behind, at a distance or soft-focused. Nothing more is shown. |
 | 2 | **The call** | The phone buzzes and rings: a ringtone plus a vibration rattle on the tank's steel. The screen lights up "Unknown". Lying down, eyes shut, he gropes for it and answers. *Vicky: "Kaun hai bhai, subah subah call pel raha hai?"* · *Caller (voice only, phone filter): "PA bol rahe hain."* · *Vicky: "Kiska PA, dada?"* · *Caller: "Sharma ji ka PA."* |
 | 3 | **He sits up** | He sits up straight, wide awake, the blanket sliding off his legs: *"Namaste sir! Kaise yaad kiya?"* · *Caller: "Aaj program hai. Lighting aur bijli tumhe dekhni hai. Yaad rahe, gadbad nahi honi chahiye."* · *Vicky: "Are maalik, ek mauka diya hai, niraash nahi karenge."* The call cuts (a beep). He looks at the phone. |
 | 4 | **Getting dressed** | He gets up, picks his shirt off the railing, puts it on (one arm, then the other) and buttons two buttons. Phone into his pocket. |
@@ -90,8 +89,8 @@ Every cutscene can be skipped (Skip / Enter), landing in the same end state, as 
 
 ### 4. Characters
 - **Vicky (player):**
-  - based on `ramu_adult_rig` (same skeleton, so all clips and the gun layer work) with a new texture, head and clothes. Waits on open question 2;
-  - two outfits: in bed (lungi, bare chest) and dressed (shirt). The shirt is a separate mesh shown from beat 4;
+  - the grown-up Ramu model, `ramu_adult_rig`, unchanged (user's decision). He keeps all 82 clips, the gun layer and his face;
+  - the model is one mesh with one material (`ramu_adult`). For the bed scene he gets a second texture, `ramu_adult_vest`: the shirt painted as a white vest and bare arms, the trousers kept. The texture swaps back to the normal one partway through `shirt_on`, at the moment the shirt goes over the shoulders;
   - `src/player/ramu.ts` is generalised with a `character` option (`ramu` | `vicky`). No new player class.
 - **The woman:** a static posed mesh (lying on her side, back to camera) under a cloth-simulated blanket, baked in Blender. She isn't a rig (she doesn't move except a slow breathing scale), and nothing below the blanket is modelled.
 - **The paanwala:** an `uncle_rig` variant (vest, gamchha on the shoulder, a red-stained mouth) behind a paan gumti (a new prop: a wooden box shop, betel leaves in a wet cloth, brass and steel tins, a mirror, hanging gutka strips).
@@ -142,7 +141,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
   - `src/world/sites/{motiJheel,harshNagar,bsPark}.ts`
   - `tools/blender/build_tank.py`
   - `public/data/harsh_nagar/map.json`
-  - Vicky's rig and textures
+  - `ramu_adult_vest` texture (the bed-scene variant)
   - `public/models/tank.glb`, `paan_gumti.glb`, `baksa.glb`, `bed_scene.glb`
 - **Changed:**
   - `tools/osm/areas.json` and `street_styles.json`
@@ -161,7 +160,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
 2. **OSM:** `harsh_nagar` area from the pins; fetch, convert and check the map in the game (`?area=harsh_nagar`).
 3. **Sites refactor:** stage 1 unchanged (its Playwright scripts pass); stage 2 opens in Harsh Nagar.
 4. **The water tank:** model, collision, ladder and stair; walk it down.
-5. **Vicky:** model, outfits and rig clips; the player as Vicky.
+5. **Vicky:** adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
 6. **The opening:** the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.
 7. **The paan shop** and mission 1 (beats 6–10).
 8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12).

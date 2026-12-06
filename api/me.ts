@@ -1,6 +1,6 @@
 import { db, schema } from './_lib/db.js';
 import { HttpError, body, handle, method, send, str } from './_lib/http.js';
-import { STAGES, publicUser, requireUser, sessionUser } from './_lib/users.js';
+import { STAGES, publicUser, requireUser, sessionUser, unlockedOf } from './_lib/users.js';
 
 /*
  GET  /api/me                          { user: { username, email, lang, unlocked } | null }
@@ -45,7 +45,7 @@ export default handle(async (req, res) => {
 
   if (action === 'run-start') {
     const stage = Math.round(num(b.stage, 0, STAGES));
-    if (stage < 1 || !u.unlocked.includes(stage)) throw new HttpError(403, 'locked');
+    if (stage < 1 || !unlockedOf(u).includes(stage)) throw new HttpError(403, 'locked');
     const [r] = await s`INSERT INTO runs (user_id, stage) VALUES (${u.id}, ${stage}) RETURNING id`;
     return send(res, 200, { run: r.id });
   }

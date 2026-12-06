@@ -73,6 +73,8 @@ interface Detail {
   stages: StageRow[];
   runs: { stage: number; started_at: string; played_s: number; completed_at: string | null; stats: Record<string, number> }[];
   count: number;
+  /** the stages open to every player (their boxes ticked and fixed) */
+  open?: number[];
 }
 
 const BUILT = new Set([1]);           // stages that exist in the game (src/game/stages.ts)
@@ -140,11 +142,12 @@ async function open(username: string): Promise<void> {
     const boxes = mk('div', 'stage-boxes');
     const checks: HTMLInputElement[] = [];
     for (let n = 1; n <= d.count; n++) {
-      const l = mk('label', 'stage-box' + (n === 1 ? ' fixed' : ''));
+      const fixed = (d.open ?? [1]).includes(n);
+      const l = mk('label', 'stage-box' + (fixed ? ' fixed' : ''));
       const c = mk('input');
       c.type = 'checkbox';
       c.checked = u.unlocked.includes(n);
-      c.disabled = n === 1;
+      c.disabled = fixed;
       c.value = String(n);
       checks.push(c);
       const txt = mk('span', '', `Stage ${n}`);

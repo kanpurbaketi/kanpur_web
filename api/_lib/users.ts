@@ -5,7 +5,13 @@ import { HttpError, Req, Res, cookie, setCookie, sign, verify } from './http.js'
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
-export const STAGES = 10;                 // stage cards; stage 1 is open to everyone
+export const STAGES = 10;                 // stage cards
+/** the stages open to every player, whatever the admin has unlocked for them */
+export const OPEN_STAGES = [1, 2];
+/** a player's stages: those open to everyone and those the admin unlocked for them */
+export function unlockedOf(u: { unlocked: number[] }): number[] {
+  return [...new Set([...OPEN_STAGES, ...u.unlocked])].sort((a, b) => a - b);
+}
 const SESSION = 'rs', SESSION_DAYS = 30;
 
 export interface User {
@@ -56,7 +62,7 @@ export async function userById(id: number): Promise<User | null> {
 
 /** what the game is told about the player */
 export function publicUser(u: User) {
-  return { username: u.username, email: u.email, lang: u.lang, unlocked: [...u.unlocked].sort((a, b) => a - b) };
+  return { username: u.username, email: u.email, lang: u.lang, unlocked: unlockedOf(u) };
 }
 
 // ---- sessions ----------------------------------------------------------------------------------------

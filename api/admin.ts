@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { db, getSetting, schema, setSetting } from './_lib/db.js';
 import { HttpError, Req, body, cookie, handle, method, send, setCookie, sign, str, verify } from './_lib/http.js';
-import { STAGES, User } from './_lib/users.js';
+import { OPEN_STAGES, STAGES, User, unlockedOf } from './_lib/users.js';
 
 /*
  The admin's API. The admin signs in with ADMIN_USER / ADMIN_PASSWORD from the environment (not a player account).
@@ -11,7 +11,7 @@ import { STAGES, User } from './_lib/users.js';
    logout
    search  { q }                         players whose username or email contains q (the newest first if q is empty)
    user    { username }                  one player: details, unlocked stages, how they played each stage
-   unlock  { username, stages: [n...] }  the stages this player has open (stage 1 always)
+   unlock  { username, stages: [n...] }  the stages this player has open (OPEN_STAGES always)
    ads     { enabled }                   ads on the loading page for everyone
    config                                { ads: { enabled, adsense } }
 */
@@ -54,7 +54,7 @@ export default handle(async (req, res) => {
       FROM users u LEFT JOIN runs r ON r.user_id = u.id
       WHERE ${q === ''} OR lower(u.username) LIKE ${like} OR lower(u.email) LIKE ${like}
       GROUP BY u.id ORDER BY u.created_at DESC LIMIT 50`;
-    return send(res, 200, { users: rows });
+    return send(res, 200, { users: rows.map((r) => ({ ...r, unlocked: unlockedOf(r as unknown as { unlocked: number[] }) })) });
   }
 
   if (action === 'user') {
@@ -69,19 +69,19 @@ export default handle(async (req, res) => {
     const runs = await s`SELECT stage, started_at, played_s::float, completed_at, stats FROM runs
                          WHERE user_id = ${u.id} ORDER BY started_at DESC LIMIT 20`;
     return send(res, 200, {
-      user: { username: u.username, email: u.email, lang: u.lang, unlocked: u.unlocked, created_at: u.created_at, last_login: u.last_login },
-      stages, runs, count: STAGES,
+      user: { username: u.username, email: u.email, lang: u.lang, unlocked: unlockedOf(u), created_at: u.created_at, last_login: u.last_login },
+      stages, runs, count: STAGES, open: OPEN_STAGES,
     });
   }
 
   if (action === 'unlock') {
     const want = Array.isArray(b.stages) ? b.stages : [];
-    const set = new Set<number>([1]);
+    const set = new Set<number>(OPEN_STAGES);
     for (const n of want) if (Number.isInteger(n) && n >= 1 && n <= STAGES) set.add(n as number);
     const list = [...set].sort((x, y) => x - y);
     const r = await s`UPDATE users SET unlocked = ${list} WHERE lower(username) = ${str(b.username, 40).toLowerCase()} RETURNING unlocked`;
     if (!r.length) throw new HttpError(404, 'user');
-    return send(res, 200, { unlocked: r[0].unlocked });
+    return send(res, 200, { unlocked: unlockedOf(r[0] as unknown as { unlocked: number[] }) });
   }
 
   if (action === 'ads') {

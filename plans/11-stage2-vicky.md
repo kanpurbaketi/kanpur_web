@@ -247,7 +247,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      The shots are over Vicky's shoulder into the gumti, down on the paanwala's hands, and from inside the gumti for the eating and the box (a street pole stands at Vicky's left).
    - **Starts:** mission 1 now ends at the counter's front. Skip, and the Testing menu's mission 2 start, land him with the box in hand.
    - **`HandProp`** can now hold things in the left hand (`side`); the mic stays in the right.
-   - **Stage 2 is playable** (`built: true`) for players the admin page has unlocked it for. Part 1 ends at the park's gate.
+   - **Stage 2 is playable** (`built: true`), open to every player (`OPEN_STAGES` in `api/_lib/users.ts`, with stage 1). Part 1 ends at the park's gate.
 8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12). **Done:**
    - **The carry:** `Ramu.carry = 'carry_l'` holds his left arm in the box's pose over whatever he's playing (walk, run, idle), blended in and out; the box hangs from the left palm.
    - **`src/world/bsPark.ts`:** the decorated park, built in code at the park's gate, facing into it:

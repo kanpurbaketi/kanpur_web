@@ -226,7 +226,8 @@ export class Pedestrians {
         const a = nodeAt(r.pts[i][0], r.pts[i][1]), b = nodeAt(r.pts[i + 1][0], r.pts[i + 1][1]);
         if (a === b) continue;
         this.nodes[a].links.push({ to: b, off, y });
-        this.nodes[b].links.push({ to: a, off, y });
+        // (one half of a divided road: both ways along its outer footpath, none on the median)
+        this.nodes[b].links.push({ to: a, off: r.median ? -off : off, y });
       }
     }
   }

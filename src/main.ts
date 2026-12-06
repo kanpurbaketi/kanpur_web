@@ -155,7 +155,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
 
   const t0 = performance.now();
   site.dress?.(map);
-  const city = new City(map, site.clear?.(map) ?? null, site.ground?.(map) ?? null);
+  const city = new City(map, site.clear?.(map) ?? null, site.ground?.(map) ?? null, site.city);
+  if (params.has('debug')) Object.assign(window, { __city: city, __map: map });   // for test scripts
   scene.add(city.group);
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied = makeOccupancy(map);
@@ -185,7 +186,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const ring of mela.walls) world.addWall(ring, 3.4);
   }
   // the site's own structures (stage 2: Harsh Nagar's water tank, src/world/waterTank.ts)
-  const built = site.build?.(map) ?? null;
+  const built = site.build?.(map, { pillars: city.pillars }) ?? null;
   if (params.has('debug')) (window as unknown as { __built: unknown }).__built = built;   // for test scripts
   if (built) {
     scene.add(built.group);
@@ -383,7 +384,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const traffic = params.get('traffic') === '0' ? null : await Traffic.create(map, desktop, route?.parking ?? []);
   if (traffic) {
     scene.add(traffic.group);
-    if (route) traffic.pin(route.parking);      // stage 1: parked along the kerbs, locked (Ramu can pick a lock)
+    if (route) traffic.pin(route.parking);
+    if (built?.parking) traffic.pin(built.parking);   // stage 2: along Benajhabar Road's kerbs      // stage 1: parked along the kerbs, locked (Ramu can pick a lock)
     peds.vehicleAt = (x, z, r) => traffic.hit(x, z, r);
     peds.vehiclePush = (x, z, r) => traffic.pushOut(x, z, r);
     peds.roadClear = (x0, z0, x1, z1, secs) => traffic.roadClear(x0, z0, x1, z1, secs);

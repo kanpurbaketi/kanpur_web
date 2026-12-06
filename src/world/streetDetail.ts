@@ -57,13 +57,14 @@ export class StreetDetail {
       if (hasWalk) {
         const [L, R] = offsetLines(r.pts, hw + 1.1);
         kerb.surf = SURF.paving;
-        if (r.sidewalk !== 'right') (kerb.slab(L, 2.2, 0, 0.16, C('#a39d92')), FOOTPATHS.add(L, 2.2, 0.16));
+        // (one half of a divided road: none on its median side, src/world/dualRoads.ts)
+        if (r.sidewalk !== 'right' && !r.median) (kerb.slab(L, 2.2, 0, 0.16, C('#a39d92')), FOOTPATHS.add(L, 2.2, 0.16));
         if (r.sidewalk !== 'left') (kerb.slab(R, 2.2, 0, 0.16, C('#a39d92')), FOOTPATHS.add(R, 2.2, 0.16));
         kerb.surf = SURF.concrete;
       }
       // Dual carriageway: median on the right edge (India drives on the left). offsetLines()[0] is the right
       // of the direction of travel in map coordinates (x east, z south).
-      if (r.oneway && major) {
+      if (r.oneway && major && !r.median) {
         const R = offsetLines(r.pts, hw + 0.6)[0];
         kerb.slab(R, 1.2, 0, 0.3, C('#c6c0b3'));
         walkAlong(R, 4.5, (x, z) => kerb.box(x, 0.3, z, 0.12, 0.25, 0.12, C('#e8e3d6')), 1.5); // painted kerb blocks
@@ -71,7 +72,7 @@ export class StreetDetail {
 
       // Poles + wires: one side of the street; colony lanes get them too (they are everywhere in Kanpur).
       if (r.cls !== 'service' || hash2(r.id, 1) < 0.4) {
-        const side = hash2(r.id, 7) < 0.5 ? 0 : 1;
+        const side = r.median || hash2(r.id, 7) >= 0.5 ? 1 : 0;
         const line = offsetLines(r.pts, hw + (hasWalk ? 1.6 : 0.6))[side];
         let prev: [number, number] | null = null;
         walkAlong(line, major ? 38 : 32, (x, z) => {
@@ -86,7 +87,7 @@ export class StreetDetail {
       }
 
       // Lamps on main roads (on the median for dual carriageways).
-      if (major) {
+      if (major && !r.median) {      // (a divided road's are on its median, with it)
         const line = r.oneway ? offsetLines(r.pts, hw + 0.6)[0] : offsetLines(r.pts, hw + 1.4)[1 - (r.id % 2)];
         walkAlong(line, 32, (x, z) => {
           if (!occupied(x, z) && !nearReal(lamps, x, z, 10)) lamps.push([x, z, 0]);
@@ -96,6 +97,7 @@ export class StreetDetail {
       // Street trees from the style table (borrowed where the street is not covered by photos).
       const every = style?.tree_every_m ?? 25;
       for (const s of [0, 1] as const) {
+        if (s === 0 && r.median) continue;
         const line = offsetLines(r.pts, hw + (hasWalk ? 1.6 : 1.2))[s];
         walkAlong(line, every, (x, z) => {
           if (hash2(x * 3.1, z) < 0.55 && !occupied(x, z) && !occupiedNear(occupied, x, z, 1.8)) {

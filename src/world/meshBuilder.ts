@@ -101,6 +101,55 @@ export class MeshBuilder {
     }
   }
 
+  /**
+   * A cross-section swept along a polyline. `prof` is [u, y] pairs: u across it (positive: the right of the direction of
+   * travel, as offsetLines()[0]), y up, going round the solid counter-clockwise (the solid on the left of each edge, so
+   * each face looks out to its right). `closed` joins the last point to the first; `caps` also closes both ends.
+   */
+  extrude(pts: [number, number][], prof: [number, number][], color: THREE.Color = WHITE, closed = false, caps = false): void {
+    if (pts.length < 2 || prof.length < 2) return;
+    const lines = prof.map(([u]) => sideLine(pts, u));
+    const n = closed ? prof.length : prof.length - 1;
+    for (let k = 0; k < n; k++) {
+      const k1 = (k + 1) % prof.length;
+      const [u0, y0] = prof[k], [u1, y1] = prof[k1];
+      let nu = y1 - y0, ny = -(u1 - u0);
+      const l = Math.hypot(nu, ny) || 1;
+      nu /= l; ny /= l;
+      const A = lines[k], B = lines[k1];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], L = Math.hypot(dx, dz) || 1;
+        const nrm: V3 = [(-dz / L) * nu, ny, (dx / L) * nu];
+        const a: V3 = [A[i][0], y0, A[i][1]], b: V3 = [A[i + 1][0], y0, A[i + 1][1]];
+        const c: V3 = [B[i + 1][0], y1, B[i + 1][1]], d: V3 = [B[i][0], y1, B[i][1]];
+        this.tri(a, b, c, nrm, color);
+        this.tri(a, c, d, nrm, color);
+      }
+    }
+    if (!caps) return;
+    const tris = THREE.ShapeUtils.triangulateShape(prof.map(([u, y]) => new THREE.Vector2(u, y)), []);
+    for (const i of [0, pts.length - 1]) {
+      const j = i === 0 ? 1 : i - 1;                 // the end looks away from its neighbour
+      const dx = pts[i][0] - pts[j][0], dz = pts[i][1] - pts[j][1];
+      const L = Math.hypot(dx, dz) || 1;
+      const nrm: V3 = [dx / L, 0, dz / L];
+      const P = (k: number): V3 => [lines[k][i][0], prof[k][1], lines[k][i][1]];
+      for (const [a, b, c] of tris) this.tri(P(a), P(b), P(c), nrm, color);
+    }
+  }
+
+  /** Upright round column (seg sides) from y0 to y1, with a top. */
+  column(x: number, z: number, r: number, y0: number, y1: number, color: THREE.Color = WHITE, seg = 12): void {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (Math.PI * 2 * i) / seg, a1 = (Math.PI * 2 * (i + 1)) / seg, am = (a0 + a1) / 2;
+      const p0: V3 = [x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], p1: V3 = [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r];
+      const n: V3 = [Math.cos(am), 0, Math.sin(am)];
+      this.tri(p0, p1, [p1[0], y1, p1[2]], n, color);
+      this.tri(p0, [p1[0], y1, p1[2]], [p0[0], y1, p0[2]], n, color);
+      this.tri([x, y1, z], [p0[0], y1, p0[2]], [p1[0], y1, p1[2]], UP, color);
+    }
+  }
+
   /** Axis-aligned box (for pillars, tanks etc.). */
   box(cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, color: THREE.Color = WHITE): void {
     const x0 = cx - sx / 2, x1 = cx + sx / 2, z0 = cz - sz / 2, z1 = cz + sz / 2, y1 = y0 + sy;
@@ -138,6 +187,12 @@ const Z3 = [0, 0, 0];
 const Z4 = [0, 0, 0, 0];
 
 /** Left/right offset polylines with clamped miters. */
+/** the line `u` m to the right of a polyline (negative: to its left), mitred at the corners */
+export function sideLine(pts: [number, number][], u: number): [number, number][] {
+  if (Math.abs(u) < 1e-6) return pts.map(([x, z]) => [x, z]);
+  return u > 0 ? offsetLines(pts, u)[0] : offsetLines(pts, -u)[1];
+}
+
 export function offsetLines(pts: [number, number][], hw: number): [[number, number][], [number, number][]] {
   const L: [number, number][] = [];
   const R: [number, number][] = [];

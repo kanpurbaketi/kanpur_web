@@ -14,6 +14,11 @@ export interface Road {
   divider: boolean;
   sidewalk: string;
   surface: string;
+  /** one half of a divided road: the median's whole width beyond its right edge (set by a site, src/world/dualRoads.ts);
+   * its footpath, walkers and parked cars keep to the outer (left) side */
+  median?: number;
+  /** with `median`: the vertex index runs [i0, i1] where the other half is alongside (where the median is drawn) */
+  medianRuns?: [number, number][];
 }
 
 export interface Building {

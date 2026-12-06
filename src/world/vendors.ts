@@ -364,7 +364,7 @@ export class Vendors {
       const step = major ? 46 + hash2(r.id, 3) * 40 : 110 + hash2(r.id, 5) * 90;
       walkAlong(r.pts, step, (px, pz, dx, dz) => {
         if (this.stats.vendors >= cap) return;
-        const sd = hash2(px * 1.3, pz * 0.7) < 0.5 ? side : -side;
+        const sd = r.median || hash2(px * 1.3, pz * 0.7) < 0.5 ? side : -side;   // (a divided road's half: its outer side only, not the median)
         const nx = dz * sd, nz = -dx * sd;
         const kind = pickKind(hash2(px, pz + 11));
         const rr = info(kind).r;
@@ -473,7 +473,7 @@ export class Vendors {
 
 /** nearest point on a drivable road, with its direction and side normal, and "is any road within r of this point" */
 class RoadIndex {
-  private cells = new Map<string, { a: P2; b: P2; w: number; walk: boolean }[]>();
+  private cells = new Map<string, { a: P2; b: P2; w: number; walk: boolean; median: boolean }[]>();
   private CELL = 25;
 
   constructor(map: MapData) {
@@ -488,14 +488,14 @@ class RoadIndex {
           const k = cx + ',' + cz;
           let l = this.cells.get(k);
           if (!l) this.cells.set(k, (l = []));
-          l.push({ a, b, w: r.w, walk });
+          l.push({ a, b, w: r.w, walk, median: !!r.median });
         }
       }
     }
   }
 
   private near(x: number, z: number, reach: number) {
-    const out: { a: P2; b: P2; w: number; walk: boolean }[] = [];
+    const out: { a: P2; b: P2; w: number; walk: boolean; median: boolean }[] = [];
     for (let cx = Math.floor((x - reach) / this.CELL); cx <= Math.floor((x + reach) / this.CELL); cx++)
       for (let cz = Math.floor((z - reach) / this.CELL); cz <= Math.floor((z + reach) / this.CELL); cz++) {
         const l = this.cells.get(cx + ',' + cz);
@@ -519,7 +519,7 @@ class RoadIndex {
   }
 
   nearest(x: number, z: number): { x: number; z: number; dx: number; dz: number; nx: number; nz: number; w: number; walk: boolean } | null {
-    let best: { s: { a: P2; b: P2; w: number; walk: boolean }; t: number; d: number } | null = null;
+    let best: { s: { a: P2; b: P2; w: number; walk: boolean; median: boolean }; t: number; d: number } | null = null;
     for (const s of this.near(x, z, 40)) {
       const p = RoadIndex.proj(x, z, s.a, s.b);
       if (!best || p.d < best.d) best = { s, t: p.t, d: p.d };
@@ -531,7 +531,7 @@ class RoadIndex {
     const px = a[0] + (b[0] - a[0]) * best.t, pz = a[1] + (b[1] - a[1]) * best.t;
     // unit normal pointing from the road toward the point
     let nx = dz, nz = -dx;
-    if ((x - px) * nx + (z - pz) * nz < 0) { nx = -nx; nz = -nz; }
+    if ((x - px) * nx + (z - pz) * nz < 0 && !best.s.median) { nx = -nx; nz = -nz; }   // (a divided road's half: always its outer side)
     return { x: px, z: pz, dx, dz, nx, nz, w: best.s.w, walk: best.s.walk };
   }
 }

@@ -1,7 +1,8 @@
 /*
  What differs between the parts of Kanpur a stage can play in (plans/11-stage2-vicky.md, step 3).
    moti_jheel   stage 1 and roaming free: the mela, its route from the Shivaji Putla gate, the crowd three times a street's
-   harsh_nagar  stage 2: Vicky's water tank, the paan shop on Chandra Gupta Road, Brijendra Swaroop Park dressed for the programme (all three built here)
+   harsh_nagar  stage 2: Vicky's water tank, the paan shop on Chandra Gupta Road, Brijendra Swaroop Park dressed for the programme (all three built here);
+                Benajhabar Road as it is, divided under the metro (src/world/dualRoads.ts), and old bazaar arcades among its shops
  main.ts picks the site by the map's area; a part of the city grid (src/game/parts.ts) has none of these and gets the
  defaults. The mela's own checks in src/world (melaSite.ts inMela and its users) stay where they are: the mela is only
  in the Moti Jheel map, and they already ask for it by area.
@@ -9,9 +10,11 @@
 import * as THREE from 'three';
 import { BsPark } from './bsPark';
 import { dressHarshNagar, harshNagarGround } from './harshNagar';
-import type { GroundTint } from './city';
+import type { CityOpts, GroundTint } from './city';
+import { buildDualRoads, spreadDualRoads } from './dualRoads';
+import type { ParkSpot } from './props';
 import { PaanShop } from './paanShop';
-import type { MapData } from './types';
+import type { MapData, P2 } from './types';
 import { WaterTank } from './waterTank';
 
 export interface Site {
@@ -29,8 +32,10 @@ export interface Site {
   ground?(map: MapData): GroundTint | null;
   /** ground kept clear of the city's trees (a site's own things stand there), true: clear; none: trees everywhere */
   clear?(map: MapData): ((x: number, z: number) => boolean) | null;
-  /** the site's own structures (stage 2: the water tank), built once the map is in */
-  build?(map: MapData): SiteBuild | null;
+  /** how the city is drawn here (src/world/city.ts CityOpts) */
+  city?: CityOpts;
+  /** the site's own structures (stage 2: the water tank), built once the map is in; `pillars`: the metro's piers */
+  build?(map: MapData, ctx: { pillars: P2[] }): SiteBuild | null;
 }
 
 /** what a site builds: its meshes, and what Ramu walks on and into; `tank` for the story */
@@ -41,6 +46,8 @@ export interface SiteBuild {
   tank?: WaterTank;
   paan?: PaanShop;
   park?: BsPark;
+  /** vehicles to stand at the kerb, locked (Traffic.pin) */
+  parking?: ParkSpot[];
 }
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
@@ -49,12 +56,13 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: dressHarshNagar,
+    dress: (map) => { spreadDualRoads(map); dressHarshNagar(map); },
+    city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
     clear: (map) => BsPark.ground(map),
     // up on the water tank's roof (stage 2 starts there)
     spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },
-    build: (map) => {
+    build: (map, ctx) => {
       const t = map.landmarks.water_tank;
       if (!t) return null;
       const tank = new WaterTank(t[0], t[1]);
@@ -64,7 +72,14 @@ const SITES: Record<string, Site> = {
       group.add(tank.group);
       if (paan) group.add(paan.group);
       if (park) group.add(park.group);
-      return { group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? [])], floors: [...tank.floors, ...(park?.floors ?? [])], tank, paan, park };
+      // the divided road's median, its walls and parked cars: clear of the park's ground and the story's places
+      const spots = [t, map.landmarks.paan_shop, map.landmarks.bs_park_gate].filter((p): p is [number, number] => !!p);
+      const roads = buildDualRoads(map, ctx.pillars, BsPark.ground(map), spots);
+      group.add(roads.group);
+      return {
+        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...roads.walls], floors: [...tank.floors, ...(park?.floors ?? [])],
+        tank, paan, park, parking: roads.parking,
+      };
     },
   },
 };

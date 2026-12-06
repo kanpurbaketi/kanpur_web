@@ -10,8 +10,9 @@ import { nightUniform } from './night';
  *              2 = plain trim (parapet, chajja);
  *              front: wall faces a road (gets door / gate)
  *   signColor= signboard colour for shop rows
- *   fx       = (window bay width, balcony first cell + 1 (0 = none), balcony cells, -)
- *   wall modes (facade.y): 3 balcony railing (bars, rest discarded), 4 striped awning, 5 AC unit, 6 blade sign board
+ *   fx       = (window bay width, balcony first cell + 1 (0 = none), balcony cells, 1: an old bazaar arcade)
+ *   wall modes (facade.y): 3 balcony railing (bars, rest discarded), 4 striped awning, 5 AC unit, 6 blade sign board,
+ *              7 corrugated tin sheet
  */
 export function makeFacadeMaterial(floorH: number): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
@@ -90,8 +91,10 @@ vec3 fEmit = vec3(0.0);`)
     float splash = smoothstep(1.1 + pn.g * 0.6, 0.0, vFUv.y);
     col = mix(col, col * vec3(0.62, 0.56, 0.48), splash * 0.75);
     // plaster fallen off: exposed brick, mostly on side and back walls, and low on every wall
-    float peel = smoothstep(0.7, 0.78, peelN) * (vFacade.w > 0.5 ? 0.25 : 1.0)
-               * step(0.55, fhash(seed + 5.0));
+    // (an old arcade: much more of it, its front too)
+    float arcadeW = step(0.5, vFx.w);
+    float peel = smoothstep(0.7 - 0.13 * arcadeW, 0.78 - 0.13 * arcadeW, peelN) * (vFacade.w > 0.5 ? mix(0.25, 0.95, arcadeW) : 1.0)
+               * max(step(0.55, fhash(seed + 5.0)), arcadeW);
     peel = max(peel, smoothstep(0.55, 0.9, splash * pn.g + splash * 0.3) * 0.6);
     if (peel > 0.01 && vFacade.y < 1.5) {
       vec2 bu = vec2(vFUv.x / 0.23, vFUv.y / 0.075);
@@ -124,6 +127,12 @@ vec3 fEmit = vec3(0.0);`)
       if (u > 0.12 && u < 0.88 && v < 0.55) col = vec3(0.12);
       col = mix(col, col * vec3(0.7, 0.6, 0.5), smoothstep(0.5, 0.8, pn.b) * 0.6); // rain streaks
       fRough = 0.6;
+    } else if (mode == 7) {
+      // corrugated tin: ribs down the slope, zinc grey gone to rust in patches, dust on it
+      float rib = sin(vFUv.x * 6.2832 / 0.076);
+      col = vec3(0.5, 0.5, 0.48) * (0.86 + 0.12 * rib * fineX) * (0.8 + 0.3 * pn.r);
+      col = mix(col, vec3(0.36, 0.2, 0.1) * (0.8 + 0.4 * pn.g), smoothstep(0.45, 0.8, rn.b) * 0.85);
+      fRough = 0.6;
     } else {
       // hanging blade sign: coloured flex with lettering rows
       col = vSign * (0.8 + 0.25 * pn.r);
@@ -144,7 +153,48 @@ vec3 fEmit = vec3(0.0);`)
     if (fv < 0.05 && fl > 0.0) col *= 0.82;
     bool groundShop = vFacade.x > 0.5 && fl < 0.5;
     bool inBalc = vFx.y > 0.5 && cell >= vFx.y - 1.0 && cell < vFx.y - 1.0 + vFx.z && fl > 0.5;
-    if (groundShop) {
+    if (vFx.w > 0.5 && fl < 0.5 && vFacade.w > 0.5) {
+      // an old bazaar arcade: a round arch to each bay with a ring of brick round it, lime-washed piers between
+      float ax = (fu - 0.5) * bay, ay = fv * floorH;
+      float hw = bay * 0.31, spring = 1.62;
+      float rr = length(vec2(ax, max(ay - spring, 0.0)));
+      bool inArch = abs(ax) < hw && (ay < spring || rr < hw);
+      bool ring = !inArch && ay >= spring - 0.02 && rr < hw + 0.23;
+      if (inArch) {
+        float kind = fhash(cell * 4.7 + seed * 13.0);
+        if (kind < 0.36) {
+          // old wooden doors: two leaves of planks, battens across, the paint long gone
+          float plank = fract(ax * 6.0 + 0.5);
+          col = vec3(0.32, 0.2, 0.11) * (0.7 + 0.45 * pn.r) * mix(1.0, 0.82 + 0.18 * smoothstep(0.0, 0.15, plank) * smoothstep(1.0, 0.85, plank), fineX);
+          col = mix(col, col * vec3(0.75, 0.8, 0.85) + 0.05, smoothstep(0.55, 0.85, pn.b) * 0.6);
+          if (abs(ax) < 0.03 || abs(fract(ay / 0.9) - 0.5) < 0.03) col *= 0.55;
+          fRough = 0.85;
+        } else if (kind < 0.68) {
+          // a rolling shutter set in the arch, the fanlight above it dark
+          float rib = mix(0.5, fract(ay * 4.4), fine);
+          col = mix(vec3(0.24, 0.26, 0.28), vec3(0.38, 0.39, 0.4), smoothstep(0.2, 0.5, rib) * smoothstep(0.9, 0.6, rib)) * (0.8 + 0.3 * pn.r);
+          col = mix(col, vec3(0.22, 0.13, 0.07), smoothstep(0.6, 0.9, rustN) * 0.45);
+          if (ay > spring) col = vec3(0.12, 0.1, 0.08);
+          fRough = 0.5;
+        } else {
+          // open: a shop inside, dark, its shelves, a bulb
+          col = vec3(0.05, 0.045, 0.04) + vec3(0.13, 0.1, 0.06) * smoothstep(0.2, 1.8, ay) * mix(0.5, step(0.5, fract(ay * 2.2)), fine);
+          fEmit = vec3(1.0, 0.7, 0.35) * 0.6 * step(0.4, fhash(cell * 5.0 + seed)) * smoothstep(0.3, 1.6, ay);
+          fRough = 0.95;
+        }
+        // the reveal: a thick old wall, shadowed at the sides and under the arch
+        float edge = max(smoothstep(hw - 0.14, hw, abs(ax)), ay > spring ? smoothstep(hw - 0.16, hw, rr) : 0.0);
+        col *= 1.0 - 0.5 * edge;
+      } else if (ring) {
+        // voussoirs: brick laid round the arch, most of their plaster gone
+        float ang = atan(ay - spring, ax) * 9.0 / 3.14159;
+        vec3 brick = vec3(0.45, 0.22, 0.13) * (0.7 + 0.5 * fhash(floor(ang) + cell * 7.0 + seed));
+        brick = mix(brick, vec3(0.5, 0.46, 0.4), step(0.86, fract(ang)) * fine);
+        col = mix(col, brick * (0.8 + 0.3 * pn.r), 0.35 + 0.65 * step(0.35, fhash(cell * 9.0 + seed)));
+      } else if (ay < 0.45) {
+        col *= 0.8;                                             // the plinth
+      }
+    } else if (groundShop) {
       if (fu > 0.04 && fu < 0.96 && fv < 0.70) {
         float rib = mix(0.5, fract(vFUv.y * 14.0), fine);
         float open = step(0.55, fhash(cell * 3.1 + seed));    // some shutters up, showing dark interior

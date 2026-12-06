@@ -16,6 +16,15 @@ const C = (hex: string) => new THREE.Color(hex);
 export type GroundTint = (x: number, z: number, c: THREE.Color) => void;
 const GROUND_STEP = 8;   // m between the tinted ground's vertices
 
+/** what a site changes in how the city is drawn (src/world/sites.ts) */
+export interface CityOpts {
+  /** the metro as it is built: both tracks under one box-girder deck, one round pier per span under a hammerhead,
+   * posters on some (otherwise: a slab per track, square piers) */
+  twinViaduct?: boolean;
+  /** the share of low shop rows built as an old bazaar arcade: lime-washed brick, round arches, a tin sheet over them */
+  arcades?: number;
+}
+
 const COL = {
   ground: C('#a89a7c'),
   asphalt: C('#3b3a39'),
@@ -55,7 +64,8 @@ export class City {
 
   /** `clear`: ground the site keeps clear of trees (its own things stand there); `tint`: the bare ground's colour at a
    * point (a site's: Harsh Nagar greens its open lots), else one dusty colour all over */
-  constructor(readonly map: MapData, clear: ((x: number, z: number) => boolean) | null = null, private tint: GroundTint | null = null) {
+  constructor(readonly map: MapData, clear: ((x: number, z: number) => boolean) | null = null, private tint: GroundTint | null = null,
+              opts: CityOpts = {}) {
     this.mats.facade = makeFacadeMaterial(map.floor_h);
     this.buildGround();
     const tiles = new Map<string, { flat: MeshBuilder; water: MeshBuilder; bld: MeshBuilder }>();
@@ -103,7 +113,9 @@ export class City {
     }
 
     // Rails: at-grade tracks and the elevated metro viaduct.
+    if (opts.twinViaduct) this.viaduct(tileOf);
     for (const r of map.rails) {
+      if (opts.twinViaduct && (r.bridge || r.layer > 0 || r.kind === 'subway')) continue;
       const elevated = r.bridge || r.layer > 0 || r.kind === 'subway';
       forEachTilePiece(r.pts, (pts, x, z) => {
         const t = tileOf(x, z).flat;
@@ -153,8 +165,11 @@ export class City {
       const style = map.styles[b.style];
       const signs = style?.signs ?? ['#c8261a'];
       const sign = tmp.set(signs[Math.floor(b.seed * 7919) % signs.length]).clone();
-      addBuilding(t, b.pts, b.base, b.h, new THREE.Color(b.color), b.shop, new Set(b.front), b.seed,
-        [sign.r, sign.g, sign.b], map.floor_h, style?.balcony_share ?? 0.3);
+      // an old bazaar row: low, shops on the road, lime wash over brick (its own colours, not the style's paint)
+      const arcade = b.shop && b.style === 'main_road' && b.h <= map.floor_h * 2.3 && hash2(b.seed * 331, 7.7) < (opts.arcades ?? 0);
+      const col = arcade ? new THREE.Color(LIME[Math.floor(b.seed * 4999) % LIME.length]) : new THREE.Color(b.color);
+      addBuilding(t, b.pts, b.base, b.h, col, b.shop, new Set(b.front), b.seed,
+        [sign.r, sign.g, sign.b], map.floor_h, style?.balcony_share ?? 0.3, arcade);
       // Black Sintex-style rooftop water tanks on most houses.
       if (b.h < 20 && b.seed > 0.3 && Math.abs(signedArea(b.pts)) > 35) tanks.push([cx, b.base + b.h, cz]);
       this.stats.buildings++;
@@ -168,6 +183,72 @@ export class City {
     }
     this.addTrees(trees.filter(([x, z]) => (map.area !== 'moti_jheel' || (!inMela(x, z, 12) && treeClear(x, z))) && !clear?.(x, z)));   // the mela occupies a clearing; the statue stands clear
     this.addTanks(tanks);
+  }
+
+  /**
+   * The metro (CityOpts.twinViaduct): the two tracks' lines, wherever they run side by side, become one deck along the
+   * middle between them; a box girder (wings over a narrow box, so it has a real underside over the street), parapets;
+   * a round pier every span (one, not one per track) under a flared hammerhead cap, and hospital and coaching posters on
+   * some of them, facing the traffic.
+   */
+  private viaduct(tileOf: (x: number, z: number) => { flat: MeshBuilder }): void {
+    const lines = this.map.rails.filter((r) => r.bridge || r.layer > 0 || r.kind === 'subway').map((r) => densify(r.pts, 8));
+    const partner = (x: number, z: number, j: number) => {
+      let best: { x: number; z: number; k: number; d: number } | null = null;
+      lines.forEach((l, k) => {
+        if (k === j) return;
+        const q = nearestOnLine(l, x, z);
+        if (q.d < 6 && (!best || q.d < best.d)) best = { ...q, k };
+      });
+      return best as { x: number; z: number; k: number; d: number } | null;
+    };
+    const runs: P2[][] = [];
+    lines.forEach((pts, j) => {
+      let run: P2[] = [];
+      const flush = () => { if (run.length >= 2) runs.push(run); run = []; };
+      let prevMid: P2 | null = null;
+      for (const [x, z] of pts) {
+        const h = partner(x, z, j);
+        const mid: P2 = h ? [(x + h.x) / 2, (z + h.z) / 2] : [x, z];
+        if (h && h.k < j) {                 // drawn already, by the line it runs beside: join this one's end to it
+          if (run.length) { run.push(mid); flush(); }
+          prevMid = mid;
+          continue;
+        }
+        if (!run.length && prevMid) run.push(prevMid);
+        prevMid = null;
+        run.push(mid);
+      }
+      flush();
+    });
+    const Y = VIADUCT_Y, cap0 = Y - 3.5, cap1 = Y - 2.0;
+    const DECK: P2[] = [[-1.7, Y - 2.0], [1.7, Y - 2.0], [2.3, Y - 0.75], [4.8, Y - 0.42], [4.8, Y], [-4.8, Y], [-4.8, Y - 0.42], [-2.3, Y - 0.75]];
+    const PARA: P2[][] = [[[4.45, Y], [4.8, Y], [4.8, Y + 1.1], [4.45, Y + 1.1]], [[-4.8, Y], [-4.45, Y], [-4.45, Y + 1.1], [-4.8, Y + 1.1]]];
+    const CAP: P2[] = [[-1.2, cap0], [1.2, cap0], [3.5, cap1 - 0.55], [3.5, cap1], [-3.5, cap1], [-3.5, cap1 - 0.55]];
+    const pier = C('#a9a59c'), deck = C('#b4b0a7');
+    const posters = new MeshBuilder();
+    for (const run of runs) {
+      forEachTilePiece(run, (pts, x, z) => {
+        const t = tileOf(x, z).flat;
+        t.extrude(pts, DECK, deck, true);
+        for (const p of PARA) t.extrude(pts, p, deck, true);
+      });
+      walkAlong(run, 30, (x, z, dx, dz) => {
+        if (this.pillars.some(([px, pz]) => Math.abs(px - x) < 15 && Math.abs(pz - z) < 15)) return;
+        this.pillars.push([x, z]);
+        const t = tileOf(x, z).flat;
+        t.column(x, z, 1.05, 0, cap0 + 0.1, pier, 14);
+        t.extrude([[x - dx * 1.1, z - dz * 1.1], [x + dx * 1.1, z + dz * 1.1]], CAP, pier, true, true);
+        if (hash2(x * 0.7, z) < 0.45) addPosters(posters, x, z, dx, dz, hash2(z, x * 1.3));
+      }, 14);
+    }
+    if (!posters.empty) {
+      const m = new THREE.Mesh(posters.build(), posterMaterial());
+      m.castShadow = true;
+      m.receiveShadow = true;
+      this.group.add(m);
+      this.stats.drawCalls++;
+    }
   }
 
   private add(mb: MeshBuilder, mat: THREE.Material, cast: boolean, receive: boolean): THREE.Mesh | null {
@@ -234,14 +315,14 @@ export class City {
  * facade.y: 1 = wall with windows, 2 = plain trim (parapet, ledges), 0 = roof.
  */
 function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: THREE.Color, shop: boolean,
-                     front: Set<number>, seed: number, sign: number[], floorH: number, balconyShare: number): void {
+                     front: Set<number>, seed: number, sign: number[], floorH: number, balconyShare: number, arcade = false): void {
   const top = base + h;
   const n = poly.length;
   const area = Math.abs(signedArea(poly));
   const floors = Math.max(1, Math.round(h / floorH));
   const parapet = area > 20 ? 0.9 + (seed > 0.7 ? 0.3 : 0) : 0;
   const trimCol = col.clone().lerp(WHITE_C, 0.12);
-  const bay = 3.0 + (Math.floor(seed * 1000) % 2) * 0.6;   // window bay width, read by the facade shader
+  const bay = arcade ? 3.3 : 3.0 + (Math.floor(seed * 1000) % 2) * 0.6;   // window bay width (an arcade's: one arch), read by the facade shader
   const H = (k: number) => hash2(seed * 977 + k, k * 3.7 + seed);
   let u = 0;
   for (let i = 0; i < n; i++) {
@@ -269,7 +350,7 @@ function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: T
       bk = Math.min(nCells, 1 + Math.floor(H(i + 21) * 3));
       bk0 = cells0 + Math.floor(H(i + 31) * (nCells - bk + 1));
     }
-    m.fx = [bay, bk0 >= 0 ? bk0 + 1 : 0, bk, 0];
+    m.fx = [bay, bk0 >= 0 ? bk0 + 1 : 0, bk, arcade ? 1 : 0];
     const quad = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, nrm: V3, e: number[],
                   cc: THREE.Color, uOff = 0) => {
       const L = Math.hypot(x1 - x0, z1 - z0);
@@ -331,7 +412,21 @@ function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: T
       }
     }
     // shop frontage: striped awnings and hanging blade signs, one decision per 7 m of shutters
-    if (isShop) {
+    // an arcade: one long sheet of corrugated tin over the arches, on most
+    if (isShop && arcade && len > 3 && H(i + 61) < 0.65) {
+      const yT = base + 3.0, yB = base + 2.62, D = 1.7, e = [0, 7, seed, 0], tin = WHITE_C;
+      const slope: V3 = [nx * 0.22, 0.97, nz * 0.22];
+      const pts = [at(0.15, 0, yT), at(len - 0.15, 0, yT), at(len - 0.15, D, yB), at(0.15, D, yB)];
+      const uvs: [number, number][] = [[u, 0], [u + len, 0], [u + len, D], [u, D]];
+      panel(pts[0], pts[1], pts[2], pts[3], slope, e, tin, uvs);
+      panel(pts[0], pts[1], pts[2], pts[3], [-slope[0], -slope[1], -slope[2]], e, tin, uvs);
+      // its bamboo props down to the footpath, at the ends and every 3 m or so
+      const props = Math.max(2, Math.round(len / 3.2));
+      for (let k = 0; k <= props; k++) {
+        const sp = 0.35 + (len - 0.7) * (k / props);
+        abox(sp - 0.04, sp + 0.04, base, yB, D - 0.12, D - 0.04, [0, 2, seed, 0], BAMBOO);
+      }
+    } else if (isShop) {
       for (let seg = Math.floor(u / 7); seg <= Math.floor((u + len) / 7); seg++) {
         const s0 = Math.max(0.3, seg * 7 - u + 0.3), s1 = Math.min(len - 0.3, (seg + 1) * 7 - u - 0.3);
         if (s1 - s0 < 2.5) continue;
@@ -414,6 +509,90 @@ function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: T
 
 type V3 = [number, number, number];
 const WHITE_C = new THREE.Color(1, 1, 1);
+const BAMBOO = new THREE.Color('#7a6a4c');
+/** an old bazaar row's lime wash: cream, ochre, a dusty yellow, a faded pink */
+const LIME = ['#d8c8a2', '#cdb184', '#e0d3b6', '#c9a77c', '#d6b9a0', '#cfc09a'];
+
+/** points every `step` m or closer along a polyline (its own vertices kept) */
+export function densify(pts: P2[], step: number): P2[] {
+  const out: P2[] = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / step));
+    for (let k = 1; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+  }
+  return out;
+}
+
+/** the nearest point on a polyline to (x, z), and how far */
+export function nearestOnLine(pts: P2[], x: number, z: number): { x: number; z: number; d: number } {
+  let best = { x: pts[0][0], z: pts[0][1], d: Infinity };
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
+    const qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(x - qx, z - qz);
+    if (d < best.d) best = { x: qx, z: qz, d };
+  }
+  return best;
+}
+
+/**
+ Two posters on a pier, one facing each way along the road (as the hospital ads on the piers over Benajhabar Road): a
+ dark steel frame, the print in it (one of the four in posterMaterial's sheet).
+*/
+function addPosters(mb: MeshBuilder, x: number, z: number, dx: number, dz: number, h: number): void {
+  const W = 1.3, y0 = 2.9, y1 = 5.6, R = 1.1;
+  const frame = new THREE.Color('#2b2c2e'), white = WHITE_C;
+  for (const sg of [-1, 1]) {
+    const fx = dx * sg, fz = dz * sg, rx = -fz, rz = fx;            // facing out along the road, and its right
+    const cx = x + fx * R, cz = z + fz * R;
+    const P = (s: number, y: number, o = 0): V3 => [cx + rx * s + fx * o, y, cz + rz * s + fz * o];
+    const n: V3 = [fx, 0, fz];
+    mb.tri(P(-W / 2 - 0.06, y0 - 0.06, 0.02), P(W / 2 + 0.06, y0 - 0.06, 0.02), P(W / 2 + 0.06, y1 + 0.06, 0.02), n, frame, [0.999, 0.999], [0.999, 0.999], [0.999, 0.999]);
+    mb.tri(P(-W / 2 - 0.06, y0 - 0.06, 0.02), P(W / 2 + 0.06, y1 + 0.06, 0.02), P(-W / 2 - 0.06, y1 + 0.06, 0.02), n, frame, [0.999, 0.999], [0.999, 0.999], [0.999, 0.999]);
+    const k = Math.floor(((h * 7 + (sg > 0 ? 0.5 : 0)) % 1) * 4), u0 = k / 4 + 0.004, u1 = (k + 1) / 4 - 0.004;
+    mb.tri(P(-W / 2, y0, 0.05), P(W / 2, y0, 0.05), P(W / 2, y1, 0.05), n, white, [u0, 0], [u1, 0], [u1, 1]);
+    mb.tri(P(-W / 2, y0, 0.05), P(W / 2, y1, 0.05), P(-W / 2, y1, 0.05), n, white, [u0, 0], [u1, 1], [u0, 1]);
+  }
+}
+
+/** four made-up ads on one sheet: a hospital (a doctor's portrait), a coaching institute, a jeweller, a phone shop */
+function posterMaterial(): THREE.MeshStandardMaterial {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d')!;
+  const looks = [
+    { bg: '#f6f1e7', band: '#e07a1f', ink: '#1c3a6b', face: true },
+    { bg: '#1d4fa3', band: '#f2c21b', ink: '#ffffff', face: true },
+    { bg: '#7a1022', band: '#e8c46a', ink: '#f8e7b5', face: false },
+    { bg: '#ffffff', band: '#d6262b', ink: '#222222', face: false },
+  ];
+  looks.forEach((l, i) => {
+    const x = i * 128;
+    g.fillStyle = l.bg; g.fillRect(x, 0, 128, 256);
+    g.fillStyle = l.band; g.fillRect(x, 0, 128, 34); g.fillRect(x, 226, 128, 30);
+    g.fillStyle = l.ink;
+    for (let k = 0; k < 3; k++) g.fillRect(x + 12, 8 + k * 9, 60 + ((k * 37 + i * 11) % 40), 5);   // the name in the band
+    if (l.face) {
+      g.fillStyle = '#c99a78'; g.beginPath(); g.ellipse(x + 64, 92, 26, 32, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2a1d17'; g.beginPath(); g.ellipse(x + 64, 70, 28, 16, 0, Math.PI, Math.PI * 2); g.fill();
+      g.fillStyle = l.band === '#e07a1f' ? '#ffffff' : '#163a7a'; g.fillRect(x + 30, 122, 68, 36);   // the coat
+    } else {
+      g.strokeStyle = l.band; g.lineWidth = 5; g.beginPath(); g.arc(x + 64, 100, 34, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = l.band; g.fillRect(x + 48, 84, 32, 32);
+    }
+    g.fillStyle = l.ink;
+    for (let k = 0; k < 6; k++) g.fillRect(x + 14, 170 + k * 9, 100 - ((k * 23 + i * 7) % 45), 4);   // the small print
+    g.fillStyle = l.ink === '#ffffff' ? '#1d4fa3' : '#ffffff';
+    for (let k = 0; k < 2; k++) g.fillRect(x + 14, 232 + k * 10, 90 - k * 30, 5);
+  });
+  g.fillStyle = '#2b2c2e'; g.fillRect(506, 0, 6, 6);   // the frame's colour, in the top corner (uv 0.999: the sheet is flipped)
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.08 });
+}
 
 function makeWaterMaterial(): THREE.MeshStandardMaterial {
   const nm = waterNormal();

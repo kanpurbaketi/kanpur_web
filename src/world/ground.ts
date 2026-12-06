@@ -59,6 +59,16 @@ float gRough = 0.95;`)
     col = mix(col, col * vec3(0.8, 0.82, 0.7), smoothstep(0.55, 0.8, n2.g) * 0.6);
     col = mix(col, vec3(0.15, 0.15, 0.05), smoothstep(0.7, 0.82, n1.g * 0.6 + n3.g * 0.4) * 0.55); // weeds
     col *= 1.0 - 0.25 * smoothstep(0.85, 0.95, n3.a);               // pebbles / footprints
+    // patches of grass: tufty clumps, green in the middle and dried yellow at their ragged edges
+    float gp = n2.r * 0.6 + n1.r * 0.4 + (n3.g - 0.5) * 0.12;
+    float tuft = smoothstep(0.47, 0.56, gp);
+    if (tuft > 0.0) {
+      vec3 green = mix(vec3(0.23, 0.29, 0.09), vec3(0.33, 0.36, 0.13), n1.b) * (0.75 + 0.5 * n3.r);
+      vec3 dry = vec3(0.42, 0.37, 0.19) * (0.8 + 0.35 * n3.b);
+      vec3 grass = mix(dry, green, smoothstep(0.52, 0.64, gp));
+      col = mix(col, grass, tuft * (0.7 + 0.3 * smoothstep(0.3, 0.7, n3.a)));
+      gRough = 0.98;
+    }
   } else if (surf == 3) {                // grass
     col *= 0.78 + 0.44 * n3.r;
     col = mix(col, vec3(0.26, 0.22, 0.08), smoothstep(0.45, 0.78, n2.b) * 0.65); // sun-dried

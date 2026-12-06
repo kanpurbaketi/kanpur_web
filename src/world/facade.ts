@@ -77,25 +77,36 @@ vec3 fEmit = vec3(0.0);`)
   if (vFacade.y > 0.5) {
     // Painted plaster: uneven paint, faded patches, fine grain.
     // years of dust and monsoon: paint loses its saturation and darkens toward grey-beige
+    float dirt = 0.55 + 0.75 * fhash(seed + 9.0);                // how long since anyone painted it
     float luma = dot(col, vec3(0.3, 0.59, 0.11));
-    col = mix(col, vec3(luma) * vec3(1.04, 0.98, 0.88), 0.3 + 0.2 * bn.r);
-    col *= 0.9 + 0.2 * pn.r;
-    col *= mix(0.78, 1.04, bn.g);
+    col = mix(col, vec3(luma) * vec3(1.04, 0.97, 0.85), 0.42 + 0.25 * bn.r);
+    col *= 0.88 + 0.22 * pn.r;
+    col *= mix(0.66, 1.0, bn.g);
+    // a bay patched and repainted in a shade that never matched, below the window line
+    float fl = floor(vFUv.y / floorH);
+    float rp = step(0.82, fhash(cellU * 7.13 + fl * 13.7 + seed)) * step(fract(vFUv.y / floorH), 0.55 + 0.3 * fhash(cellU + seed));
+    col = mix(col, col * mix(vec3(1.1, 1.05, 0.95), vec3(0.86, 0.9, 0.92), fhash(cellU * 3.1 + seed)), rp * 0.85);
     col = mix(col, col * vec3(1.05, 1.0, 0.9) + 0.03, smoothstep(0.65, 0.85, bn.b) * 0.5); // sun-faded
     // monsoon streaks running down from the roof and from every chajja
     float streak = streakN;
     float fvAll = fract(vFUv.y / floorH);
     float under = smoothstep(0.8, 0.2, fvAll) * 0.5 + 0.5;
-    col *= 1.0 - 0.22 * smoothstep(0.55, 0.85, streak) * under;
+    col *= 1.0 - 0.3 * smoothstep(0.5, 0.85, streak) * under * dirt;
+    // black monsoon mould: dark tongues hanging from every ledge and from the parapet, worst at the top of a floor
+    float hang = smoothstep(0.15, 0.98, fvAll) * smoothstep(0.42, 0.75, streak + 0.25 * pn.b);
+    col = mix(col, col * vec3(0.34, 0.36, 0.33), clamp(hang * 0.8 * dirt, 0.0, 0.85));
+    col = mix(col, col * vec3(0.55, 0.6, 0.5), smoothstep(0.62, 0.9, rn.g) * 0.5 * dirt);   // grey-green damp blotches
     // ground splash: dust and damp up to ~1 m
     float splash = smoothstep(1.1 + pn.g * 0.6, 0.0, vFUv.y);
     col = mix(col, col * vec3(0.62, 0.56, 0.48), splash * 0.75);
     // plaster fallen off: exposed brick, mostly on side and back walls, and low on every wall
     // (an old arcade: much more of it, its front too)
     float arcadeW = step(0.5, vFx.w);
-    float peel = smoothstep(0.7 - 0.13 * arcadeW, 0.78 - 0.13 * arcadeW, peelN) * (vFacade.w > 0.5 ? mix(0.25, 0.95, arcadeW) : 1.0)
-               * max(step(0.55, fhash(seed + 5.0)), arcadeW);
-    peel = max(peel, smoothstep(0.55, 0.9, splash * pn.g + splash * 0.3) * 0.6);
+    float peel = smoothstep(0.64 - 0.1 * arcadeW, 0.72 - 0.1 * arcadeW, peelN) * (vFacade.w > 0.5 ? mix(0.6, 0.95, arcadeW) : 1.0)
+               * max(step(0.3, fhash(seed + 5.0)), arcadeW);
+    peel = max(peel, smoothstep(0.5, 0.85, splash * pn.g + splash * 0.35) * 0.75);
+    // never plastered at all: a poor house of bare brick, the mortar smeared over it
+    if (fhash(seed + 11.0) < 0.2 && arcadeW < 0.5 && vFacade.x < 0.5) peel = 1.0;
     if (peel > 0.01 && vFacade.y < 1.5) {
       vec2 bu = vec2(vFUv.x / 0.23, vFUv.y / 0.075);
       float rowi = floor(bu.y);
@@ -103,7 +114,7 @@ vec3 fEmit = vec3(0.0);`)
       vec2 bf = fract(bu);
       float mortar = clamp(step(bf.x, 0.07) + step(bf.y, 0.14), 0.0, 1.0);
       vec3 brick = mix(vec3(0.42, 0.2, 0.12) * (0.65 + 0.6 * fhash(floor(bu.x) + rowi * 31.0 + seed)), vec3(0.5, 0.47, 0.42), mortar);
-      col = mix(col, brick * (0.8 + 0.3 * pn.r), smoothstep(0.35, 0.6, peel));
+      col = mix(col, brick * (0.8 + 0.3 * pn.r) * (1.0 - 0.45 * hang * dirt) * mix(1.0, 0.8, splash), smoothstep(0.35, 0.6, peel));
     }
   }
   int mode = int(vFacade.y + 0.5);
@@ -120,6 +131,9 @@ vec3 fEmit = vec3(0.0);`)
       float st = step(0.5, fract(vFUv.x * 1.6));
       col = mix(vSign * 0.9, vec3(0.78, 0.74, 0.65), st) * (0.8 + 0.25 * pn.r);
       col *= 1.0 - 0.25 * smoothstep(0.6, 0.9, pn.b);
+      // sun-bleached canvas, black with soot and bird mess along its folds
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.02, 0.97, 0.86), 0.4) * 0.82;
+      col *= 1.0 - 0.35 * smoothstep(0.5, 0.85, streakN) - 0.15 * smoothstep(0.6, 0.9, rn.b);
     } else if (mode == 5) {
       // split AC outdoor unit: dirty white box, louvres, dark grille
       col = vec3(0.62, 0.62, 0.6) * (0.8 + 0.3 * pn.r);
@@ -199,9 +213,12 @@ vec3 fEmit = vec3(0.0);`)
         float rib = mix(0.5, fract(vFUv.y * 14.0), fine);
         float open = step(0.55, fhash(cell * 3.1 + seed));    // some shutters up, showing dark interior
         vec3 shut = mix(vec3(0.24, 0.26, 0.28), vec3(0.36, 0.38, 0.40), smoothstep(0.2, 0.5, rib) * smoothstep(0.9, 0.6, rib));
-        shut *= 0.8 + 0.3 * pn.r;                              // dusty, dented steel
-        float rust = smoothstep(0.72, 0.9, rustN) * smoothstep(0.5, 0.0, fv);
-        shut = mix(shut, vec3(0.22, 0.13, 0.07), rust * 0.35);   // rust creeping up from the bottom
+        float sh = fhash(cell * 4.7 + seed);
+        if (sh < 0.35) shut *= mix(vec3(0.75, 1.05, 0.85), vec3(0.75, 0.9, 1.15), step(0.17, sh)) * 1.1;   // once painted green or blue
+        shut *= 0.72 + 0.36 * pn.r;                            // dusty, dented steel
+        shut *= 1.0 - 0.25 * smoothstep(0.55, 0.85, streakN);  // grime run down from the box above
+        float rust = smoothstep(0.6, 0.85, rustN) * smoothstep(0.75, 0.0, fv) + smoothstep(0.08, 0.0, fv) * 0.6;
+        shut = mix(shut, vec3(0.25, 0.13, 0.06) * (0.7 + 0.5 * pn.g), clamp(rust, 0.0, 1.0) * 0.75);   // rust creeping up from the bottom
         // open: dark interior with a lit back wall and shelf lines
         vec3 inside = vec3(0.05, 0.045, 0.04) + vec3(0.12, 0.09, 0.05) * smoothstep(0.1, 0.6, fv) * mix(0.5, step(0.5, fract(fv * 6.0)), fine);
         col = mix(shut, inside, open);
@@ -209,7 +226,12 @@ vec3 fEmit = vec3(0.0);`)
         fRough = mix(0.5, 0.95, open);
       } else if (fv > 0.74 && fv < 0.97) {
         // flex signboard: one of the printed strips per 7 m of frontage
-        if (suU > 0.0 && suU < 1.0) { col = signTexel * (0.8 + 0.22 * pn.r); fEmit = signTexel * 0.85; }
+        if (suU > 0.0 && suU < 1.0) {
+          // a flex printed years ago: faded by the sun, dusty, stained where the rain runs off the chajja
+          vec3 st = mix(signTexel, vec3(dot(signTexel, vec3(0.3, 0.59, 0.11))), 0.3) * (0.72 + 0.22 * pn.r);
+          st = mix(st, vec3(0.75, 0.72, 0.65), smoothstep(0.6, 0.9, bn.b) * 0.3);
+          col = st * (1.0 - 0.3 * smoothstep(0.6, 0.85, streakN)); fEmit = signTexel * 0.85;
+        }
         else col = vSign * 0.5;
       }
     } else if (vFacade.w > 0.5 && fl < 0.5) {

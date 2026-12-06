@@ -88,7 +88,9 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const manifest = await loadManifest();
   const open = new Set(playable(manifest).map((p) => p.id));
   let AREA = params.get('area') ?? HOME;
-  if (AREA !== HOME && !open.has(AREA)) AREA = HOME;
+  // stage areas (stage 2's harsh_nagar) aren't parts of the city grid: in development ?debug&area= opens them for testing
+  const stageArea = import.meta.env.DEV && params.has('debug') && AREA === 'harsh_nagar';
+  if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
   if (map.area === 'moti_jheel') {
     map.roads = clipRoadsToMela(map.roads);   // no park path across the mela ground
@@ -222,8 +224,9 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   console.log(`city built in ${(performance.now() - t0).toFixed(0)} ms`, city.stats);
 
   // Spawn: near the Moti Jheel metro on the nearest road point.
-  const m = map.landmarks.moti_jheel_metro ?? [0, 0];
-  let spawn: [number, number] = [m[0] + 6, m[1] + 45]; // just south of the station, facing it
+  // (Harsh Nagar, stage 2: by the paan shop on Chandra Gupta Road, until the stage starts Vicky on the water tank)
+  const m = map.landmarks.moti_jheel_metro ?? map.landmarks.paan_shop ?? [0, 0];
+  let spawn: [number, number] = map.landmarks.moti_jheel_metro ? [m[0] + 6, m[1] + 45] : [m[0] + 4, m[1] - 6]; // just south of the station, facing it
   if (params.get('spawn') && !['mela', 'inside', 'metro', 'shivaji'].includes(params.get('spawn')!)) {
     const [lat, lon] = params.get('spawn')!.split(',').map(Number);
     spawn = project(map, lat, lon);

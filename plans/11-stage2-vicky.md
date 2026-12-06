@@ -13,10 +13,12 @@ Stage 2 has a new lead character and a new part of Kanpur.
 This part covers the story up to Vicky reaching the park, which is decorated for the political event (a local politician coming, a dance performance). What happens at the park is a later plan.
 
 ## Open questions (needed before building)
-1. **Exact places.** OSM has no name for Harsh Nagar or for Brijendra Swaroop Park. Photon and Nominatim find neither, and the local copy in `data/raw/` has no match. The water tank in Harsh Nagar isn't tagged either. I need three Google Maps pins (or lat/lon):
-   - the water tank Vicky sleeps on;
-   - the paan shop (or just "the nearest road corner", and I'll place it);
-   - Brijendra Swaroop Park, ideally its main gate.
+1. ~~Exact places.~~ **Given by the user:**
+   - water tank 26.473120, 80.320916;
+   - paan shop on Chandra Gupta Road 26.473754, 80.322526;
+   - Brijendra Swaroop Park (gate) 26.477626, 80.323775.
+
+   OSM has none of them, and Chandra Gupta Road is unnamed there (way 34814310). The park's outline is my reading of the map: the open corner north of the gate, between the main road and the road to the north-east, up to just past the metro line. It's in `areas.json` (`extra_parks`) and easy to change if the real park is bigger or elsewhere.
 2. ~~Vicky's look.~~ **Decided:** Vicky is the grown-up Ramu model (`ramu_adult_rig`) as it is.
 3. ~~The baksa.~~ **Decided:** his electrician's tin box (dented, with a handle), carried in one hand.
 4. ~~Rating.~~ **Decided:** stage 2 is marked 18+. The stage card and the intro show an "18+" tag (`Stage.rating` in `stages.ts`, i18n `stage.rating18`). The stage starts only after a one-time "I am 18 or older" confirmation, kept with the account and in the browser.
@@ -157,7 +159,11 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
 
 ## Build order (a commit after each)
 1. This plan.
-2. **OSM:** `harsh_nagar` area from the pins; fetch, convert and check the map in the game (`?area=harsh_nagar`).
+2. **OSM** (done): the `harsh_nagar` area from the pins.
+   - The raw data is merged from the four parts already fetched (`tools/osm/merge_raw.py`), with no new queries.
+   - `convert.py` gained `road_names`, `extra_parks` and `clear`.
+   - `public/data/harsh_nagar/map.json`: 3350 buildings, 254 roads.
+   - Opens with `?debug&area=harsh_nagar` (development only), with Ramu by the paan shop until stage 2 exists. 60 fps there.
 3. **Sites refactor:** stage 1 unchanged (its Playwright scripts pass); stage 2 opens in Harsh Nagar.
 4. **The water tank:** model, collision, ladder and stair; walk it down.
 5. **Vicky:** adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.

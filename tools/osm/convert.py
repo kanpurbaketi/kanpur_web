@@ -257,6 +257,25 @@ def main():
             pois.append({"p": p, "name": t["name"], "name_hi": t.get("name:hi", ""),
                          "kind": t.get("amenity") or t.get("shop") or t.get("tourism") or t.get("railway")})
 
+    # Names OSM is missing (Chandra Gupta Road is unnamed there): {"way id": name}.
+    for r in roads:
+        r["name"] = r["name"] or area.get("road_names", {}).get(str(r["id"]), "")
+
+    # Parks OSM does not have (Brijendra Swaroop Park): [{"name", "kind", "pts": [[lat, lon], ...]}].
+    extra = [{"pts": [proj(la, lo) for la, lo in x["pts"]], "name": x["name"], "kind": x.get("kind", "park")}
+             for x in area.get("extra_parks", [])]
+    parks.extend(extra)
+    # Ground kept clear of buildings: the extra parks, and [[lat, lon], radius m] circles (the water tank's compound).
+    clear_circles = [(proj(la, lo), r) for (la, lo), r in area.get("clear", [])]
+
+    def cleared(pts):
+        c = centroid(pts)
+        return any(point_in_poly(c, x["pts"]) for x in extra) or \
+            any(math.hypot(c[0] - p[0], c[1] - p[1]) < r for p, r in clear_circles)
+    n_cleared = len(osm_buildings)
+    osm_buildings = [b for b in osm_buildings if not cleared(b["pts"])]
+    n_cleared -= len(osm_buildings)
+
     # Name unnamed water (Moti Jheel is unnamed in OSM).
     for name, (lat, lon), radius in area.get("water_names", []):
         px, pz = proj(lat, lon)
@@ -298,6 +317,9 @@ def main():
                     break
             if dup:
                 n_ov_dup += 1
+                continue
+            if cleared(pts):
+                n_cleared += 1
                 continue
             c = centroid(pts)
             if any(seg_point_dist(a, b, c) < hw for a, b, hw, _ in road_grid.query(bbox_of([c], 2))):
@@ -414,8 +436,8 @@ def main():
     print("roads %d (named %d), rails %d, water %d %s, parks %d" % (
         len(roads), sum(1 for r in roads if r["name"]), len(rails), len(water),
         [x["name"] for x in water if x["name"]], len(parks)))
-    print("buildings %d: osm %d, overture %d (skipped: %d dup, %d on roads)" % (
-        len(buildings), len(osm_buildings), n_ov, n_ov_dup, n_ov_road))
+    print("buildings %d: osm %d, overture %d (skipped: %d dup, %d on roads, %d cleared)" % (
+        len(buildings), len(osm_buildings), n_ov, n_ov_dup, n_ov_road, n_cleared))
     print("height sources", hcount, "| shops", sum(1 for b in buildings if b["shop"]))
     print("furniture", fc, "| photos", len(photos), "| pois", len(pois))
     print("-> %s (%.1f KB)" % (path, os.path.getsize(path) / 1024))

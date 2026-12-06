@@ -125,6 +125,8 @@ interface Kind { geo: THREE.BufferGeometry; colors: number[][]; far: number; sha
 export class Litter {
   readonly group = new THREE.Group();
   readonly stats = { items: 0, heaps: 0 };
+  /** the refuse heaps, [x, z, radius]: solid (you walk round them) */
+  readonly heaps: [number, number, number][] = [];
 
   constructor(map: MapData, occupied: (x: number, z: number) => boolean, desktop: boolean) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
@@ -254,6 +256,7 @@ export class Litter {
           const jx = x + Math.cos(a) * d, jz = z + Math.sin(a) * d;
           if (!occupied(jx, jz)) put(loose(R), jx, jz, R, 1, ground(jx, jz));
         }
+        this.heaps.push([x, z, rad]);
         this.stats.heaps++;
       }, 20 + R() * 60);
     }

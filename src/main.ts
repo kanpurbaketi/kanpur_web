@@ -176,6 +176,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   for (const [x, z] of city.pillars) world.addPost(x, z, 0.9);
   world.addFloor((x, z) => FOOTPATHS.at(x, z) || null);           // up on the raised footpaths, not in them
   for (const [x, z, r] of detail.obstacles) world.addPost(x, z, r);
+  for (const [x, z, r] of litter.heaps) world.addPost(x, z, r * 0.75);
   // Explore world: nobody about but the daakus (the mela, the well, the rides, the street vendors leave their people out)
   // (stage 2's world, Harsh Nagar, keeps its people and traffic: there are no daakus there)
   population.on = !(EXPLORE_N === 1 && !play);

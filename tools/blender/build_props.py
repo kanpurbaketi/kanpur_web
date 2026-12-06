@@ -1,7 +1,7 @@
 """
 Stage props from downloaded models (assets/common_assets) into the game's form:
 
-  /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/build_props.py -- [--preview DIR] [--only sofas|mic|carousel|handmic|grass|mug|revolver|toz]
+  /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/build_props.py -- [--preview DIR] [--only sofas|mic|carousel|handmic|grass|mug|revolver|toz|bullets]
 
 public/models/sofas.glb   from sofa_set.glb (a SketchUp living-room set, in inches): the three-seater, the two-seater and
                           one armchair, each its own object ('sofa3', 'sofa2', 'chair'), facing forward, standing on the
@@ -21,6 +21,13 @@ public/models/carousel.glb from wip-cgma-merry-go-round-carousel.zip (an FBX car
                             'horse_white', 'horse_black'   one horse of each colour at the origin (their own frame), and
                             'slot_<colour>_<i>'            an empty per horse on the ride: where that horse stands
                           The ground at y = 0, the axis at the origin. Maps cut to 1024 (canopy) and 512 (horses), JPEG.
+
+public/models/bullet_9mm.glb   from 9mm-bullet.zip (a 9 mm round, 475k triangles, normal and roughness maps): one object
+                          'bullet_9mm', 29.7 mm long (its real size), the nose toward +z, its middle on the origin; the
+                          case brass and the head copper (the maps have no colour), about 800 triangles (build_bullets).
+public/models/bullet_rifle.glb from bullet.zip (a big rifle round, 15k triangles, 2K PBR maps): one object 'bullet_rifle',
+                          76 mm long (a full-size rifle round; the source is .50-calibre size), the same way round, about
+                          1200 triangles, maps cut to 512. The bullet cam flies them (src/game/story/explore.ts).
 
 Both are cut down to a triangle budget. The game's props face +z (Blender: -y) and stand on y = 0.
 """
@@ -118,6 +125,7 @@ def preview(objs, name):
     mn = Vector([min(v[i] for v in pts) for i in range(3)]); mx = Vector([max(v[i] for v in pts) for i in range(3)])
     c, size = (mn + mx) / 2, (mx - mn).length
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
+    cam.data.clip_start = size * 0.05                  # (small things: the default 10 cm would cut them away)
     d = Vector((0.45, -1, 0.45)).normalized()          # from the front (-y), a little to the side and above
     cam.location = c + d * size * 2.0
     cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
@@ -637,6 +645,115 @@ def build_grass():
     preview(out, 'grass')
 
 
+BULLET_9MM_LEN = 0.0297      # m, a 9 mm Parabellum round, case and head
+BULLET_RIFLE_LEN = 0.076     # m, a full-size rifle round (7.62 mm class)
+BULLET_TRIS = {'case': 500, 'head': 300, 'rifle': 1200}
+
+
+def nested_zip(outer, inner, dest):
+    """a zip inside a zip (the downloads keep their FBX in a second archive): both opened into dest"""
+    zipfile.ZipFile(os.path.join(ASSETS, outer)).extractall(dest)
+    zipfile.ZipFile(os.path.join(dest, inner)).extractall(os.path.join(dest, 'inner'))
+    return os.path.join(dest, 'inner')
+
+
+def small_image(path, size, tmp, colour=True):
+    im = bpy.data.images.load(path); im.pixels[0]
+    if im.size[0] > size: im.scale(size, size)
+    out = os.path.join(tmp, 'small_' + os.path.basename(path).replace(' ', '_'))
+    im.filepath_raw = out; im.file_format = 'PNG'; im.save()
+    small = bpy.data.images.load(out)
+    if not colour: small.colorspace_settings.name = 'Non-Color'
+    return small
+
+
+def pbr(name, tmp, colour=None, base=None, metallic=None, roughness=None, normal=None, metal=1.0, rough=0.35, size=256):
+    """a material from maps (any of them may be missing: then the plain value)"""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    def tex(path, col):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = small_image(path, size, tmp, col); return t
+    if base: nt.links.new(tex(base, True).outputs['Color'], b.inputs['Base Color'])
+    else: b.inputs['Base Color'].default_value = colour
+    if metallic: nt.links.new(tex(metallic, False).outputs['Color'], b.inputs['Metallic'])
+    else: b.inputs['Metallic'].default_value = metal
+    if roughness: nt.links.new(tex(roughness, False).outputs['Color'], b.inputs['Roughness'])
+    else: b.inputs['Roughness'].default_value = rough
+    if normal:
+        nm = nt.nodes.new('ShaderNodeNormalMap')
+        nt.links.new(tex(normal, False).outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def lay_along_z(o, length, nose_hint=None):
+    """the round's long axis turned to the game's +z (Blender -y), its nose that way, scaled to `length`, its middle on
+    the origin. The nose: the end nearer nose_hint (a point), else the narrower end."""
+    vs = [v.co.copy() for v in o.data.vertices]
+    mn = Vector([min(v[i] for v in vs) for i in range(3)]); mx = Vector([max(v[i] for v in vs) for i in range(3)])
+    c = (mn + mx) / 2
+    ax = max(range(3), key=lambda i: mx[i] - mn[i])
+    span = mx[ax] - mn[ax]
+    if nose_hint is not None:
+        up = 1 if nose_hint[ax] > c[ax] else -1
+    else:
+        rad = lambda sel: sum(math.hypot(*[(v[i] - c[i]) for i in range(3) if i != ax]) for v in sel) / max(1, len(sel))
+        hi = [v for v in vs if v[ax] > mx[ax] - span * 0.06]; lo = [v for v in vs if v[ax] < mn[ax] + span * 0.06]
+        up = 1 if rad(hi) < rad(lo) else -1
+    o.data.transform(Matrix.Translation(-c))
+    # from the axis (its nose end) to -y
+    src = Vector([0, 0, 0]); src[ax] = up
+    o.data.transform(src.rotation_difference(Vector((0, -1, 0))).to_matrix().to_4x4())
+    o.data.transform(Matrix.Scale(length / span, 4))
+    o.matrix_world = Matrix.Identity(4)
+
+
+def build_bullets():
+    # ---- the 9 mm: a case and a head, each its own mesh, far too fine; no colour maps (brass and copper here)
+    reset()
+    tmp = tempfile.mkdtemp()
+    inner = nested_zip('9mm-bullet.zip', os.path.join('source', 'untitled.zip'), tmp)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(inner, 'untitled.fbx'))
+    bake_transforms()
+    TEX = os.path.join(tmp, 'textures')
+    parts = {o.name.split('.')[0].lower(): o for o in meshes()}
+    case, head = parts['bullet'], parts['head']
+    n0 = tris(case) + tris(head)
+    hint = sum((head.matrix_world @ v.co for v in head.data.vertices), Vector()) / len(head.data.vertices)
+    case.data.materials.clear(); head.data.materials.clear()
+    case.data.materials.append(pbr('brass', tmp, colour=(0.78, 0.6, 0.28, 1), roughness=os.path.join(TEX, 'Bullet Roughness.png'), normal=os.path.join(TEX, 'Bullet Normal.png')))
+    head.data.materials.append(pbr('copper', tmp, colour=(0.72, 0.42, 0.26, 1), roughness=os.path.join(TEX, 'Head Roughness.png'), normal=os.path.join(TEX, 'Head Normal.png')))
+    cut(case, BULLET_TRIS['case']); cut(head, BULLET_TRIS['head'])
+    for x in bpy.context.scene.objects: x.select_set(x in (case, head))
+    bpy.context.view_layer.objects.active = case
+    bpy.ops.object.join()
+    o = case; o.name = o.data.name = 'bullet_9mm'
+    lay_along_z(o, BULLET_9MM_LEN, hint)
+    s = box(o)
+    print('bullet_9mm tris', n0, '->', tris(o), 'size', [round(v * 1000, 1) for v in s[1] - s[0]], 'mm')
+    export([o], 'bullet_9mm.glb')
+    preview([o], 'bullet_9mm')
+
+    # ---- the big round: one mesh, full maps
+    reset()
+    tmp = tempfile.mkdtemp()
+    inner = nested_zip('bullet.zip', os.path.join('source', 'Bullet FBX.zip'), tmp)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(inner, 'Texture', 'Bullet.fbx'))
+    bake_transforms()
+    o = meshes()[0]
+    o.name = o.data.name = 'bullet_rifle'
+    n0 = tris(o)
+    T = lambda k: os.path.join(tmp, 'textures', f'Bullet_lambert1_{k}.png')
+    o.data.materials.clear()
+    o.data.materials.append(pbr('rifle_round', tmp, base=T('BaseColor'), metallic=T('Metallic'), roughness=T('Roughness'), normal=T('Normal'), size=512))
+    cut(o, BULLET_TRIS['rifle'])
+    lay_along_z(o, BULLET_RIFLE_LEN)
+    s = box(o)
+    print('bullet_rifle tris', n0, '->', tris(o), 'size', [round(v * 1000, 1) for v in s[1] - s[0]], 'mm')
+    export([o], 'bullet_rifle.glb')
+    preview([o], 'bullet_rifle')
+
+
 if want('sofas'): build_sofas()
 if want('mic'): build_mic()
 if want('carousel'): build_carousel()
@@ -645,3 +762,4 @@ if want('mug'): build_mug()
 if want('grass'): build_grass()
 if want('revolver'): build_revolver()
 if want('toz'): build_toz()
+if want('bullets'): build_bullets()

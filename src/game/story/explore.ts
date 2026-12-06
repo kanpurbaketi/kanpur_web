@@ -3,6 +3,7 @@ import type { Director } from './director';
 import type { Ramu } from '../../player/ramu';
 import type { Daakus } from '../daakus';
 import { BULLET_SPEED } from '../../player/gun';
+import { gltfLoader } from '../../world/gltf';
 import { GALLERY } from '../../world/mautKuan';
 import { KUAN, STAGE } from '../../world/melaSite';
 
@@ -39,7 +40,7 @@ export async function exploreAmbush(d: Director, ramu: Ramu, daakus: Daakus, cam
   const t0 = performance.now();
   await d.until(() => daakus.stageAimed || performance.now() - t0 > 1500);
   let flew = false;
-  daakus.onFiring = (muzzle, end, land) => (flew = cam.start(muzzle, end, land, false));
+  daakus.onFiring = (muzzle, end, land) => (flew = cam.start(muzzle, end, land, false, 'rifle'));
   daakus.openFire(true);
   daakus.onFiring = null;
   if (flew) await d.until(() => !cam.active);
@@ -80,6 +81,12 @@ export async function exploreAmbush(d: Director, ramu: Ramu, daakus: Daakus, cam
 const FLIGHT = 1.8;           // s (real time) the bullet takes to get there
 const AFTER = 1.5;            // s (real) held on him after it lands
 
+export type Round = 'pistol' | 'rifle';
+/** m, nose to base (as built) */
+const ROUND_LEN: Record<Round, number> = { pistol: 0.0297, rifle: 0.076 };
+/** the camera's distance at the start of the flight, side-on, as a share of the stand-in's (the 9 mm is small) */
+const ROUND_NEAR: Record<Round, number> = { pistol: 0.62, rifle: 0.9 };
+
 export class BulletCam {
   private on = false;
   private t = 0;
@@ -92,9 +99,17 @@ export class BulletCam {
   private land: () => void = () => {};
   private release = true;
   private bullet: THREE.Group;
+  /** the rounds, their real size (tools/blender/build_props.py build_bullets): Ramu's revolver fires the 9 mm, the
+   daakus' guns the big rifle round. Until they load (or if they do not), the drawn one below stands in */
+  private rounds: Record<Round, THREE.Object3D | null> = { pistol: null, rifle: null };
+  private stand: THREE.Object3D[] = [];
+  private trail: THREE.Mesh;
+  private round: Round = 'pistol';
+  /** how far the camera keeps from the round, by its size: the small 9 mm closer */
+  private near = 1;
 
   constructor(scene: THREE.Scene, private d: Director) {
-    // a revolver round, larger than life so it reads on screen: a lead nose on a brass case, its long axis on +z
+    // the stand-in: a revolver round, a lead nose on a brass case, its long axis on +z
     this.bullet = new THREE.Group();
     const brass = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.85, roughness: 0.3, emissive: '#1a1205' });
     const lead = new THREE.MeshStandardMaterial({ color: '#8d8f94', metalness: 0.7, roughness: 0.35, emissive: '#202226' });
@@ -105,19 +120,44 @@ export class BulletCam {
     const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 1.6, 8, 1, true).rotateX(Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
     trail.position.z = -0.05 - 0.8;
+    this.trail = trail;
+    this.stand = [caseM, nose];
     this.bullet.add(caseM, nose, trail);
     this.bullet.visible = false;
     scene.add(this.bullet);
+    const loader = gltfLoader();
+    for (const [k, url] of [['pistol', 'models/bullet_9mm.glb'], ['rifle', 'models/bullet_rifle.glb']] as const) {
+      loader.loadAsync(url).then((g) => {
+        const o = g.scene;
+        o.visible = false;
+        this.bullet.add(o);
+        this.rounds[k] = o;
+        if (this.on) this.show();
+      }).catch(() => { /* the stand-in flies */ });
+    }
+  }
+
+  /** the round this shot flies (its model when it has loaded, else the stand-in), and its trail behind it */
+  private show(): void {
+    const o = this.rounds[this.round];
+    for (const k of ['pistol', 'rifle'] as const) { const r = this.rounds[k]; if (r) r.visible = r === o; }
+    for (const m of this.stand) m.visible = !o;
+    const len = o ? ROUND_LEN[this.round] : 0.08;
+    this.trail.position.z = -len / 2 - 0.8;
+    this.near = o ? ROUND_NEAR[this.round] : 1;
   }
 
   get active(): boolean { return this.on; }
 
   /**
    * a shot to follow: from `muzzle` to `end`; `land` when it gets there. False if one is already flying. `release`
-   * false: the camera and the black bars are left as they are at the end (a cutscene follows on)
+   * false: the camera and the black bars are left as they are at the end (a cutscene follows on). `round`: which one
+   * flies (Ramu's revolver: 'pistol'; the daakus' guns: 'rifle')
    */
-  start(muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void, release = true): boolean {
+  start(muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void, release = true, round: Round = 'pistol'): boolean {
     if (this.on) return false;
+    this.round = round;
+    this.show();
     this.release = release;
     this.on = true;
     this.t = 0; this.hold = 0; this.landed = false;
@@ -167,11 +207,11 @@ export class BulletCam {
     // of the flight, so the leader comes into view down the line ahead of it; once it lands, back a little on him
     const end = this.from.clone().addScaledVector(this.dir, this.len);
     const k = THREE.MathUtils.smoothstep(run / this.len, 0.3, 0.75);
-    const back = this.landed ? 2.4 : THREE.MathUtils.lerp(0.12, 0.6, k);
-    const side = this.landed ? 0.6 : THREE.MathUtils.lerp(0.3, 0.22, k);
+    const back = this.landed ? 2.4 : THREE.MathUtils.lerp(0.12 * this.near, 0.6, k);
+    const side = this.landed ? 0.6 : THREE.MathUtils.lerp(0.3 * this.near, 0.22, k);
     const pos = (this.landed ? end.clone() : head.clone())
       .addScaledVector(this.dir, -back).addScaledVector(this.side, side).add(new THREE.Vector3(0, this.landed ? 0.9 : 0.05, 0));   // (landed: from above, over the well's banner)
-    const look = this.landed ? end.clone().setY(end.y - 0.3) : head.clone().addScaledVector(this.dir, THREE.MathUtils.lerp(0.12, 2, k));
+    const look = this.landed ? end.clone().setY(end.y - 0.3) : head.clone().addScaledVector(this.dir, THREE.MathUtils.lerp(0.01, 2, k));   // on the round itself at first (its real size: small)
     this.d.shot({ pos, look, fov: this.landed ? 38 : 32 }, 0);
   }
 }

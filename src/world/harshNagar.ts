@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import type { GroundTint } from './city';
 import type { MapData, P2 } from './types';
 
 /*
@@ -13,6 +15,10 @@ import type { MapData, P2 } from './types';
    - the plant's basins and ponds as water
    - trees as furniture: thick in the woods, thin in the scrub, none in the plant, the yards, on roads, in buildings,
      in the water, or inside the tank's compound and the way out of its gate
+   - the open lots everywhere else (the ground no building, road or water takes, which the map leaves as one dusty
+     colour): harshNagarGround tints the city's ground there, dust by the walls and the roads fading out into patchy
+     green and dry grass, worn earth in places; and clumps of trees on them (near the stage's ground: OPEN_R from the
+     tank)
 */
 
 /** the satellite view's pixels to the map's metres (x, z) */
@@ -38,6 +44,10 @@ const CLEAR: P2[][] = [rect(572, 580, 848, 1090), rect(468, 838, 562, 952), rect
 const THICK = 8.6;     // m between trees in the woods (about one to 74 m2)
 const THIN = 17;       // ... in the scrub
 const TANK_CLEAR = 12; // m from the tank's middle each way kept clear (its compound wall is at 9)
+const CELL = 4;        // m, the open-ground grid
+const OPEN_R = 800;    // m from the tank: the open lots that get trees
+const OPEN_STEP = 13;  // m between them, before the clumps thin them out
+const OPEN_MIN = 9;    // m from any building or road for a tree on an open lot
 
 export function dressHarshNagar(map: MapData): void {
   for (const pts of WOODS) map.parks.push({ pts, name: '', kind: 'woods' });
@@ -71,6 +81,100 @@ export function dressHarshNagar(map: MapData): void {
   };
   plant(WOODS, THICK, SCRUB);
   plant(SCRUB, THIN, []);
+
+  // ---- the open lots
+  open = openness(map);
+  if (!tank) return;
+  const greens = map.parks.map((p) => p.pts);
+  for (let gx = tank[0] - OPEN_R; gx < tank[0] + OPEN_R; gx += OPEN_STEP) for (let gz = tank[1] - OPEN_R; gz < tank[1] + OPEN_R; gz += OPEN_STEP) {
+    const x = gx + (hash(gx, gz + 0.7) - 0.5) * OPEN_STEP * 0.9, z = gz + (hash(gz - 2.2, gx) - 0.5) * OPEN_STEP * 0.9;
+    if ((x - tank[0]) ** 2 + (z - tank[1]) ** 2 > OPEN_R * OPEN_R) continue;
+    if (open.at(x, z) < OPEN_MIN) continue;
+    if (patch(x * 1.3 + 400, z * 1.3 - 250) < 0.35 + hash(x - 1.1, z + 3.3) * 0.5) continue;   // in clumps, open grass between
+    if (greens.some((g) => inPoly(x, z, g)) || CLEAR.some((c) => inPoly(x, z, c)) || !free(x, z)) continue;
+    map.furniture.push({ t: 'tree', p: [x, z], src: 'harsh_nagar_open' });
+  }
+}
+
+/** how far (m) each point of the ground is from the nearest building, road or water: open ground is far from them */
+interface Openness { at(x: number, z: number): number }
+let open: Openness | null = null;
+
+function openness(map: MapData): Openness {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  const ext = (pts: P2[]) => { for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); } };
+  for (const b of map.buildings) ext(b.pts);
+  for (const r of map.roads) ext(r.pts);
+  x0 -= 20; z0 -= 20; x1 += 20; z1 += 20;
+  const nx = Math.ceil((x1 - x0) / CELL), nz = Math.ceil((z1 - z0) / CELL);
+  const BIG = 1e6, d = new Float32Array(nx * nz).fill(BIG);
+  const cell = (x: number, z: number) => [Math.floor((x - x0) / CELL), Math.floor((z - z0) / CELL)];
+  const fill = (pts: P2[]) => {
+    const [a0, b0, a1, b1] = bbox(pts, 0);
+    const [i0, j0] = cell(a0, b0), [i1, j1] = cell(a1, b1);
+    for (let j = Math.max(0, j0); j <= Math.min(nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) {
+      if (inPoly(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL, pts)) d[j * nx + i] = 0;
+    }
+    for (const [x, z] of pts) { const [i, j] = cell(x, z); if (i >= 0 && j >= 0 && i < nx && j < nz) d[j * nx + i] = 0; }
+  };
+  const stroke = (pts: P2[], w: number) => {
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, az] = pts[k - 1], [bx, bz] = pts[k];
+      const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / (CELL * 0.5)));
+      const rr = Math.ceil(w / 2 / CELL);
+      for (let s = 0; s <= n; s++) {
+        const [ci, cj] = cell(ax + ((bx - ax) * s) / n, az + ((bz - az) * s) / n);
+        for (let dj = -rr; dj <= rr; dj++) for (let di = -rr; di <= rr; di++) {
+          const i = ci + di, j = cj + dj;
+          if (i >= 0 && j >= 0 && i < nx && j < nz) d[j * nx + i] = 0;
+        }
+      }
+    }
+  };
+  for (const b of map.buildings) fill(b.pts);
+  for (const w of map.water) fill(w.pts);
+  for (const r of map.roads) stroke(r.pts, r.w);
+  // the distance out from them (a two-pass chamfer: 1 across, 1.41 corner to corner), in cells
+  const D2 = Math.SQRT2;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i; let v = d[k];
+    if (i > 0) v = Math.min(v, d[k - 1] + 1);
+    if (j > 0) { v = Math.min(v, d[k - nx] + 1); if (i > 0) v = Math.min(v, d[k - nx - 1] + D2); if (i < nx - 1) v = Math.min(v, d[k - nx + 1] + D2); }
+    d[k] = v;
+  }
+  for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) {
+    const k = j * nx + i; let v = d[k];
+    if (i < nx - 1) v = Math.min(v, d[k + 1] + 1);
+    if (j < nz - 1) { v = Math.min(v, d[k + nx] + 1); if (i < nx - 1) v = Math.min(v, d[k + nx + 1] + D2); if (i > 0) v = Math.min(v, d[k + nx - 1] + D2); }
+    d[k] = v;
+  }
+  return {
+    at(x, z) {
+      const i = Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / CELL))), j = Math.max(0, Math.min(nz - 1, Math.floor((z - z0) / CELL)));
+      return Math.min(d[j * nx + i], 200) * CELL;
+    },
+  };
+}
+
+const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// (as the city's colours are: hex, so the same colour space)
+const GREEN = new THREE.Color('#4f6a2a'), DRY = new THREE.Color('#7a7b45'), EARTH = new THREE.Color('#7d6a50');
+const _t = new THREE.Color();
+
+/**
+ The city's bare ground, point by point (after dressHarshNagar): dust within a few metres of a wall or a road, then
+ grass, green in some places and sun-dried in others, with worn patches of earth, the further out the more of it.
+ */
+export function harshNagarGround(): GroundTint | null {
+  const o = open;
+  if (!o) return null;
+  return (x: number, z: number, c: THREE.Color) => {
+    const g = smooth(3, 13, o.at(x, z)) * (0.8 + 0.2 * patch(x * 0.7 - 90, z * 0.7 + 40));
+    if (g <= 0) return;
+    const dry = patch(x * 1.7 + 300, z * 1.7 - 120) * 0.8, worn = smooth(0.68, 0.85, patch(x * 2.6 - 50, z * 2.6 + 210)) * 0.8;
+    _t.copy(GREEN).lerp(DRY, dry).lerp(EARTH, worn);
+    c.lerp(_t, g);
+  };
 }
 
 /** a smooth 0..1 field, tens of metres across: where the woods are thick (1) and where they open up */

@@ -152,7 +152,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
 
   const t0 = performance.now();
   site.dress?.(map);
-  const city = new City(map, site.clear?.(map) ?? null);
+  const city = new City(map, site.clear?.(map) ?? null, site.ground?.(map) ?? null);
   scene.add(city.group);
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied = makeOccupancy(map);

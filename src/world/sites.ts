@@ -8,7 +8,8 @@
 */
 import * as THREE from 'three';
 import { BsPark } from './bsPark';
-import { dressHarshNagar } from './harshNagar';
+import { dressHarshNagar, harshNagarGround } from './harshNagar';
+import type { GroundTint } from './city';
 import { PaanShop } from './paanShop';
 import type { MapData } from './types';
 import { WaterTank } from './waterTank';
@@ -24,6 +25,8 @@ export interface Site {
   spawn(map: MapData, built: SiteBuild | null): [number, number, number] | null;
   /** what the map leaves out, added to it before the city is built (Harsh Nagar: the water works' woods and basins) */
   dress?(map: MapData): void;
+  /** the bare ground's colour, point by point (after dress); none: one dusty colour */
+  ground?(map: MapData): GroundTint | null;
   /** ground kept clear of the city's trees (a site's own things stand there), true: clear; none: trees everywhere */
   clear?(map: MapData): ((x: number, z: number) => boolean) | null;
   /** the site's own structures (stage 2: the water tank), built once the map is in */
@@ -47,6 +50,7 @@ const SITES: Record<string, Site> = {
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
     dress: dressHarshNagar,
+    ground: harshNagarGround,
     clear: (map) => BsPark.ground(map),
     // up on the water tank's roof (stage 2 starts there)
     spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },

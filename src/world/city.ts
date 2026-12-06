@@ -12,6 +12,10 @@ const TILE = 250;
 const VIADUCT_Y = 9.5;
 
 const C = (hex: string) => new THREE.Color(hex);
+/** a site's colour for the bare ground at (x, z): sets `c`, which comes in as the plain dusty ground's */
+export type GroundTint = (x: number, z: number, c: THREE.Color) => void;
+const GROUND_STEP = 8;   // m between the tinted ground's vertices
+
 const COL = {
   ground: C('#a89a7c'),
   asphalt: C('#3b3a39'),
@@ -49,8 +53,9 @@ export class City {
     facade: null as unknown as THREE.MeshStandardMaterial,
   };
 
-  /** `clear`: ground the site keeps clear of trees (its own things stand there) */
-  constructor(readonly map: MapData, clear: ((x: number, z: number) => boolean) | null = null) {
+  /** `clear`: ground the site keeps clear of trees (its own things stand there); `tint`: the bare ground's colour at a
+   * point (a site's: Harsh Nagar greens its open lots), else one dusty colour all over */
+  constructor(readonly map: MapData, clear: ((x: number, z: number) => boolean) | null = null, private tint: GroundTint | null = null) {
     this.mats.facade = makeFacadeMaterial(map.floor_h);
     this.buildGround();
     const tiles = new Map<string, { flat: MeshBuilder; water: MeshBuilder; bld: MeshBuilder }>();
@@ -179,15 +184,23 @@ export class City {
 
   private buildGround(): void {
     const [x0, z0, x1, z1] = this.map.bounds;
-    const g = new THREE.PlaneGeometry(x1 - x0 + 600, z1 - z0 + 600);
+    const W = x1 - x0 + 600, D = z1 - z0 + 600, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    // tinted: a vertex every GROUND_STEP m so the colour can change across the ground; plain: one quad
+    const g = this.tint ? new THREE.PlaneGeometry(W, D, Math.ceil(W / GROUND_STEP), Math.ceil(D / GROUND_STEP)) : new THREE.PlaneGeometry(W, D);
     g.rotateX(-Math.PI / 2);
     const uv = g.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, SURF.dirt, 0);
-    const n = g.getAttribute('position').count;
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) =>
-      [COL.ground.r, COL.ground.g, COL.ground.b][i % 3]), 3));
+    const pos = g.getAttribute('position'), n = pos.count;
+    const col = new Float32Array(n * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      c.copy(COL.ground);
+      if (this.tint) this.tint(pos.getX(i) + cx, pos.getZ(i) + cz, c);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const m = new THREE.Mesh(g, this.mats.flat);
-    m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    m.position.set(cx, 0, cz);
     m.receiveShadow = true;
     this.group.add(m);
     this.stats.drawCalls++;

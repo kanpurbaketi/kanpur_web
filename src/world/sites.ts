@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { BsPark } from './bsPark';
 import { dressHarshNagar, harshNagarGround } from './harshNagar';
 import type { CityOpts, GroundTint } from './city';
-import { buildDualRoads, spreadDualRoads } from './dualRoads';
+import { buildDualRoads, markOldRows, spreadDualRoads } from './dualRoads';
 import type { ParkSpot } from './props';
 import { PaanShop } from './paanShop';
 import type { MapData, P2 } from './types';
@@ -56,7 +56,7 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { spreadDualRoads(map); dressHarshNagar(map); },
+    dress: (map) => { spreadDualRoads(map); markOldRows(map); dressHarshNagar(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
     clear: (map) => BsPark.ground(map),

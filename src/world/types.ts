@@ -35,6 +35,8 @@ export interface Building {
   front: number[]; // indices of edges facing a drivable road
   shop: boolean;
   seed: number;
+  /** never plastered: bare brick all over (set by a site's dressing, e.g. the Mall Road's old shop rows) */
+  brick?: boolean;
 }
 
 export interface Style {

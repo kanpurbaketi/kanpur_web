@@ -6,7 +6,7 @@ import { leafTexture } from './textures';
 /** Shared wind clock; main.ts advances it every frame. */
 export const treeUniforms = { time: { value: 0 } };
 
-export type TreeSpot = [number, number, number]; // x, z, 0..1 hash (variant, size, rotation, tint)
+export type TreeSpot = [number, number, number, number?]; // x, z, 0..1 hash (variant, size, rotation, tint), the variant asked for (else from the hash)
 
 interface Variant {
   trunkH: number;
@@ -15,6 +15,10 @@ interface Variant {
   cards: number;
   cardSize: number;
   branches: number;
+  /** trunk girth against the usual */
+  girth?: number;
+  /** bark: pale and patchy (a eucalyptus), not dark */
+  pale?: boolean;
 }
 
 // Roadside trees around Moti Jheel: broad neem / peepal, and the tall narrow ashoka seen along colony lanes.
@@ -22,7 +26,13 @@ const VARIANTS: Variant[] = [
   { trunkH: 2.6, crownY: 4.8, radius: [3.0, 2.3, 3.0], cards: 110, cardSize: 2.4, branches: 4 },
   { trunkH: 2.2, crownY: 4.1, radius: [2.3, 2.0, 2.3], cards: 80, cardSize: 2.1, branches: 3 },
   { trunkH: 1.2, crownY: 4.3, radius: [1.15, 3.6, 1.15], cards: 70, cardSize: 1.7, branches: 0 },
+  // the old avenue trees of the Mall Road: a huge neem / peepal, its crown spreading over the footpath and the road
+  { trunkH: 3.4, crownY: 8.2, radius: [5.4, 3.6, 5.4], cards: 240, cardSize: 3.1, branches: 6, girth: 2.1 },
+  // a tall eucalyptus, its pale bark peeling, a thin high crown
+  { trunkH: 7.0, crownY: 11.5, radius: [2.8, 3.9, 2.8], cards: 120, cardSize: 2.3, branches: 3, girth: 1.3, pale: true },
 ];
+/** the variants by name, for asking for one (TreeSpot[3]) */
+export const TREE = { neem: 0, small: 1, ashoka: 2, avenue: 3, eucalyptus: 4 } as const;
 
 /**
  * Instanced trees: tapered trunk with branches + a crown of alpha-cut leaf cards.
@@ -35,7 +45,7 @@ export function makeTrees(spots: TreeSpot[]): THREE.Object3D[] {
   const leafMat = leafMaterial();
   const barkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const byVariant: TreeSpot[][] = VARIANTS.map(() => []);
-  for (const s of spots) byVariant[s[2] < 0.45 ? 0 : s[2] < 0.8 ? 1 : 2].push(s);
+  for (const s of spots) byVariant[s[3] ?? (s[2] < 0.45 ? 0 : s[2] < 0.8 ? 1 : 2)].push(s);
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
   const tint = new THREE.Color(), base = new THREE.Color();
@@ -120,7 +130,8 @@ function crownGeometry(v: Variant, vi: number): THREE.BufferGeometry {
 function trunkGeometry(v: Variant, vi: number): THREE.BufferGeometry {
   const rnd = rng(0.71 + vi * 0.13);
   const parts: THREE.BufferGeometry[] = [];
-  const main = new THREE.CylinderGeometry(0.13, 0.24, v.trunkH + (v.branches ? 0.6 : v.crownY - v.trunkH), 8, 3);
+  const gr = v.girth ?? 1;
+  const main = new THREE.CylinderGeometry(0.13 * gr, 0.24 * gr, v.trunkH + (v.branches ? 0.6 : v.crownY - v.trunkH), 8, 3);
   const mh = main.parameters.height;
   main.translate(0, mh / 2, 0);
   // slight lean / bend
@@ -131,7 +142,8 @@ function trunkGeometry(v: Variant, vi: number): THREE.BufferGeometry {
   for (let b = 0; b < v.branches; b++) {
     const a = (b / v.branches) * Math.PI * 2 + rnd() * 0.8;
     const L = 1.6 + rnd() * 1.2;
-    const g = new THREE.CylinderGeometry(0.05, 0.11, L, 5);
+    const g = new THREE.CylinderGeometry(0.05 * gr, 0.11 * gr, L * Math.sqrt(gr), 5);
+    g.translate(0, (L * Math.sqrt(gr) - L) / 2, 0);
     g.translate(0, L / 2, 0);
     dir.set(Math.cos(a) * 0.8, 1, Math.sin(a) * 0.8).normalize();
     q.setFromUnitVectors(UP, dir);
@@ -145,8 +157,13 @@ function trunkGeometry(v: Variant, vi: number): THREE.BufferGeometry {
   const c = new THREE.Color();
   for (let i = 0; i < GP.count; i++) {
     c.copy(dark).lerp(bark, Math.min(1, GP.getY(i) / 2)); // darker at the root, dusty
+    if (v.pale) {
+      // eucalyptus: cream-grey bark in patches, browner low down where the old bark hangs on
+      const f = Math.sin(GP.getY(i) * 3.1 + GP.getX(i) * 9.0) * 0.5 + 0.5;
+      c.set('#cfc7b6').lerp(new THREE.Color('#9a8f7c'), f * 0.45 + Math.max(0, 1.5 - GP.getY(i)) * 0.3);
+    }
     // whitewashed band at the base — common on roadside trees in UP
-    if (vi < 2 && GP.getY(i) < 1.1 && GP.getY(i) > 0.05) c.set('#d8d4c8');
+    else if (vi !== 2 && GP.getY(i) < 1.1 && GP.getY(i) > 0.05) c.set('#d8d4c8');
     cols.push(c.r, c.g, c.b);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));

@@ -10,7 +10,7 @@ import { nightUniform } from './night';
  *              2 = plain trim (parapet, chajja);
  *              front: wall faces a road (gets door / gate)
  *   signColor= signboard colour for shop rows
- *   fx       = (window bay width, balcony first cell + 1 (0 = none), balcony cells, 1: an old bazaar arcade)
+ *   fx       = (window bay width, balcony first cell + 1 (0 = none), balcony cells, 1: an old bazaar arcade, 2: bare brick)
  *   wall modes (facade.y): 3 balcony railing (bars, rest discarded), 4 striped awning, 5 AC unit, 6 blade sign board,
  *              7 corrugated tin sheet
  */
@@ -101,12 +101,13 @@ vec3 fEmit = vec3(0.0);`)
     col = mix(col, col * vec3(0.62, 0.56, 0.48), splash * 0.75);
     // plaster fallen off: exposed brick, mostly on side and back walls, and low on every wall
     // (an old arcade: much more of it, its front too)
-    float arcadeW = step(0.5, vFx.w);
+    float arcadeW = step(0.5, vFx.w) * (1.0 - step(1.5, vFx.w));
+    float brickW = step(1.5, vFx.w);
     float peel = smoothstep(0.64 - 0.1 * arcadeW, 0.72 - 0.1 * arcadeW, peelN) * (vFacade.w > 0.5 ? mix(0.6, 0.95, arcadeW) : 1.0)
                * max(step(0.3, fhash(seed + 5.0)), arcadeW);
     peel = max(peel, smoothstep(0.5, 0.85, splash * pn.g + splash * 0.35) * 0.75);
     // never plastered at all: a poor house of bare brick, the mortar smeared over it
-    if (fhash(seed + 11.0) < 0.2 && arcadeW < 0.5 && vFacade.x < 0.5) peel = 1.0;
+    if ((fhash(seed + 11.0) < 0.2 && arcadeW < 0.5 && vFacade.x < 0.5) || brickW > 0.5) peel = 1.0;
     if (peel > 0.01 && vFacade.y < 1.5) {
       vec2 bu = vec2(vFUv.x / 0.23, vFUv.y / 0.075);
       float rowi = floor(bu.y);
@@ -167,7 +168,7 @@ vec3 fEmit = vec3(0.0);`)
     if (fv < 0.05 && fl > 0.0) col *= 0.82;
     bool groundShop = vFacade.x > 0.5 && fl < 0.5;
     bool inBalc = vFx.y > 0.5 && cell >= vFx.y - 1.0 && cell < vFx.y - 1.0 + vFx.z && fl > 0.5;
-    if (vFx.w > 0.5 && fl < 0.5 && vFacade.w > 0.5) {
+    if (vFx.w > 0.5 && vFx.w < 1.5 && fl < 0.5 && vFacade.w > 0.5) {
       // an old bazaar arcade: a round arch to each bay with a ring of brick round it, lime-washed piers between
       float ax = (fu - 0.5) * bay, ay = fv * floorH;
       float hw = bay * 0.31, spring = 1.62;

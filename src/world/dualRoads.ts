@@ -6,7 +6,8 @@ import { makeGroundMaterial, SURF } from './ground';
 import { MeshBuilder, sideLine } from './meshBuilder';
 import type { ParkSpot } from './props';
 import { makeOccupancy } from './streetDetail';
-import { makeTrees, type TreeSpot } from './trees';
+import { makeTrees, TREE, type TreeSpot } from './trees';
+import { QuadBuilder, R, signMaterial, wallMaterial } from './roadsideArt';
 import { DRIVABLE, hash2, type MapData, type P2, type Road } from './types';
 
 /*
@@ -30,6 +31,10 @@ const SEP = CARRIAGE_W + MEDIAN_W;
 const PAIR_MAX = 9;
 const HW = CARRIAGE_W / 2;
 const MID = HW + MEDIAN_W / 2;      // from a half's centreline to the median's middle
+/** the median's soil, heaped nearly to the top of its kerb walls */
+const BED_TOP = 0.62;
+/** the kerb walls' painted stripes */
+const STRIPE = 0.5;
 
 const key = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`;
 const C = (h: string) => new THREE.Color(h);
@@ -125,6 +130,19 @@ export function spreadDualRoads(map: MapData): void {
   }
 }
 
+/**
+ The buildings along a divided road (the Mall Road's old two- and three-storey shop rows): about four in ten left as
+ bare brick, never plastered. Run after spreadDualRoads.
+*/
+export function markOldRows(map: MapData): void {
+  const halves = map.roads.filter((r) => r.median);
+  if (!halves.length) return;
+  for (const b of map.buildings) {
+    if (hash2(b.seed * 911, 3.7) > 0.42) continue;
+    if (b.pts.some(([x, z]) => halves.some((r) => nearestOn(r, x, z).d < HW + 16))) b.brick = true;
+  }
+}
+
 /** the median's middle line, run by run, for each half */
 function medianCentres(map: MapData): P2[][] {
   return map.roads.flatMap((r) => (r.medianRuns ?? []).map(([i0, i1]) => sideLine(r.pts.slice(i0, i1 + 1), MID)));
@@ -204,9 +222,12 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
     o !== self && DRIVABLE.has(o.cls) && !o.bridge && nearestOn(o, x, z).d < o.w / 2 + pad);
 
   // ---- the median, each half building its own half of it
-  const YEL = C('#d9a21e'), BLK = C('#262624'), SOIL = C('#6b5640'), ASPH = C('#3b3a39');
+  // the paint on the kerb walls: a mustard yellow and a black long since gone grey with dust, never quite matching
+  const YELS = [C('#c9a133'), C('#b8923a'), C('#d2ae45'), C('#bf9a3e')], BLKS = [C('#33322f'), C('#4a4843'), C('#3c3a36')];
+  const SOIL = C('#6b5640'), ASPH = C('#575551');
   const BARRIER: P2[] = [[0.05, 0], [0.65, 0], [0.65, 0.1], [0.47, 0.3], [0.43, 0.82], [0.27, 0.82], [0.23, 0.3], [0.05, 0.1]];
-  const BED: P2[] = [[0.6, 0], [MEDIAN_W / 2 + 0.02, 0], [MEDIAN_W / 2 + 0.02, 0.2], [0.6, 0.2]];
+  // the planter between the walls is filled nearly to their top (the soil heaped, as on the Mall Road)
+  const BED: P2[] = [[0.42, 0], [MEDIAN_W / 2 + 0.02, 0], [MEDIAN_W / 2 + 0.02, BED_TOP], [0.42, BED_TOP]];
   const FILL: P2[] = [[MEDIAN_W / 2 + 0.02, 0.055], [0, 0.055]];
   const lamps: [number, number, number][] = [];
   const plants: [number, number, number, number][][] = [[], [], []];    // frangipani, bougainvillea, a low shrub: x, z, turn, size
@@ -224,9 +245,12 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
         mb.surf = SURF.dirt;
         mb.extrude(cut(edge, a, b), BED, SOIL, true, true);
         mb.surf = SURF.concrete;
-        // the barrier in painted blocks, a metre each, yellow and black by turns
+        // the barrier painted in stripes half a metre wide, yellow and black by turns
         let n = Math.floor(hash2(r.id, a) * 2);
-        for (let s = a; s < b - 0.05; s += 1.0, n++) mb.extrude(cut(edge, s, Math.min(b, s + 1.0)), BARRIER, n % 2 ? BLK : YEL, true, true);
+        for (let s = a; s < b - 0.05; s += STRIPE, n++) {
+          const pal = n % 2 ? BLKS : YELS;
+          mb.extrude(cut(edge, s, Math.min(b, s + STRIPE)), BARRIER, pal[Math.floor(hash2(s * 3.1, r.id) * pal.length)], true, true);
+        }
         // a collision wall along it (low: walkers and drivers are kept to the road)
         const piece = cut(edge, a, b);
         const outer = sideLine(piece, 0.7), inner = sideLine(piece, 0.02);
@@ -253,11 +277,43 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
   // the lamps first had to be known for the plants to keep off them: drop any plant that came before its lamp
   for (const list of plants) for (let i = list.length - 1; i >= 0; i--) if (lamps.some(([lx, lz]) => Math.hypot(lx - list[i][0], lz - list[i][1]) < 1.4)) list.splice(i, 1);
 
-  // ---- the walls on the outer side where nothing is built on the road, trees in the compounds behind
+  // ---- the outer side (as along the Mall Road): a verge of big old trees behind the footpath, and where nothing is built
+  // on the road, walls behind them of every kind: plastered compound walls, railings on a low wall between piers, jali
+  // screens, blue tin round a building site, tall plain walls, a stretch the city has painted
   const trees: TreeSpot[] = [];
+  const quads = new QuadBuilder(), signs = new QuadBuilder();
   const PINK = [C('#d6998b'), C('#dca592'), C('#e2c9a6')], PLINTH = C('#8f6a5c'), CREAM = C('#e6dfcf'), GREEN = C('#3d7449');
-  const WALL_U = -(HW + 2.2 + 0.45);                                            // just behind the footpath
+  const PIER_PINK = C('#d9a497'), IRON = C('#2c2d2b'), GREY = [C('#c9c6bd'), C('#b9b5aa'), C('#d4d0c4')], JALI_PIER = C('#d7cdb8');
+  const VERGE_U = -(HW + 2.2 + 1.0);                                            // the trees: just past the footpath
+  const WALL_U = -(HW + 2.2 + 2.1);                                             // the walls: behind the trees
+  // ---- hoardings on tall poles behind the frontage, facing the road; a green direction board over each carriageway
+  const boards: P2[] = [], hoardings: [number, number, number, number, number, number, number][] = [];
   for (const r of halves) {
+    const back = sideLine(r.pts, -(HW + 2.2 + 5.5));
+    walkAlong(back, 9, (x, z, dx, dz) => {
+      if (boards.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < 140) || hash2(x, z) < 0.35) return;
+      if (occupied(x, z) || nearSpot(x, z, 25) || inGap(x, z, 6) || nearOtherRoad(x, z, 3, r)) return;
+      const ox = dz, oz = -dx;                                                    // out, away from the road
+      if (occupied(x + dx * 3.5, z + dz * 3.5) || occupied(x - dx * 3.5, z - dz * 3.5)) return;
+      boards.push([x, z]);
+      hoardings.push([x, z, dx, dz, ox, oz, Math.floor(hash2(z, x) * 3)]);
+    }, 60 + hash2(r.id, 8) * 40);
+  }
+  for (const r of halves) {
+    // the avenue trees, every 8-14 m, wherever the verge is clear
+    const verge = sideLine(r.pts, VERGE_U);
+    let next = hash2(r.id, 5) * 6;
+    walkAlong(verge, 1, (x, z, dx, dz) => {
+      if ((next -= 1) > 0) return;
+      const ox = dz, oz = -dx;
+      if (boards.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < 9)) return;
+      if (occupied(x, z) || occupied(x + ox * 1.2, z + oz * 1.2) || inGap(x, z, 4) || nearOtherRoad(x, z, 2, r) || nearSpot(x, z, 14)) { next = 2; return; }
+      const h = hash2(x * 0.7, z * 1.3);
+      trees.push([x, z, hash2(z, x), h < 0.62 ? TREE.avenue : h < 0.84 ? TREE.eucalyptus : TREE.neem]);
+      walls.push({ ring: [[x - 0.4, z - 0.4], [x + 0.4, z - 0.4], [x + 0.4, z + 0.4], [x - 0.4, z + 0.4]], h: 4, base: 0, camH: 0, thin: false });
+      next = 8 + hash2(x, z * 2.1) * 6;
+    }, 0);
+
     const line = sideLine(r.pts, WALL_U);
     const runs = stretches(line, 1, 9, (x, z, dx, dz) => {
       const ox = dz, oz = -dx;                                                   // further out (its left)
@@ -266,44 +322,140 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
       return !nearOtherRoad(x, z, 3, r) && !inGap(x, z, 3);
     });
     for (const [a0, b0] of runs) {
-      const a = a0 + 0.5, b = b0 - 0.5;
-      const run = cut(line, a, b);
-      if (run.length < 2) continue;
-      const v = hash2(r.id + a, b);
-      const ring = [...sideLine(run, 0.25), ...sideLine(run, -0.25).reverse()];
-      if (v < 0.68) {
-        // a compound wall: plastered brick, pink or cream, a plinth, a coping, piers every 3 m
-        const col = PINK[Math.floor(hash2(a, r.id) * PINK.length)];
-        mb.extrude(run, [[-0.16, 0], [0.16, 0], [0.16, 0.4], [-0.16, 0.4]], PLINTH, true, true);
-        mb.extrude(run, [[-0.13, 0.4], [0.13, 0.4], [0.13, 2.15], [-0.13, 2.15]], col, true, true);
-        mb.extrude(run, [[-0.19, 2.15], [0.19, 2.15], [0.19, 2.27], [-0.19, 2.27]], col.clone().multiplyScalar(0.9), true, true);
-        walkAlong(run, 3.1, (x, z, dx, dz) => {
-          mb.extrude([[x - dx * 0.22, z - dz * 0.22], [x + dx * 0.22, z + dz * 0.22]], [[-0.22, 0], [0.22, 0], [0.22, 2.42], [-0.22, 2.42]], col, true, true);
-        }, 0);
-        walls.push({ ring, h: 2.3, base: 0, camH: 2.3, thin: false });
-        // the compound behind it: trees over the wall
-        walkAlong(run, 7.5, (x, z, dx, dz) => {
-          const d = 3 + hash2(x, z) * 4, tx = x + dz * d, tz = z - dx * d;
-          if (hash2(z, x) < 0.25 || occupied(tx, tz) || keep?.(tx, tz)) return;
-          trees.push([tx, tz, hash2(tx, tz)]);
-          walls.push({ ring: [[tx - 0.3, tz - 0.3], [tx + 0.3, tz - 0.3], [tx + 0.3, tz + 0.3], [tx - 0.3, tz + 0.3]], h: 3, base: 0, camH: 0, thin: false });
-        }, 3);
-      } else {
-        // a low wall with green railings on it between white piers
-        mb.extrude(run, [[-0.15, 0], [0.15, 0], [0.15, 0.75], [-0.15, 0.75]], CREAM, true, true);
-        for (const y of [0.86, 1.72]) mb.extrude(run, [[-0.03, y - 0.03], [0.03, y - 0.03], [0.03, y + 0.03], [-0.03, y + 0.03]], GREEN, true, true);
-        walkAlong(run, 0.19, (x, z, dx, dz) => {
-          mb.extrude([[x - dx * 0.012, z - dz * 0.012], [x + dx * 0.012, z + dz * 0.012]], [[-0.012, 0.75], [0.012, 0.75], [0.012, 1.75], [-0.012, 1.75]], GREEN, true, true);
-        }, 0.1);
-        walkAlong(run, 2.6, (x, z, dx, dz) => {
-          mb.extrude([[x - dx * 0.2, z - dz * 0.2], [x + dx * 0.2, z + dz * 0.2]], [[-0.2, 0], [0.2, 0], [0.2, 1.95], [-0.2, 1.95]], CREAM, true, true);
-          mb.extrude([[x - dx * 0.23, z - dz * 0.23], [x + dx * 0.23, z + dz * 0.23]], [[-0.23, 1.95], [0.23, 1.95], [0.23, 2.05], [-0.23, 2.05]], GREEN, true, true);
-        }, 0);
-        walls.push({ ring, h: 1.8, base: 0, camH: 0, thin: false });
+      // each run in stretches of 22-55 m, each its own kind of wall (a compound changes at its corner)
+      let s0 = a0 + 0.5;
+      while (s0 < b0 - 0.5 - 4) {
+        let s1 = Math.min(b0 - 0.5, s0 + 22 + hash2(r.id + s0, 3.3) * 33);
+        if (b0 - 0.5 - s1 < 8) s1 = b0 - 0.5;
+        wallStretch(r, line, s0, s1);
+        s0 = s1 + 0.6;
       }
     }
   }
 
+  function wallStretch(r: Road, line: P2[], a: number, b: number): void {
+    const run = cut(line, a, b);
+    if (run.length < 2) return;
+    const v = hash2(r.id + a, b);
+    const ring = [...sideLine(run, 0.25), ...sideLine(run, -0.25).reverse()];
+    const piers = (step: number, w: number, h: number, col: THREE.Color, cap?: THREE.Color) => walkAlong(run, step, (x, z, dx, dz) => {
+      mb.extrude([[x - dx * w, z - dz * w], [x + dx * w, z + dz * w]], [[-w, 0], [w, 0], [w, h], [-w, h]], col, true, true);
+      if (cap) mb.extrude([[x - dx * (w + 0.03), z - dz * (w + 0.03)], [x + dx * (w + 0.03), z + dz * (w + 0.03)]], [[-w - 0.03, h], [w + 0.03, h], [w + 0.03, h + 0.1], [-w - 0.03, h + 0.1]], cap, true, true);
+    }, 0);
+    // a textured panel per `len` m of the stretch, `y0`..`y1`, its region of the sheet (both faces)
+    const panels = (len: number, y0: number, y1: number, reg: readonly [number, number, number, number], into = quads) => {
+      const L = lengthOf(run);
+      for (let s = 0; s < L - 0.05; s += len) {
+        const piece = cut(run, s, Math.min(L, s + len));
+        const p0 = piece[0], p1 = piece[piece.length - 1];
+        const f = Math.min(1, (Math.min(L, s + len) - s) / len);
+        into.wall(p0[0], p0[1], p1[0], p1[1], y0, y1, [reg[0], reg[1], reg[0] + (reg[2] - reg[0]) * f, reg[3]]);
+      }
+    };
+    if (v < 0.26) {
+      // a compound wall: plastered brick, pink or cream, a plinth, a coping, piers every 3 m
+      const col = PINK[Math.floor(hash2(a, r.id) * PINK.length)];
+      mb.extrude(run, [[-0.16, 0], [0.16, 0], [0.16, 0.4], [-0.16, 0.4]], PLINTH, true, true);
+      mb.extrude(run, [[-0.13, 0.4], [0.13, 0.4], [0.13, 2.15], [-0.13, 2.15]], col, true, true);
+      mb.extrude(run, [[-0.19, 2.15], [0.19, 2.15], [0.19, 2.27], [-0.19, 2.27]], col.clone().multiplyScalar(0.9), true, true);
+      piers(3.1, 0.22, 2.42, col);
+      walls.push({ ring, h: 2.3, base: 0, camH: 2.3, thin: false });
+      behind(run, 7.5);
+    } else if (v < 0.48) {
+      // a low wall, railings on it between piers: cream and green, or pink piers and black iron gone to rust
+      const pink = hash2(b, r.id) < 0.5, rail = pink ? IRON : GREEN, pier = pink ? PIER_PINK : CREAM;
+      mb.extrude(run, [[-0.15, 0], [0.15, 0], [0.15, 0.75], [-0.15, 0.75]], pink ? CREAM : CREAM, true, true);
+      for (const y of [0.86, 1.72]) mb.extrude(run, [[-0.03, y - 0.03], [0.03, y - 0.03], [0.03, y + 0.03], [-0.03, y + 0.03]], rail, true, true);
+      walkAlong(run, 0.19, (x, z, dx, dz) => {
+        mb.extrude([[x - dx * 0.012, z - dz * 0.012], [x + dx * 0.012, z + dz * 0.012]], [[-0.012, 0.75], [0.012, 0.75], [0.012, 1.75], [-0.012, 1.75]], rail, true, true);
+      }, 0.1);
+      piers(2.6, 0.2, 1.95, pier, pink ? C('#c48e81') : GREEN);
+      walls.push({ ring, h: 1.8, base: 0, camH: 0, thin: false });
+      behind(run, 7.5);
+    } else if (v < 0.62) {
+      // jali: panels of a cream concrete lattice between square piers, on a low plinth
+      mb.extrude(run, [[-0.12, 0], [0.12, 0], [0.12, 0.3], [-0.12, 0.3]], PLINTH.clone().lerp(CREAM, 0.5), true, true);
+      panels(2.0, 0.3, 2.3, R.jali);
+      piers(2.0, 0.17, 2.45, JALI_PIER, JALI_PIER.clone().multiplyScalar(0.92));
+      walls.push({ ring, h: 2.4, base: 0, camH: 0, thin: false });
+      behind(run, 9);
+    } else if (v < 0.76) {
+      // blue tin round a building site, on timber posts
+      panels(2.4, 0.0, 2.8, R.tin);
+      walkAlong(run, 2.4, (x, z, dx, dz) => {
+        mb.extrude([[x - dx * 0.05, z - dz * 0.05], [x + dx * 0.05, z + dz * 0.05]], [[-0.05, 0], [0.05, 0], [0.05, 2.85], [-0.05, 2.85]], C('#5c4a36'), true, true);
+      }, 0);
+      walls.push({ ring, h: 2.8, base: 0, camH: 2.8, thin: false });
+    } else {
+      // a tall plain wall, grey-white with pilasters; on some the city has painted a stretch of it
+      const col = GREY[Math.floor(hash2(a, b) * GREY.length)];
+      mb.extrude(run, [[-0.14, 0], [0.14, 0], [0.14, 2.9], [-0.14, 2.9]], col, true, true);
+      mb.extrude(run, [[-0.17, 2.9], [0.17, 2.9], [0.17, 3.0], [-0.17, 3.0]], col.clone().multiplyScalar(0.88), true, true);
+      piers(3.6, 0.2, 3.0, col.clone().multiplyScalar(0.95));
+      if (v > 0.88) {
+        // the mural, on the road's face (a hair in front of it), in 6 m panels
+        const face = sideLine(run, 0.15);
+        const L = lengthOf(face);
+        for (let s = 0.4; s + 6 <= L - 0.4; s += 6.4) {
+          const piece = cut(face, s, s + 6), p0 = piece[0], p1 = piece[piece.length - 1];
+          quads.wall(p1[0], p1[1], p0[0], p0[1], 0.0, 2.85, R.mural);
+        }
+      }
+      walls.push({ ring, h: 3, base: 0, camH: 3, thin: false });
+      behind(run, 8);
+    }
+  }
+  /** the compound behind a wall: trees over it */
+  function behind(run: P2[], step: number): void {
+    walkAlong(run, step, (x, z, dx, dz) => {
+      const d = 3 + hash2(x, z) * 4, tx = x + dz * d, tz = z - dx * d;
+      if (boards.some(([bx, bz]) => Math.hypot(bx - tx, bz - tz) < 9) || hash2(z, x) < 0.25 || occupied(tx, tz) || keep?.(tx, tz)) return;
+      trees.push([tx, tz, hash2(tx, tz)]);
+      walls.push({ ring: [[tx - 0.3, tz - 0.3], [tx + 0.3, tz - 0.3], [tx + 0.3, tz + 0.3], [tx - 0.3, tz + 0.3]], h: 3, base: 0, camH: 0, thin: false });
+    }, 3);
+  }
+
+  for (const r of halves) {
+    // the direction board: over this half, a third of the way along its longest run with the median beside it
+    const longest = (r.medianRuns ?? []).reduce<[number, number] | null>((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null);
+    if (!longest) continue;
+    const pts = r.pts.slice(longest[0], longest[1] + 1), L = lengthOf(pts);
+    for (let s = L * 0.3; s < L * 0.7; s += 6) {
+      const at = cut(pts, s, s + 0.5);
+      if (at.length < 2) continue;
+      const [x, z] = at[0], dx = (at[1][0] - x) / 0.5, dz = (at[1][1] - z) / 0.5;
+      if (inGap(x, z, 8) || nearPier(x + dz * -MID, z - dx * -MID, 4) || nearSpot(x, z, 20)) continue;
+      gantry(x, z, dx, dz);
+      break;
+    }
+  }
+  for (const h of hoardings) hoarding(...h);
+  function hoarding(x: number, z: number, dx: number, dz: number, ox: number, oz: number, ad: number): void {
+    const W = 7.2, H = 2.6, top = 10.4;
+    mb.column(x, z, 0.22, 0, top - H + 0.2, C('#6f7275'), 8);
+    // the frame behind the board (a box of angle iron), the walkway under it
+    const p0: P2 = [x - dx * W / 2, z - dz * W / 2], p1: P2 = [x + dx * W / 2, z + dz * W / 2];
+    mb.extrude([[p0[0] + ox * 0.1, p0[1] + oz * 0.1], [p1[0] + ox * 0.1, p1[1] + oz * 0.1]], [[-0.08, top - H - 0.05], [0.08, top - H - 0.05], [0.08, top + 0.05], [-0.08, top + 0.05]], C('#3a3b3c'), true, true);
+    mb.extrude([[p0[0] - ox * 0.4, p0[1] - oz * 0.4], [p1[0] - ox * 0.4, p1[1] - oz * 0.4]], [[-0.4, top - H - 0.25], [0.4, top - H - 0.25], [0.4, top - H - 0.18], [-0.4, top - H - 0.18]], C('#4a4b4c'), true, true);
+    // the print, facing the road (its left as it runs p1 -> p0 faces back toward the road)
+    signs.wall(p1[0] - ox * 0.0, p1[1] - oz * 0.0, p0[0], p0[1], top - H, top, R.ad[ad]);
+    walls.push({ ring: [[x - 0.3, z - 0.3], [x + 0.3, z - 0.3], [x + 0.3, z + 0.3], [x - 0.3, z + 0.3]], h: top, base: 0, camH: 0, thin: false });
+  }
+  function gantry(x: number, z: number, dx: number, dz: number): void {
+    // posts at the outer footpath's edge and in the median's bed; a truss across at 6.6 m; the board over the lanes
+    const lx = dz, lz = -dx;                                                     // the half's left: out toward the footpath
+    const outer: P2 = [x + lx * (HW + 1.0), z + lz * (HW + 1.0)], inner: P2 = [x - lx * (HW + 1.1), z - lz * (HW + 1.1)];
+    for (const [px, pz] of [outer, inner]) {
+      mb.column(px, pz, 0.16, 0, 7.2, C('#8d9093'), 8);
+      walls.push({ ring: [[px - 0.25, pz - 0.25], [px + 0.25, pz - 0.25], [px + 0.25, pz + 0.25], [px - 0.25, pz + 0.25]], h: 7, base: 0, camH: 0, thin: false });
+    }
+    for (const y of [6.6, 7.1]) mb.extrude([outer, inner], [[-0.07, y - 0.07], [0.07, y - 0.07], [0.07, y + 0.07], [-0.07, y + 0.07]], C('#8d9093'), true, true);
+    // the board: 5 m wide, hung under the truss, facing the traffic coming (back along the half)
+    const c: P2 = [x + lx * 0.2 - dx * 0.15, z + lz * 0.2 - dz * 0.15];
+    const a: P2 = [c[0] + lx * 2.5, c[1] + lz * 2.5], b: P2 = [c[0] - lx * 2.5, c[1] - lz * 2.5];
+    signs.wall(b[0], b[1], a[0], a[1], 5.25, 6.5, R.board);                         // its left (b -> a) is back along the road, toward the traffic
+    mb.extrude([[a[0] + dx * 0.04, a[1] + dz * 0.04], [b[0] + dx * 0.04, b[1] + dz * 0.04]], [[-0.03, 5.25], [0.03, 5.25], [0.03, 6.5], [-0.03, 6.5]], C('#5e6163'), true, true);
+  }
   // ---- parked at the outer kerb: cars, and bikes nose-in, now and then (a third of a full row), clear of the side streets
   const KINDS = [
     { name: 'swift', len: 3.9 }, { name: 'maruti', len: 3.4 }, { name: 'bolero', len: 4.0 }, { name: 'ambassador', len: 4.3 },
@@ -334,9 +486,20 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
   kerbMesh.receiveShadow = true;
   group.add(kerbMesh);
   for (const t of makeTrees(trees)) group.add(t);
+  if (quads.pos.length) {
+    const wm = new THREE.Mesh(quads.build(), wallMaterial());
+    wm.castShadow = true; wm.receiveShadow = true;
+    cullFar(wm, 260);
+    group.add(wm);
+  }
+  if (signs.pos.length) {
+    const sm = new THREE.Mesh(signs.build(), signMaterial());
+    sm.castShadow = true; sm.receiveShadow = true;
+    group.add(sm);
+  }
   addPlants(group, plants);
   addLamps(group, lamps, walls);
-  console.log('divided roads', { halves: halves.length, gaps: gaps.length, lamps: lamps.length, plants: plants.map((p) => p.length), trees: trees.length, parked: parking.length });
+  console.log('divided roads', { halves: halves.length, gaps: gaps.length, lamps: lamps.length, plants: plants.map((p) => p.length), trees: trees.length, parked: parking.length, boards: boards.length });
   return { group, walls, parking };
 }
 
@@ -440,7 +603,7 @@ function addPlants(group: THREE.Group, plants: [number, number, number, number][
   plants.forEach((list, k) => {
     if (!list.length) return;
     const im = new THREE.InstancedMesh(geos[k], mat, list.length);
-    list.forEach(([x, z, turn, s], i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0.2, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(s, s, s))));
+    list.forEach(([x, z, turn, s], i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(x, BED_TOP, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(s, s, s))));
     im.castShadow = true;
     im.receiveShadow = true;
     // in squares, each drawn only when in view and within 220 m

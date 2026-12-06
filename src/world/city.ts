@@ -27,7 +27,7 @@ export interface CityOpts {
 
 const COL = {
   ground: C('#a89a7c'),
-  asphalt: C('#3b3a39'),
+  asphalt: C('#575551'),       // sun-bleached and dusty, as Kanpur's roads are (not fresh black)
   asphaltLane: C('#4a4b4d'),
   verge: C('#958670'),
   footpath: C('#a39d92'),
@@ -169,7 +169,7 @@ export class City {
       const arcade = b.shop && b.style === 'main_road' && b.h <= map.floor_h * 2.3 && hash2(b.seed * 331, 7.7) < (opts.arcades ?? 0);
       const col = arcade ? new THREE.Color(LIME[Math.floor(b.seed * 4999) % LIME.length]) : new THREE.Color(b.color);
       addBuilding(t, b.pts, b.base, b.h, col, b.shop, new Set(b.front), b.seed,
-        [sign.r, sign.g, sign.b], map.floor_h, style?.balcony_share ?? 0.3, arcade);
+        [sign.r, sign.g, sign.b], map.floor_h, style?.balcony_share ?? 0.3, arcade, !!b.brick && !arcade);
       // Black Sintex-style rooftop water tanks on most houses.
       if (b.h < 20 && b.seed > 0.3 && Math.abs(signedArea(b.pts)) > 35) tanks.push([cx, b.base + b.h, cz]);
       this.stats.buildings++;
@@ -315,7 +315,7 @@ export class City {
  * facade.y: 1 = wall with windows, 2 = plain trim (parapet, ledges), 0 = roof.
  */
 function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: THREE.Color, shop: boolean,
-                     front: Set<number>, seed: number, sign: number[], floorH: number, balconyShare: number, arcade = false): void {
+                     front: Set<number>, seed: number, sign: number[], floorH: number, balconyShare: number, arcade = false, brick = false): void {
   const top = base + h;
   const n = poly.length;
   const area = Math.abs(signedArea(poly));
@@ -350,7 +350,7 @@ function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: T
       bk = Math.min(nCells, 1 + Math.floor(H(i + 21) * 3));
       bk0 = cells0 + Math.floor(H(i + 31) * (nCells - bk + 1));
     }
-    m.fx = [bay, bk0 >= 0 ? bk0 + 1 : 0, bk, arcade ? 1 : 0];
+    m.fx = [bay, bk0 >= 0 ? bk0 + 1 : 0, bk, arcade ? 1 : brick ? 2 : 0];   // fx.w: 1 an arcade, 2 bare brick
     const quad = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, nrm: V3, e: number[],
                   cc: THREE.Color, uOff = 0) => {
       const L = Math.hypot(x1 - x0, z1 - z0);
@@ -665,7 +665,7 @@ export function walkAlong(pts: P2[], step: number, fn: (x: number, z: number, dx
   }
 }
 
-function scatter(poly: P2[], areaPer: number, out: [number, number, number][], avoid: P2[][] = []): void {
+function scatter(poly: P2[], areaPer: number, out: TreeSpot[], avoid: P2[][] = []): void {
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [x, z] of poly) {
     x0 = Math.min(x0, x);

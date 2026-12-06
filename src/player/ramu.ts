@@ -215,10 +215,12 @@ export class Ramu {
     this.model.rotation.y = ry;
     this.vel.set(0, 0, 0);
     this.gestureT = 0;
+    // already held in this clip (moved along, a frame at a time: the ladder): it plays on, not from its start again
+    const again = this.pose === clip && !this.poseLast && this.poseAt === null && this.current === this.actions[clip];
     this.pose = clip;
     this.poseLast = false;
     this.poseAt = null;
-    this.snap(clip);
+    if (!again) this.snap(clip);
   }
 
   /**
@@ -234,6 +236,9 @@ export class Ramu {
     this.mixer.update(0);
     this.root.updateMatrixWorld(true);
   }
+
+  /** how fast one of his clips plays (1: as made): the ladder's to his speed on it */
+  clipSpeed(name: string, k: number): void { const a = this.actions[name]; if (a) a.timeScale = k; }
 
   /** change the held clip (eating, talking) while sitting; `last`: a once-only clip (a fall) held on its last frame */
   /** the held pose's clip: playing, or held at its last frame (`last`), or held at `at` seconds into it */
@@ -832,7 +837,10 @@ export class Ramu {
         mat.metalness = 0;
         if (mat.map) mat.map.anisotropy = 8;
         this.tuneSkin(mat);
+        this.mats.push(mat);
+        this.ownMap ??= mat.map;
       });
+      if (this.lookWanted !== undefined) void this.setLook(this.lookWanted);
       gltf.scene.rotation.y = Math.PI;
       this.model.add(gltf.scene);
       this.rider = new Rider(gltf.scene);
@@ -855,6 +863,37 @@ export class Ramu {
       this.mixer.addEventListener('finished', (e) => { if (e.action === this.actions.punch) this.punching = false; });
       this.play('idle', 0);
     }).catch((e) => console.error('Ramu model failed to load', e));
+  }
+
+  private mats: THREE.MeshStandardMaterial[] = [];
+  private ownMap: THREE.Texture | null = null;
+  private lookWanted: string | null | undefined = undefined;
+  private looks = new Map<string, Promise<THREE.Texture>>();
+
+  /**
+   * Another paint on him, the same model (stage 2: Vicky in his vest, his shirt painted out: models/looks/ramu_adult_vest.jpg,
+   * tools/blender/make_vest.py), or his own again (null). Loads it the first time (preload() to have it ready).
+   */
+  async setLook(url: string | null): Promise<void> {
+    this.lookWanted = url;
+    if (!this.mats.length) return;                        // (put on once the model is in)
+    const map = url ? await this.preload(url) : this.ownMap;
+    if (this.lookWanted !== url) return;                  // (changed again while it loaded)
+    for (const m of this.mats) { m.map = map; m.needsUpdate = true; }
+  }
+
+  preload(url: string): Promise<THREE.Texture> {
+    let p = this.looks.get(url);
+    if (!p) {
+      p = new THREE.TextureLoader().loadAsync(url).then((t) => {
+        t.flipY = false;                                  // (as a glTF's own textures)
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        return t;
+      });
+      this.looks.set(url, p);
+    }
+    return p;
   }
 
   /** A faint, soft contact shadow under his feet (the real shadow map is off for him: it read as a dark halo). */

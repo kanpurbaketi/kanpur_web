@@ -15,6 +15,17 @@ const body = (sp = 0, ch = 0, hd = 0, ht = 0, side = 0) => ({ spine: { bend: sp,
 const STAND = M(body(), arms(10, 6, 12), legs(0, 0, 0, 0, 3));
 const SEAT = M(legs(85, 85, 85, 85, 6));
 const WHEEL = M(body(-4, 0, -4), arms(26, 60, 58));
+// stage 2 (Vicky): on his back (hips turned back flat, the legs straight on), sitting on the floor (thighs flat out
+// ahead), on the phone (the right hand at the ear), on a ladder, carrying the baksa in the left hand
+const HIPS0 = { hips: { bend: 0, side: 0, turn: 0 } };
+const LIE = M(body(0, 0, 8, 12), { hips: { bend: -90, side: 0, turn: 0 } }, legs(16, 28, 0, 4, 6), ra(10, 10, 20), la(30, 0, 18));
+const PHONE = M(ra(28, 32, 148), { rightHand: { bend: 10, side: -15 } });
+const LIE_PHONE = M(LIE, PHONE, { head: { bend: 6, turn: -8 } });
+const SIT = M(body(14, 6, 2), HIPS0, legs(90, 10, 88, 14, 8), la(18, 25, 30), ra(18, 25, 30));
+const SIT_PHONE = M(SIT, PHONE, { head: { bend: 4, turn: -6 } });
+const LADDER = M(HIPS0, body(6, 2, 16), legs(0, 0, 0, 0, 8));
+const CARRY_L = M(STAND, HIPS0, body(0, 0, 0, 0, -4), la(14, 4, 6));
+const VSTAND = M(STAND, HIPS0);   // (the hips keyed: Katpootli otherwise keeps them as the last clip left them)
 
 const C = {
   // ---- a car's lock, in four parts (the game plays them in turn and puts the hands on the lock, with the tools in them)
@@ -224,11 +235,98 @@ const C = {
     [1.2, M(body(-9, -6, 26, 4, -2), { hips: { bend: -80 } }, ra(28, 122, 12), la(65, 40, 30), legs(55, 50, 25, 20, 9))],
     [1.8, M(body(-9, -6, 28, -4, 3), { hips: { bend: -86 } }, ra(24, 134, 8), la(105, 0, 70), legs(25, 20, 60, 55, 9))],
     [2.4, M(body(-9, -6, 26, 0, -2), { hips: { bend: -88 } }, ra(28, 124, 10), la(70, 35, 35), legs(58, 52, 28, 24, 9))]] },
+
+  // ==== stage 2: Vicky (the grown-up Ramu model; model: 'adult'). Lying and sitting on the floor: the game puts his hips
+  // FLOOR_HIP (about 0.83 m) lower than standing, so these are posed about the hips, the hips turned (-90: on his back)
+  // ---- asleep on his back on the tank's roof: one hand on his belly, the other out on the mattress, a knee up, the
+  // head turned a little toward the woman on his left; slow breathing
+  lie_sleep: { model: 'adult', len: 4, keys: [
+    [0, M(LIE, { chest: { bend: 0 } })],
+    [2, M(LIE, { chest: { bend: -3 }, head: { bend: 6, turn: 14 } })],
+    [4, M(LIE, { chest: { bend: 0 } })]] },
+  // ---- the phone rings by his head (on his right): eyes shut, his head rolls to it, the right hand gropes up over his
+  // shoulder for it, finds it, brings it to his ear (held there at the end)
+  lie_phone: { model: 'adult', len: 2.6, keys: [
+    [0, LIE],
+    [0.4, M(LIE, { head: { bend: 6, turn: -20 } })],
+    [0.9, M(LIE, { head: { bend: 4, turn: -30 } }, ra(150, 0, 30))],
+    [1.3, M(LIE, { head: { bend: 4, turn: -30 } }, ra(158, 8, 45), { rightHand: { bend: 30 } })],
+    [1.8, M(LIE, { head: { bend: 6, turn: -10 } }, ra(110, 15, 120))],
+    [2.6, M(LIE_PHONE)]] },
+  // ---- on the phone, still lying ("kaun hai bhai..."): the head moves as he talks, the free hand lifts and drops
+  lie_talk: { model: 'adult', len: 3, keys: [
+    [0, LIE_PHONE],
+    [0.8, M(LIE_PHONE, { head: { bend: 4, turn: -14 } }, la(30, 40, 50))],
+    [1.6, M(LIE_PHONE, { head: { bend: 8, turn: -4 } }, la(20, 10, 30))],
+    [2.3, M(LIE_PHONE, { head: { bend: 6, turn: -12 } }, la(26, 30, 60))],
+    [3, LIE_PHONE]] },
+  // ---- "Sharma ji ka PA": straight up to sitting, the phone at his ear (the legs stay flat on the mattress as the hips
+  // come up: thigh forward = 90 + hips bend)
+  sit_up: { model: 'adult', len: 1.0, keys: [
+    [0, LIE_PHONE],
+    [0.3, M(LIE_PHONE, { hips: { bend: -55 } }, { spine: { bend: 18 }, chest: { bend: 10 } }, legs(35, 12, 35, 14, 6), la(20, 40, 40))],
+    [0.65, M(SIT_PHONE, { spine: { bend: 18 } })],
+    [1.0, SIT_PHONE]] },
+  // ---- sitting up on the mattress on the phone ("namaste sir... are maalik"): nodding, the free hand going
+  sit_talk: { model: 'adult', len: 3, keys: [
+    [0, SIT_PHONE],
+    [0.6, M(SIT_PHONE, { head: { bend: 12 } }, la(24, 40, 70))],
+    [1.0, M(SIT_PHONE, { head: { bend: 0 } })],
+    [1.6, M(SIT_PHONE, { head: { bend: 10, turn: 6 } }, la(30, 55, 50))],
+    [2.2, M(SIT_PHONE, { head: { bend: 2, turn: 0 } }, la(18, 30, 80))],
+    [3, SIT_PHONE]] },
+  // ---- up off the floor: the knees drawn up, a hand down, onto his feet in a crouch, up straight (the game lifts his
+  // hips with it: FLOOR_HIP at the start, half that at 0.9 s, standing at the end)
+  floor_rise: { model: 'adult', len: 1.6, keys: [
+    [0, SIT],
+    [0.4, M(body(28, 12, 6), { hips: { bend: 0 } }, legs(115, 145, 105, 140, 10), ra(30, 50, 20), la(28, 50, 25))],
+    [0.9, M(body(34, 14, -6), { hips: { bend: 0 } }, legs(80, 115, 75, 110, 10), arms(14, 40, 30))],
+    [1.6, VSTAND]] },
+  // ---- his shirt off the railing (on his right), swung round his back, the left arm in, the right, two buttons
+  shirt_on: { model: 'adult', len: 3.4, keys: [
+    [0, VSTAND],
+    [0.5, M(body(6, 4, 10, -25, -8), { chest: { turn: -20 } }, ra(35, 40, 20), { rightHand: { bend: 20 } })],
+    [1.0, M(body(0, 0, 0, 0), { chest: { turn: 0 } }, arms(70, 60, 100))],
+    [1.5, M(body(0, 0, 4, 12), { chest: { turn: 15 } }, la(40, -30, 30), ra(30, 60, 120))],
+    [2.0, M(body(0, 0, 4, -12), { chest: { turn: -15 } }, ra(40, -30, 30), la(30, 60, 120))],
+    [2.4, M(body(0, 0, 0, 0), { chest: { turn: 0 } }, arms(15, 10, 20))],
+    [2.75, M(body(2, 2, 30), arms(15, 45, 115))],
+    [3.1, M(body(2, 2, 34), arms(14, 35, 100))],
+    [3.4, VSTAND]] },
+  // ---- on the ladder, facing it (one cycle: two rungs): the hands on the rails in turn, a foot down a rung in turn
+  ladder: { model: 'adult', len: 1.0, keys: [
+    [0, M(LADDER, la(8, 122, 40), ra(8, 88, 58), legs(50, 75, 10, 20, 8))],
+    [0.5, M(LADDER, la(8, 88, 58), ra(8, 122, 40), legs(10, 20, 50, 75, 8))],
+    [1.0, M(LADDER, la(8, 122, 40), ra(8, 88, 58), legs(50, 75, 10, 20, 8))]] },
+  // ---- the paan, handed over the counter: taken in the right hand, into the mouth, the head back a little
+  eat_pan: { model: 'adult', len: 2.0, keys: [
+    [0, VSTAND],
+    [0.5, M(body(4, 2, 8), ra(15, 55, 40))],
+    [0.9, M(body(0, 0, -8), ra(20, 45, 145))],
+    [1.2, M(body(0, 0, -12), ra(22, 42, 148))],
+    [1.6, M(body(0, 0, -2), ra(12, 10, 30))],
+    [2.0, VSTAND]] },
+  // ---- chewing it, stood about: the head working, a nod now and then
+  chew: { model: 'adult', len: 1.6, keys: [
+    [0, M(VSTAND, body(0, 0, 2))],
+    [0.4, M(body(0, 0, 5, 3))],
+    [0.8, M(body(0, 0, 2, 0))],
+    [1.2, M(body(0, 0, 6, -3))],
+    [1.6, M(VSTAND, body(0, 0, 2))]] },
+  // ---- the baksa off the counter in his left hand: a lean in, the hand to its handle, up, the arm down with it
+  take_box: { model: 'adult', len: 1.4, keys: [
+    [0, VSTAND],
+    [0.5, M(body(15, 6, 14), la(15, 60, 20))],
+    [0.8, M(body(15, 6, 14), la(15, 58, 24), { leftHand: { bend: 25 } })],
+    [1.4, M(CARRY_L)]] },
+  // ---- carrying it (the game lays the left arm and the spine of this over his walk and run): the arm straight down,
+  // a little out from the leg, leaning away from the weight
+  carry_l: { model: 'adult', len: 1.0, keys: [[0, CARRY_L], [1.0, CARRY_L]] },
 };
 
 const name = process.argv[2], c = C[name];
 if (!c) { console.error('clips:', Object.keys(C).join(' ')); process.exit(1); }
-const steps = [{ tool: 'load_model', args: { path: `${A}/ramu_teen/ramu_rigged.fbx` } }];
+const steps = [{ tool: 'load_model', args: { path: c.model === 'adult' ? `${A}/ramu_adult/ramu_adult_rigged.fbx` : `${A}/ramu_teen/ramu_rigged.fbx` } }];
 if (c.import) {
   steps.push({ tool: 'import_animation', args: { path: `${A}/anims/${c.import.file}` } });
   steps.push({ tool: 'edit_take', args: { take: 'mixamo.com', body_part: c.import.part } });

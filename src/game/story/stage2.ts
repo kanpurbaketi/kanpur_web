@@ -10,13 +10,14 @@ import type { StoryHooks } from './stage1';
    mission 1   the paan shop: down the ladder to the gallery (E at its top; E at its foot goes back up), round the gallery
                and down the winding stair, out of the compound's gate, to the paan shop on Chandra Gupta Road
    mission 2   Brijendra Swaroop Park: up to the main road, to the park's gate at the corner by the metro
- To come: the opening on the roof (the call from Sharma ji's PA, the shirt, "bus ka kiraya"), the ladder's own clip (for
- now he holds on as he hangs: hang_idle), the paan and the baksa at the shop, the baksa in his hand, the decorated park.
+ To come: the opening on the roof (the call from Sharma ji's PA, the shirt, "bus ka kiraya"), the paan and the baksa at the shop, the baksa in his hand, the decorated park.
  The places are the map's landmarks (tools/osm/areas.json harsh_nagar: the user's pins).
 */
 
-/** seconds on the ladder, top to bottom (5 m) */
-const CLIMB_S = 4.2;
+/** seconds on the ladder, top to bottom (5 m: about 0.55 m a second) */
+const CLIMB_S = 9;
+/** how far one cycle of his ladder clip takes him (two rungs) */
+const CYCLE_M = 0.6;
 
 /** `from`: the mission to start at (a test start, from the Testing menu): Vicky is put where the one before leaves him */
 export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterTank | null, hooks: StoryHooks, from = 1): Promise<void> {
@@ -57,13 +58,15 @@ function ladder(d: Director, ramu: Ramu, tank: WaterTank): void {
   const climb = async (down: boolean) => {
     busy = true;
     const hi = L.on.y, lo = TANK.slabY + 0.05;
+    // the clip goes down the rungs; backwards, up them. Its pace from the climb's
+    ramu.clipSpeed('ladder', (down ? 1 : -1) * (5 / CLIMB_S) / CYCLE_M);
     // onto the ladder: from where he stands to hanging on it at the top (or at the bottom), a short move
     const from = ramu.position.clone();
     const start = down ? L.on.clone() : L.on.clone().setY(lo);
-    await d.tween(0.45, (k) => ramu.sitAt(from.x + (start.x - from.x) * k, from.y + (start.y - from.y) * k, from.z + (start.z - from.z) * k, L.face, 'hang_idle'));
+    await d.tween(0.45, (k) => ramu.sitAt(from.x + (start.x - from.x) * k, from.y + (start.y - from.y) * k, from.z + (start.z - from.z) * k, L.face, 'ladder'));
     await d.tween(CLIMB_S * ((hi - lo) / 5), (k) => {
       const y = down ? hi + (lo - hi) * k : lo + (hi - lo) * k;
-      ramu.sitAt(L.on.x, y + Math.sin(k * Math.PI * 14) * 0.03, L.on.z, L.face, 'hang_idle');   // (a little bob, rung to rung)
+      ramu.sitAt(L.on.x, y, L.on.z, L.face, 'ladder');
     });
     const end = down ? L.bottom : L.top;
     ramu.standUp(end.x, end.z, end.y);

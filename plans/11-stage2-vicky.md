@@ -180,10 +180,24 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - A walled compound with its gate on the west, and a Jal Sansthan board.
    - **In the stage:**
      - Stage 2 starts on the roof.
-     - "E — climb down/up the ladder", with `hang_idle` standing in for the ladder clip until step 5.
+     - "E — climb down/up the ladder" (`hang_idle` until step 5 gave it its own clip).
      - Mission 1's hints: ladder → round the gallery to the stair's top → down and out of the gate → the paan shop.
    - **Checked** with the game's own collision: the gallery, the stair and the gate all walkable from roof to road; the short way is railed; the compound wall holds. 60 fps.
-5. **Vicky:** adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
+5. **Vicky** (done): adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
+   - **12 clips** posed in Katpootli (`tools/katpootli/clips.mjs`, `model: 'adult'`, one clip per session with the hips keyed), baked by `build_ramu_rig.py --char ramu_adult`:
+     - lie_sleep, lie_phone, lie_talk, sit_up, sit_talk, floor_rise, shirt_on;
+     - ladder (one cycle = two rungs, 0.6 m);
+     - eat_pan, chew, take_box, carry_l.
+   - **Placement:** the lying and floor-sitting clips are placed 0.57 m below the floor's height (`sitAt(x, floorY - 0.57, …)`); the standing ones at the floor.
+   - **The vest:** `tools/blender/make_vest.py` paints the shirt out of his texture, face by face, and writes `public/models/looks/ramu_adult_vest.jpg`.
+     - Everything between the hem and the collar becomes an off-white banyan; the upper arms, shoulder caps and neck become his skin.
+     - The old shading is kept, so the folds still show.
+     - The shirt's collar and sleeve edges are part of the mesh, so they still show a little.
+   - **`Ramu`:**
+     - `setLook(url | null)` swaps his texture (null: back to his own);
+     - `clipSpeed(name, k)` sets how fast a clip plays;
+     - `sitAt` with the clip he is already held in keeps playing it (moving him along, as on the ladder), instead of starting it over.
+   - **The ladder** uses its own clip: 9 s top to bottom, the clip's pace following the climb, played backwards going up.
 6. **The opening:** the roof's dressing, the woman, the call, getting dressed, the girl's line (beats 1–5), skippable.
 7. **The paan shop** and mission 1 (beats 6–10).
 8. **The baksa carry**, mission 2, and the decorated park and its arrival shot (beats 11–12).

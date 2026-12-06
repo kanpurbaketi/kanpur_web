@@ -52,7 +52,10 @@ UNUSED = {'kp_fall_reach'}    # clips that keep their travel: a man knocked out 
 # clips whose left arm the FBX leaves in the T-pose: that arm comes from the idle instead
 LEFT_ARM_FROM_IDLE = {'hungry'}
 RAMU_ONLY = {'hungry', 'hang_idle', 'hang_start', 'hang_braced', 'hang_drop', 'falling',
-             'pick_try', 'pick_start', 'pick_lock', 'pick_open', 'pick_low', 'car_sit', 'car_in', 'car_out', 'car_bail', 'lurk', 'self_point', 'struck', 'climb_roof', 'roof_crouch', 'roof_leap', 'jump_far', 'fall_back', 'hang_jump', 'fall_balance', 'climb_rail', 'slip_fall'}
+             'pick_try', 'pick_start', 'pick_lock', 'pick_open', 'pick_low', 'car_sit', 'car_in', 'car_out', 'car_bail', 'lurk', 'self_point', 'struck', 'climb_roof', 'roof_crouch', 'roof_leap', 'jump_far', 'fall_back', 'hang_jump', 'fall_balance', 'climb_rail', 'slip_fall',
+             # stage 2, Vicky (the grown-up Ramu model): asleep on the tank, the phone, up off the mattress, the shirt, the
+             # ladder, the paan, the baksa (tools/katpootli/clips.mjs)
+             'lie_sleep', 'lie_phone', 'lie_talk', 'sit_up', 'sit_talk', 'floor_rise', 'shirt_on', 'ladder', 'eat_pan', 'chew', 'take_box', 'carry_l'}
 
 # the revolver's clips (Explore world): Ramu's (src/player/gun.ts: one-handed from the hip, two-handed aimed), and the
 # daakus' who shoot back (src/game/daakus.ts: daaku_leader, daaku_member)

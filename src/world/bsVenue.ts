@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BsPark, Batch, mats } from './bsPark';
 import { STAGE_F0, STAGE_F1, STAGE_H } from './bsPark';
-import { halos } from './night';
+import { halos, type LightSource } from './night';
 
 /*
  The programme's venue in Brijendra Swaroop Park (stage 2 part 2; plans/12-stage2-part2.md), laid out after the
@@ -49,6 +49,9 @@ const TEAR: [P2, P2] = [[-21.5, 42], [-21.5, 45]];
 const ROOM = { x0: -28.5, x1: -23.5, f0: 43, f1: 48 }, DOOR = [44.6, 45.9] as const, ROOM_H = 2.8;
 
 export interface Venue {
+  /** its lights for the city's LightPool (world; their intensity 0 while off); `onLights` is told when they change */
+  readonly lightSources: LightSource[];
+  onLights: (() => void) | null;
   /** turn the night's lights on or off (the bulb strings, the follow spots' lamps, the par cans' lenses) */
   setLights(on: boolean): void;
   readonly lightsOn: boolean;
@@ -223,7 +226,7 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
       const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let s = 0; s < L; s += step) {
         const k = s / L, n = bulbs.length;
-        bulbs.push({ x: a[0] + (b[0] - a[0]) * k, y: y - 0.12 * Math.sin((s % 3) / 3 * Math.PI), z: a[1] + (b[1] - a[1]) * k, color: BULB[n % BULB.length], size: 0.32, phase: phase ? (n % 4) / 4 : undefined });
+        bulbs.push({ x: a[0] + (b[0] - a[0]) * k, y: y - 0.12 * Math.sin((s % 3) / 3 * Math.PI), z: a[1] + (b[1] - a[1]) * k, color: BULB[n % BULB.length], size: 0.75, phase: phase ? (n % 4) / 4 : undefined });
       }
     }
   };
@@ -231,6 +234,15 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
   string(INNER.filter((_, i) => i !== 3), KANAT_H + 0.25, 1.0, true);
   string([[-10, 14], [10, 14], [10, 34], [-10, 34], [-10, 14]], 4.15, 0.7, false);
   string([[-2.8, 0], [-2.8, 8.5]], KANAT_H + 0.3, 0.6, true); string([[2.8, 0], [2.8, 8.5]], KANAT_H + 0.3, 0.6, true);
+  // the floods: halogens on the shamiana's corner poles, washes from the truss, the gate, the crowd's ground, the generator's bulb
+  const SRC: [number, number, number, string, number, number][] = [   // x, f, y, colour, intensity, range
+    [-10, 14, 4.1, '#ffe2b8', 140, 28], [10, 14, 4.1, '#ffe2b8', 140, 28], [-10, 34, 4.1, '#ffe2b8', 120, 26], [10, 34, 4.1, '#ffe2b8', 120, 26],
+    [-4, STAGE_F0 + 0.3, 6.6, '#ff5fa8', 170, 16], [0, STAGE_F0 + 0.3, 6.6, '#ffc25a', 190, 16], [4, STAGE_F0 + 0.3, 6.6, '#6aa8ff', 170, 16],
+    [0, 4.5, 4.6, '#ffd9a0', 90, 16], [-18.2, 29, 2.9, '#e8f0ff', 70, 16], [19, 29, 2.9, '#e8f0ff', 70, 16], [0, 47.5, 2.9, '#e8f0ff', 60, 16],
+    [-23.2, (DOOR[0] + DOOR[1]) / 2, 2.6, '#ffd59a', 45, 9],
+  ];
+  const lightSources: LightSource[] = SRC.map(([x, f, y, col]) => { const w = W(x, f, y); return { x: w.x, y: w.y, z: w.z, color: new THREE.Color(col), intensity: 0, range: 1 }; });
+  for (const [x, f, y, col] of SRC) bulbs.push({ x, y, z: f, color: new THREE.Color(col), size: 1.6 });
   const bulbPts = halos(bulbs, 1.0);
   bulbPts.visible = false;
   bulbPts.frustumCulled = false;
@@ -261,8 +273,12 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
   };
   let lightsOn = false;
   return {
+    lightSources,
+    onLights: null,
     setLights(on: boolean) {
       lightsOn = on;
+      lightSources.forEach((s, i) => { s.intensity = on ? SRC[i][4] : 0; s.range = SRC[i][5]; });
+      this.onLights?.();
       bulbPts.visible = on;
       for (const l of spotLamps) (l.material as THREE.MeshStandardMaterial).emissiveIntensity = on ? 3 : 0;
       (c.M.lens as THREE.MeshStandardMaterial).emissive.set(on ? '#fff1c8' : '#000000');

@@ -8,6 +8,7 @@ import type { ParkSpot } from './props';
 import { makeOccupancy } from './streetDetail';
 import { makeTrees, TREE, type TreeSpot } from './trees';
 import { QuadBuilder, R, signMaterial, wallMaterial } from './roadsideArt';
+import { DUSK, halos, NIGHT, onNightLevel } from './night';
 import { DRIVABLE, hash2, type MapData, type P2, type Road } from './types';
 
 /*
@@ -187,6 +188,8 @@ export interface DualRoadsBuild {
   group: THREE.Group;
   walls: { ring: P2[]; h: number; base: number; camH: number; thin: boolean }[];
   parking: ParkSpot[];
+  /** the median lamps' heads (x, z), for the night's lights */
+  lamps: P2[];
 }
 
 /**
@@ -199,7 +202,7 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
   const walls: DualRoadsBuild['walls'] = [];
   const parking: ParkSpot[] = [];
   const halves = map.roads.filter((r) => r.median);
-  if (!halves.length) return { group, walls, parking };
+  if (!halves.length) return { group, walls, parking, lamps: [] };
   const mb = new MeshBuilder();
   const occupied = makeOccupancy(map);
 
@@ -500,7 +503,7 @@ export function buildDualRoads(map: MapData, pillars: P2[], keep: ((x: number, z
   addPlants(group, plants);
   addLamps(group, lamps, walls);
   console.log('divided roads', { halves: halves.length, gaps: gaps.length, lamps: lamps.length, plants: plants.map((p) => p.length), trees: trees.length, parked: parking.length, boards: boards.length });
-  return { group, walls, parking };
+  return { group, walls, parking, lamps: lamps.flatMap(([x, z, h]) => [-1, 1].map((s) => [x + Math.cos(h) * s * 2.4, z - Math.sin(h) * s * 2.4] as P2)) };
 }
 
 // ---------------- the median's plants and lamps
@@ -626,9 +629,10 @@ function addLamps(group: THREE.Group, lamps: [number, number, number][], walls: 
     heads.box(s * 2.4, 8.75, 0, 0.75, 0.16, 0.32, new THREE.Color(1, 1, 1));
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+  const head = new THREE.MeshBasicMaterial({ color: NIGHT ? '#fff1c8' : '#e9e4c8', toneMapped: !NIGHT });
   for (const [geo, mat] of [
     [pole.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 })],
-    [heads.build(), new THREE.MeshBasicMaterial({ color: '#e9e4c8' })],
+    [heads.build(), head],
   ] as [THREE.BufferGeometry, THREE.Material][]) {
     const im = new THREE.InstancedMesh(geo, mat, lamps.length);
     // the arms across the road: x of the lamp along the road's normal
@@ -637,4 +641,17 @@ function addLamps(group: THREE.Group, lamps: [number, number, number][], walls: 
     group.add(im);
   }
   for (const [x, z] of lamps) walls.push({ ring: [[x - 0.2, z - 0.2], [x + 0.2, z - 0.2], [x + 0.2, z + 0.2], [x - 0.2, z + 0.2]], h: 9, base: 0, camH: 0, thin: false });
+  // after dark: a glow round each head (stage 2: as the evening comes on)
+  if (!NIGHT && !DUSK) return;
+  const hp = halos(lamps.flatMap(([x, z, h]) => [-1, 1].map((s) => ({
+    x: x + Math.cos(h) * s * 2.4, y: 8.65, z: z - Math.sin(h) * s * 2.4, color: new THREE.Color('#ffd9a0'), size: 2.4,
+  }))), 1.1);
+  group.add(hp);
+  if (!NIGHT) onNightLevel((k) => {
+    const on = k > 0.45;
+    hp.visible = on;
+    head.color.set(on ? '#fff1c8' : '#e9e4c8');
+    head.toneMapped = !on;
+    head.needsUpdate = true;
+  });
 }

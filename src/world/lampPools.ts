@@ -50,6 +50,12 @@ export class LampPools {
     }
   }
 
+  /** their brightness (stage 2's evening) */
+  setLevel(k: number): void {
+    (this.pools.material as THREE.MeshBasicMaterial).color.setScalar(0.5 * k);
+    this.group.visible = k > 0.01;
+  }
+
   update(cx: number, cz: number): void {
     let n = 0;
     const M = new THREE.Matrix4(), V = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion();

@@ -22,7 +22,8 @@ export class CityAmbience {
 
   private birdT = 0.5;
 
-  constructor(private night: boolean, private morning = false) {
+  /** crickets (night) and birds (morning); stage 2's evening changes them as it gets dark */
+  constructor(public night: boolean, public morning = false) {
     const start = () => {
       this.start();
       removeEventListener('keydown', start);

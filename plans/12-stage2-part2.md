@@ -13,7 +13,9 @@ The user has written the rest of the stage (their points 12–42). It has four m
 
 **This plan is the first deliverable.** Building it comes after the user answers the open questions.
 
-## Open questions (my defaults in brackets, used unless the user says otherwise)
+## Open questions
+**Decided (2026-12-06): the defaults in brackets.** The venue follows the user's map (below, in 1).
+
 1. **Is "the minister" Sharma ji,** the local neta whose PA called Vicky? [Yes: one man. The PA, his Bahubali and his
    guards are all Sharma ji's.]
 2. **Bips' look.** [Her own model from the user's image → 3D, as planned for the woman on the roof. Until then a stand-in:
@@ -63,7 +65,22 @@ Every cutscene can be skipped (Skip / Enter), landing in the same end state, as 
 
 ## Building blocks
 
-### 1. The venue (`src/world/bsPark.ts`, extended)
+### 1. The venue (`src/world/bsVenue.ts`), after the user's map
+**The user's map:**
+- three rings, one inside the other:
+  - an **outer sheet** wall;
+  - an **inner sheet** wall;
+  - a steel **barrier** round the stage, the sofas, the chairs and the speakers.
+- The **poor crowd** stands between the barrier and the inner sheet.
+- The **gate** runs in through all three rings to the chairs.
+- The **generator room** is between the two sheets, on the stage's right.
+- The **speakers** are left of the stage.
+
+**Built (step 2):**
+- The programme moved 3 m deeper, so the metro pier stands between the sofas and the stage.
+- The outer sheet's front corners are cut where the roads come close.
+
+The earlier notes follow.
 - **The kanat enclosure** round the shamiana and the stage, with its gate on the arch's line. Panels are instanced and each
   is a wall for collision. One panel beside the generator room has a **torn** version (as stage 1's torn sheet), swapped in
   at beat 28, and passable.

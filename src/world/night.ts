@@ -16,6 +16,20 @@ export const NIGHT = q.get('time') !== 'day' && !STAGE2;
 /** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
 export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';
 export const nightUniform = { value: NIGHT ? 1 : 0 };
+/** stage 2 goes from day to night inside the stage (part 2): its night-time things are built too, and come up with the
+ night's level (setNightLevel) instead of being there or not from the start */
+export const DUSK = STAGE2;
+/** how far into the night (0 day, 0.5 dusk, 1 night); fixed at 0 or 1 except in stage 2 */
+export const nightLevel = { value: NIGHT ? 1 : 0 };
+const levelListeners: ((k: number) => void)[] = [];
+/** call `f` with the night's level now and whenever it changes */
+export function onNightLevel(f: (k: number) => void): void { levelListeners.push(f); f(nightLevel.value); }
+/** set the night's level (stage 2's evening): the lit windows come in at the end, everything else follows its listener */
+export function setNightLevel(k: number): void {
+  nightLevel.value = THREE.MathUtils.clamp(k, 0, 1);
+  nightUniform.value = THREE.MathUtils.smoothstep(nightLevel.value, 0.55, 0.95);
+  for (const f of levelListeners) f(nightLevel.value);
+}
 
 export interface LightSource { x: number; y: number; z: number; color: THREE.Color; intensity: number; range: number }
 
@@ -35,6 +49,15 @@ export class LightPool {
     }
   }
 
+  /** all the lights' brightness (stage 2's evening: they come up with the dark) */
+  private scale = 1;
+  /** re-light with the sources' brightness as it is now (after a source's intensity was changed) */
+  refresh(): void { this.setScale(this.scale); }
+  setScale(k: number): void {
+    this.scale = k;
+    this.assigned.forEach((s, i) => { if (s) this.lights[i].intensity = s.intensity * k; });
+  }
+
   add(x: number, y: number, z: number, color: string, intensity: number, range = 30): void {
     this.sources.push({ x, y, z, color: new THREE.Color(color), intensity, range });
   }
@@ -42,7 +65,7 @@ export class LightPool {
   /** Re-pick the nearest sources a few times a second; lights whose source stays in the set are left alone. */
   update(cx: number, cz: number, force = false): void {
     if (!force && this.tick++ % 8) return;
-    const scored = this.sources.map((s) => ({ s, d: (s.x - cx) ** 2 + (s.z - cz) ** 2 }));
+    const scored = this.sources.filter((s) => s.intensity > 0).map((s) => ({ s, d: (s.x - cx) ** 2 + (s.z - cz) ** 2 }));   // (lights switched off take no place)
     scored.sort((a, b) => a.d - b.d);
     const top = scored.slice(0, this.lights.length).map((e) => e.s);
     const free: number[] = [];
@@ -55,7 +78,7 @@ export class LightPool {
       const l = this.lights[i];
       l.position.set(s.x, s.y, s.z);
       l.color.copy(s.color);
-      l.intensity = s.intensity;
+      l.intensity = s.intensity * this.scale;
       l.distance = s.range;
     });
     free.slice(fresh.length).forEach((i) => { this.assigned[i] = null; this.lights[i].intensity = 0; });

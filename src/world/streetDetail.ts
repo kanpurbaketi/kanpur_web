@@ -9,7 +9,7 @@ import { inMela } from './melaSite';
 import { treeClear } from './stage1Site';
 import { lampColor } from './lampPools';
 import { DRIVABLE, hash2, MapData, P2, pointInPoly } from './types';
-import { halos, NIGHT } from './night';
+import { DUSK, halos, NIGHT, onNightLevel } from './night';
 
 const MAJOR = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'secondary_link', 'trunk_link', 'primary_link']);
 const POLE_H = 8.0;
@@ -171,12 +171,21 @@ export class StreetDetail {
     const hb = new MeshBuilder();
     hb.box(1.7, 8.6, 0, 0.6, 0.18, 0.3, WHITE);
     hb.box(-1.7, 8.6, 0, 0.6, 0.18, 0.3, WHITE);
-    this.instanced(hb.build(), new THREE.MeshBasicMaterial({ color: NIGHT ? '#fff1c8' : '#e9e4c8', toneMapped: !NIGHT }), list);
-    if (NIGHT && list.length) {
+    const head = new THREE.MeshBasicMaterial({ color: NIGHT ? '#fff1c8' : '#e9e4c8', toneMapped: !NIGHT });
+    this.instanced(hb.build(), head, list);
+    if ((NIGHT || DUSK) && list.length) {
       const hp = halos(list.flatMap(([x, z]) => [-1.7, 1.7].map((dx) => ({
         x: x + dx, y: 8.5, z, color: new THREE.Color(lampColor(x, z)), size: 2.4,
       }))), 1.1);
       this.group.add(hp);
+      // stage 2's evening: the lamps come on as it gets dark
+      if (DUSK) onNightLevel((k) => {
+        const on = k > 0.45;
+        hp.visible = on;
+        head.color.set(on ? '#fff1c8' : '#e9e4c8');
+        head.toneMapped = !on;
+        head.needsUpdate = true;
+      });
     }
   }
 

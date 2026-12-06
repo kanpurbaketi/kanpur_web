@@ -48,6 +48,8 @@ export interface SiteBuild {
   park?: BsPark;
   /** vehicles to stand at the kerb, locked (Traffic.pin) */
   parking?: ParkSpot[];
+  /** street lamps of its own (the median's), for the night's lights */
+  lamps?: [number, number][];
 }
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
@@ -78,7 +80,7 @@ const SITES: Record<string, Site> = {
       group.add(roads.group);
       return {
         group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...roads.walls], floors: [...tank.floors, ...(park?.floors ?? [])],
-        tank, paan, park, parking: roads.parking,
+        tank, paan, park, parking: roads.parking, lamps: roads.lamps,
       };
     },
   },

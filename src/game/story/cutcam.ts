@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { NIGHT } from '../../world/night';
+import { DUSK, NIGHT, nightLevel } from '../../world/night';
 import { CINEMA_BAR } from '../../ui/subtitles';
 
 /*
@@ -43,7 +43,10 @@ export class CutCam {
   }
 
   /** the scene the camera is in (the light goes in it) */
-  attach(scene: THREE.Object3D): void { if (NIGHT && !this.key.parent) scene.add(this.key); }
+  attach(scene: THREE.Object3D): void {
+    if ((NIGHT || (DUSK && nightLevel.value > 0.5)) && !this.key.parent) scene.add(this.key);
+    else if (!NIGHT && DUSK && nightLevel.value <= 0.5 && this.key.parent) this.key.removeFromParent();
+  }
 
   get active(): boolean { return this.shot !== null || this.releasing; }
 

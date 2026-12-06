@@ -31,7 +31,7 @@ import { makeOccupancy, StreetDetail } from './world/streetDetail';
 import { Litter } from './world/litter';
 import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
-import { DAWN, LightPool, NIGHT, updateGlow } from './world/night';
+import { DAWN, DUSK, LightPool, NIGHT, onNightLevel, setNightLevel, updateGlow } from './world/night';
 import { LampPools, lampColor } from './world/lampPools';
 import { Controls, label } from './game/controls';
 import { Driving } from './player/drive';
@@ -144,7 +144,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.environmentIntensity = NIGHT ? 0.5 : 0.75;
 
   const camera = new THREE.PerspectiveCamera(Number(params.get('fov')) || 70, innerWidth / innerHeight, 0.1, 2500);
-  scene.add(NIGHT ? new THREE.HemisphereLight('#5a6fa8', '#2a2430', 0.55) : DAWN ? new THREE.HemisphereLight('#c9d6e8', '#806a54', 0.42) : new THREE.HemisphereLight('#cfdcea', '#7a6a52', 0.35));
+  const hemi = NIGHT ? new THREE.HemisphereLight('#5a6fa8', '#2a2430', 0.55) : DAWN ? new THREE.HemisphereLight('#c9d6e8', '#806a54', 0.42) : new THREE.HemisphereLight('#cfdcea', '#7a6a52', 0.35);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(NIGHT ? '#9fb4ff' : DAWN ? '#ffd3a2' : '#ffe9c7', NIGHT ? 0.9 : DAWN ? 2.9 : 3.2);   // the moon, at night
   sun.castShadow = true;
   sun.shadow.mapSize.set(desktop ? 4096 : 2048, desktop ? 4096 : 2048);
@@ -167,10 +168,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(litter.group);
   if (params.has('debug')) (window as unknown as { __litter: Litter }).__litter = litter;
   const lightPool = new LightPool(scene, desktop ? 10 : 8);
-  if (NIGHT) for (const [x, z] of detail.lamps) lightPool.add(x, 8.2, z, lampColor(x, z), 170, 32);
+  if (NIGHT || DUSK) for (const [x, z] of detail.lamps) lightPool.add(x, 8.2, z, lampColor(x, z), 170, 32);
   if (params.has('debug')) (window as unknown as { __lamps: [number, number][] }).__lamps = detail.lamps;
-  const lampPools = NIGHT ? new LampPools(detail.lamps) : null;
-  if (lampPools) scene.add(lampPools.group);
   const world = new CollisionWorld(map);
   if (params.has('debug')) (window as unknown as { __world: CollisionWorld }).__world = world;   // for test scripts
   for (const [x, z] of city.pillars) world.addPost(x, z, 0.9);
@@ -192,6 +191,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   // the site's own structures (stage 2: Harsh Nagar's water tank, src/world/waterTank.ts)
   const built = site.build?.(map, { pillars: city.pillars }) ?? null;
+  if (NIGHT || DUSK) for (const [x, z] of built?.lamps ?? []) lightPool.add(x, 8.5, z, lampColor(x, z), 170, 32);
+  const lampPools = NIGHT || DUSK ? new LampPools([...detail.lamps, ...(built?.lamps ?? [])]) : null;
+  if (lampPools) scene.add(lampPools.group);
+  if (built?.park) {                                                 // the venue's floods, in the pool with the street lamps (off until the story turns them on)
+    lightPool.sources.push(...built.park.venue.lightSources);
+    built.park.venue.onLights = () => { lightPool.update(camera.position.x, camera.position.z, true); lightPool.refresh(); };
+  }
+  if (params.has('debug')) Object.assign(window, { __built: built });   // (test scripts: the site's things, e.g. the venue's lights)
   if (params.has('debug')) (window as unknown as { __built: unknown }).__built = built;   // for test scripts
   if (built) {
     scene.add(built.group);
@@ -509,6 +516,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // for it, which had cost half of every frame. The composer swaps its two targets as it goes, so each frame the AO is
   // given the depth of the one the scene was just drawn into (aoDepth, before composer.render).
   let composer: EffectComposer | null = null;
+  let bloom: UnrealBloomPass | null = null, grade: ShaderPass | null = null;
   let aoDepth: (() => void) | null = null;
   if (useAO) {
     const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(innerWidth, innerHeight) });
@@ -531,9 +539,10 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     composer.addPass(ao);
     if (params.has('debug')) Object.assign(window, { __composer: composer, __scene: scene, __sun: sun });
     // lights bloom (only things brighter than the scene's whites: bulbs, lamps, signs, lenses)
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), NIGHT ? 0.22 : 0.08, 0.4, NIGHT ? 1.05 : 1.3));
+    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), NIGHT ? 0.22 : 0.08, 0.4, NIGHT ? 1.05 : 1.3);
+    composer.addPass(bloom);
     // grade: cool shadows, warm highlights, a little vignette, so a night street reads as a night street
-    composer.addPass(new ShaderPass({
+    composer.addPass(grade = new ShaderPass({
       uniforms: { tDiffuse: { value: null }, night: { value: NIGHT ? 1 : 0 } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float night; varying vec2 vUv;
@@ -548,6 +557,61 @@ void main() {
 }`,
     }));
     composer.addPass(new OutputPass());
+  }
+
+  // stage 2's evening: the light goes from what it was built with (day) through dusk to night as the story's level
+  // rises (night.ts setNightLevel): the sun sinks red in the west and becomes the moon, the sky and haze darken, the
+  // street lamps, their pools and the lit windows come on, the crickets take over from the birds
+  if (DUSK) {
+    const skyU = (sky.material as THREE.ShaderMaterial).uniforms;
+    type Look = { dir: THREE.Vector3; sun: THREE.Color; sunI: number; sky: THREE.Color; ground: THREE.Color; hemiI: number; haze: THREE.Color;
+      fog: number; exp: number; env: number; zenith: THREE.Color; glow: THREE.Color; bloom: number; thresh: number; grade: number };
+    const C = (h: string) => new THREE.Color(h);
+    const day: Look = {
+      dir: SUN_DIR.clone(), sun: sun.color.clone(), sunI: sun.intensity, sky: hemi.color.clone(), ground: hemi.groundColor.clone(), hemiI: hemi.intensity,
+      haze: haze.clone(), fog: (scene.fog as THREE.FogExp2).density, exp: renderer.toneMappingExposure, env: scene.environmentIntensity,
+      zenith: (skyU.zenith.value as THREE.Color).clone(), glow: (skyU.glow.value as THREE.Color).clone(), bloom: bloom?.strength ?? 0, thresh: bloom?.threshold ?? 1, grade: 0,
+    };
+    const dusk: Look = {
+      dir: new THREE.Vector3(-0.86, 0.1, 0.3).normalize(), sun: C('#ff8a4a'), sunI: 1.5, sky: C('#8a8db8'), ground: C('#5a4436'), hemiI: 0.42,
+      haze: C('#b98270'), fog: 0.0024, exp: 1.12, env: 0.45, zenith: C('#33456e'), glow: C('#ffab6a'), bloom: 0.14, thresh: 1.15, grade: 0.45,
+    };
+    const night: Look = {
+      dir: new THREE.Vector3(0.35, 0.75, -0.45).normalize(), sun: C('#9fb4ff'), sunI: 0.9, sky: C('#5a6fa8'), ground: C('#2a2430'), hemiI: 0.55,
+      haze: C('#1a2036'), fog: 0.0024, exp: 1.35, env: 0.16, zenith: C('#04070f'), glow: C('#cdd8ff'), bloom: 0.22, thresh: 1.05, grade: 1,
+    };
+    const L = THREE.MathUtils.lerp;
+    onNightLevel((k) => {
+      const [a, b, t] = k < 0.5 ? [day, dusk, k / 0.5] : [dusk, night, (k - 0.5) / 0.5];
+      // the sun goes down below the horizon and the moon comes up: a dip through the ground, not a sweep over the top
+      SUN_DIR.lerpVectors(a.dir, b.dir, t);
+      if (a === dusk) SUN_DIR.y = L(dusk.dir.y, night.dir.y, t * t);
+      SUN_DIR.normalize();
+      sun.color.lerpColors(a.sun, b.sun, t);
+      sun.intensity = a === dusk ? L(dusk.sunI, night.sunI, t) * (0.35 + 0.65 * Math.abs(t - 0.45) / 0.55) : L(a.sunI, b.sunI, t);
+      hemi.color.lerpColors(a.sky, b.sky, t); hemi.groundColor.lerpColors(a.ground, b.ground, t); hemi.intensity = L(a.hemiI, b.hemiI, t);
+      haze.lerpColors(a.haze, b.haze, t);
+      (scene.background as THREE.Color).copy(haze);
+      (scene.fog as THREE.FogExp2).color.copy(haze);
+      (scene.fog as THREE.FogExp2).density = L(a.fog, b.fog, t);
+      renderer.toneMappingExposure = L(a.exp, b.exp, t);
+      scene.environmentIntensity = L(a.env, b.env, t);
+      (skyU.sun.value as THREE.Vector3).copy(SUN_DIR);
+      (skyU.zenith.value as THREE.Color).lerpColors(a.zenith, b.zenith, t);
+      (skyU.horizon.value as THREE.Color).copy(haze);
+      (skyU.glow.value as THREE.Color).lerpColors(a.glow, b.glow, t);
+      skyU.night.value = k;
+      if (bloom) { bloom.strength = L(a.bloom, b.bloom, t); bloom.threshold = L(a.thresh, b.thresh, t); }
+      if (grade) grade.uniforms.night.value = L(a.grade, b.grade, t);
+      // the street lamps: on at dusk, full by dark
+      const lamps = THREE.MathUtils.smoothstep(k, 0.4, 0.8);
+      lightPool.setScale(lamps);
+      lampPools?.setLevel(lamps);
+      ambience.night = k > 0.6;
+      ambience.morning = k < 0.3;
+    });
+    if (params.has('debug')) Object.assign(window, { __night: setNightLevel });
+    if (params.has('night')) setNightLevel(Number(params.get('night')));      // (?debug&night=0.5: a test start's light)
   }
 
   // fewer pixels when the frame rate falls (not with ?pr=, which asks for a ratio, nor in the still shots)
@@ -675,7 +739,7 @@ void main() {
     const far = camera.position.y > 50 ? 2500 : 1100;
     if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }         // (the far trees, grass, figures and street things left out)
     updateGlow(dt, camera, innerHeight * renderer.getPixelRatio());
-    if (NIGHT) lightPool.update(focus.x, focus.z);
+    if (NIGHT || DUSK) lightPool.update(focus.x, focus.z);
     lampPools?.update(camera.position.x, camera.position.z);
     aoDepth?.();
     if (frames % 2 === 0) renderer.shadowMap.needsUpdate = true;
@@ -745,12 +809,13 @@ void main() {
   vec3 col = mix(horizon, zenith, pow(up, 0.45));
   float s = max(dot(d, sun), 0.0);
   col += glow * (pow(s, 8.0) * 0.25 + pow(s, 300.0) * 1.5);
-  if (night > 0.5 && d.y > 0.0) {
+  if (night > 0.0 && d.y > 0.0) {
+    float n = smoothstep(0.5, 1.0, night);                                                              // (stage 2's evening: they come out)
     vec3 g = floor(d * 420.0);
     float h = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    col += vec3(1.0, 0.95, 0.9) * step(0.9975, h) * (0.35 + 0.65 * h) * smoothstep(0.02, 0.35, d.y);   // stars
-    col += vec3(1.0, 0.8, 0.6) * 0.12 * pow(1.0 - up, 6.0);                                             // city glow at the horizon
-    col += glow * smoothstep(0.9993, 0.9997, s);                                                         // moon
+    col += vec3(1.0, 0.95, 0.9) * step(0.9975, h) * (0.35 + 0.65 * h) * smoothstep(0.02, 0.35, d.y) * n;   // stars
+    col += vec3(1.0, 0.8, 0.6) * 0.12 * pow(1.0 - up, 6.0) * n;                                             // city glow at the horizon
+    col += glow * smoothstep(0.9993, 0.9997, s) * n;                                                         // moon
   }
   if (d.y < 0.0) col = horizon;
   gl_FragColor = vec4(col, 1.0);

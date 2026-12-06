@@ -3,7 +3,7 @@ import { storeMicPose } from '../world/handProp';
 import { gltfLoader, TEX_MAX_NEAR } from '../world/gltf';
 import { CollisionWorld } from './collide';
 import { Controls } from '../game/controls';
-import { NIGHT } from '../world/night';
+import { DUSK, NIGHT, onNightLevel } from '../world/night';
 import { loadSettings, onSettingsChange, Settings } from '../game/settings';
 import { lookScale } from '../game/lookSpeed';
 import { skinParams } from '../game/skin';
@@ -845,11 +845,12 @@ export class Ramu {
       this.model.add(gltf.scene);
       this.rider = new Rider(gltf.scene);
       this.tools = new LockTools(gltf.scene);
-      if (NIGHT) {
-        // a soft cool light just above him, so he does not vanish into the dark street
+      if (NIGHT || DUSK) {
+        // a soft cool light just above him, so he does not vanish into the dark street (stage 2: as it gets dark)
         const glow = new THREE.PointLight('#d8e4ff', 9, 9, 2);
         glow.position.set(0, 2.4, 0.6);
         this.root.add(glow);
+        if (!NIGHT) onNightLevel((k) => { glow.intensity = 9 * THREE.MathUtils.smoothstep(k, 0.5, 1); });
       }
       this.face = new Face(gltf.scene);
       this.mixer = new THREE.AnimationMixer(gltf.scene);

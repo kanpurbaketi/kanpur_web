@@ -40,7 +40,8 @@ export class Ganga {
     return rings;
   }
 
-  constructor(rings: P2[][]) {
+  /** `steep`: where the river is deep right to its edge (the barrage's faces, the ghat's steps): no mud bank there */
+  constructor(rings: P2[][], private steep: (x: number, z: number) => boolean = () => false) {
     this.rings = rings;
     this.buildField();
     this.group.add(this.bedMesh());
@@ -60,23 +61,32 @@ export class Ganga {
     return false;
   }
 
-  /** distance to the nearest edge of the rings */
+  /** the shore in short pieces (≤ 4 m), less the steep ones: what the banks slope away from */
+  private shore: number[] = [];
+
+  /** distance to the nearest piece of shore */
   private edge(x: number, z: number): number {
     let best = Infinity;
-    for (const r of this.rings) {
-      for (let i = 0; i < r.length; i++) {
-        const a = r[i], b = r[(i + 1) % r.length];
-        const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
-        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
-        const ex = a[0] + dx * t - x, ez = a[1] + dz * t - z;
-        const d = ex * ex + ez * ez;
-        if (d < best) best = d;
-      }
+    const e = this.shore;
+    for (let i = 0; i < e.length; i += 4) {
+      const ax = e[i], az = e[i + 1], dx = e[i + 2] - ax, dz = e[i + 3] - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+      const ex = ax + dx * t - x, ez = az + dz * t - z;
+      const d = ex * ex + ez * ez;
+      if (d < best) best = d;
     }
     return Math.sqrt(best);
   }
 
   private buildField(): void {
+    for (const r of this.rings) for (let i = 0; i < r.length; i++) {
+      const a = r[i], b = r[(i + 1) % r.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+      for (let k = 0; k < n; k++) {
+        const x0 = a[0] + (b[0] - a[0]) * k / n, z0 = a[1] + (b[1] - a[1]) * k / n;
+        const x1 = a[0] + (b[0] - a[0]) * (k + 1) / n, z1 = a[1] + (b[1] - a[1]) * (k + 1) / n;
+        if (!this.steep((x0 + x1) / 2, (z0 + z1) / 2)) this.shore.push(x0, z0, x1, z1);
+      }
+    }
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const r of this.rings) for (const [x, z] of r) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     this.x0 = Math.floor(x0 / GRID) * GRID - GRID; this.z0 = Math.floor(z0 / GRID) * GRID - GRID;
@@ -91,7 +101,7 @@ export class Ganga {
     const d = new Float32Array(this.nx * this.nz).fill(Infinity);
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const k = j * this.nx + i;
-      if (!Number.isNaN(this.h[k])) { d[k] = 0; continue; }
+      if (!Number.isNaN(this.h[k])) { d[k] = this.steep(this.x0 + i * GRID, this.z0 + j * GRID) ? BANK + 30 : 0; continue; }
       const nearOut = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [3, 0], [-3, 0], [0, 3], [0, -3]]
         .some(([a, b]) => { const ii = i + a, jj = j + b; return ii < 0 || jj < 0 || ii >= this.nx || jj >= this.nz || !Number.isNaN(this.h[jj * this.nx + ii]); });
       if (nearOut) d[k] = this.edge(this.x0 + i * GRID, this.z0 + j * GRID);
@@ -111,7 +121,12 @@ export class Ganga {
       if (i < this.nx - 1 && j < this.nz - 1) d[k] = Math.min(d[k], d[k + this.nx + 1] + D2);
       if (i > 0 && j < this.nz - 1) d[k] = Math.min(d[k], d[k + this.nx - 1] + D2);
     }
-    for (let k = 0; k < d.length; k++) this.h[k] = Number.isNaN(this.h[k]) ? Ganga.profile(d[k]) : 0;
+    for (let k = 0; k < d.length; k++) {
+      if (!Number.isNaN(this.h[k])) { this.h[k] = 0; continue; }
+      const x = this.x0 + (k % this.nx) * GRID, z = this.z0 + Math.floor(k / this.nx) * GRID;
+      // steep: deep right there (the barrage's faces, the ghat's steps go down into it)
+      this.h[k] = this.steep(x, z) ? Math.min(Ganga.profile(d[k]), LEVEL - 3) : Ganga.profile(d[k]);
+    }
   }
 
   /** the ground at (x, z): the bank or the bed in the river, 0 elsewhere */

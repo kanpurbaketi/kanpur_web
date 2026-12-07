@@ -48,5 +48,5 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
   2: [
     { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' }, { from: 5, n: 3, key: 'm.s2.bips' }, { from: 6, n: 4, key: 'm.s2.barrier' }, { from: 7, n: 5, key: 'm.s2.gen2' }, { from: 8, n: 6, key: 'm.s2.save' }, { from: 9, n: 6, key: 'm.s2.arch' }, { from: 10, n: 7, key: 'm.s2.chase' }, { from: 11, n: 8, key: 'm.s2.stadium' }, { from: 12, n: 9, key: 'm.s2.pa' }, { from: 13, n: 9, key: 'm.s2.end' },
   ],
-  3: [{ from: 1, n: 1, key: 'm.s3.kid', sub: 'test.s3.opening' }, { from: 2, n: 1, key: 'm.s3.kid' }, { from: 3, n: 2, key: 'm.s3.ride' }, { from: 4, n: 2, key: 'm.s3.ride', sub: 'test.s3.barrier' }],
+  3: [{ from: 1, n: 1, key: 'm.s3.kid', sub: 'test.s3.opening' }, { from: 2, n: 1, key: 'm.s3.kid' }, { from: 3, n: 2, key: 'm.s3.ride' }, { from: 4, n: 2, key: 'm.s3.ride', sub: 'test.s3.barrier' }, { from: 5, n: 2, key: 'm.s3.ride', sub: 'test.s3.sickle' }],
 };

@@ -814,7 +814,11 @@ void main() {
               return out;
             },
             get heading() { return v.heading; },
-            put(px: number, pz: number, ph: number) { v.x = px; v.z = pz; v.heading = ph; v.v = 0; v.steer = 0; },
+            put(px: number, pz: number, ph: number) {
+              v.x = px; v.z = pz; v.heading = ph; v.v = 0; v.steer = 0;
+              const b = v.sim;                            // (its physics too, or it rolls on from where it was at the speed it had)
+              if (b) { b.x = px; b.z = pz; b.heading = ph; b.vx = b.vy = b.yaw = b.steer = 0; }
+            },
             frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
             knock(side: number, keep: number) { const b = v.sim; if (!b) return; b.vy += side; b.yaw += side * 0.35; b.vx *= keep; },
             kind,

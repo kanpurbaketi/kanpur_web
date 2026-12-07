@@ -300,6 +300,26 @@ a switch:
    (crowd control, the barrier, the stone and the fight, the gunfight, the gate, the Omni); there are no saved
    checkpoints across a reload, in any stage.
 11. **Tuning:** shots, timings, both languages, phone layout, frame rate with the full venue crowd.
+   *Changes from the user's list (2026-12-07):*
+   - **The guards' sheet:** the daakus cannot see through tall cam-less walls (`sightLine` in `collide.ts`, walls of 1.9 m
+     and up). The flying guard tears the inner kanat; Vicky sees in through the tear.
+   - **Bips' man first:** the gang is blind (`Daakus.blind`) till Vicky's first shot. If that shot hits any other daaku
+     while the man on Bips is up, he shoots her: she falls and, 1.8 s later, mission 6 fails ("Get him first!").
+   - **Guns:** the guard's gun is the user's 1911 (`models/pistol_1911.glb`), and Sharma ji's gift is the user's Beretta
+     (`models/beretta.glb`). Both are built by `build_props.py` (`build_pistol`). The gun slot's model is swapped
+     (`Gun.useModel`, the HUD says "Pistol"). The tear step needs the pistol taken first: it is 0.6 m from the pistol,
+     and reaching a later step used to skip the pickup.
+   - **The daakus move:** cover spots between the chair rows and behind the sofas. They go, duck (a crouch clip, a lower
+     hit height), peek, and move on, routed round the chair blocks (`seatingRoute`, `src/game/seating.ts`). Chair rows,
+     sofas and poles are bullet-stopping walls.
+   - **The Eeco:** the user's Eeco (`models/eeco.glb`, `build_vehicles.py eeco`; the tailgate glass is its own mesh)
+     replaces the Omni.
+   - **Guards:** they walk at a walking pace, with hysteresis, so they don't stop and start.
+   - **The dance:** the crowd claps, dances, cheers and whistles: new baked poses in `build_figures.py`, a whistle
+     stand-in sound, and applause.
+   - **One punch:** it shoves every fan in a cone in front of Vicky. The ones hit go home.
+   - **Solid people:** fans keep apart from each other, from the seated crowd, from Vicky and from walls (chair rows,
+     poles). They are routed through the aisles, and a stuck fan tries the other lane.
 
 ## Verification
 - `npx tsc --noEmit` and `npm run build` pass.

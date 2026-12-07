@@ -41,6 +41,8 @@ export interface StoryHooks {
   knockedOut?(): boolean;
   /** the gun in his hand (stage 2's gunfight): the collision world, the revolver (made the first time), a daaku's bullet in him */
   combat?(): Combat;
+  /** the collision world (walls, the venue's chairs): for people the story moves to keep out of things */
+  solid?(): CollisionWorld;
 }
 
 export interface Combat {

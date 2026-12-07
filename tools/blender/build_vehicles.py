@@ -1,7 +1,7 @@
 """
-Detailed, PBR-material street vehicles built from code (no downloaded assets).
+Detailed, PBR-material street vehicles built from code, and the Eeco brought in from the user's model.
 
-  /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/build_vehicles.py -- [maruti] [--preview DIR]
+  /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/build_vehicles.py -- [maruti|omni|eeco] [--preview DIR]
 
 Output: public/models/<name>.glb. Unlike build_models.py (flat vertex colours) these keep real materials:
   paint        white, metallic clear-coat: the game tints it per car (material.color)
@@ -562,6 +562,115 @@ def omni():
 
 
 # =====================================================================================
+# Maruti Suzuki Eeco (the user's 2024-maruti-suzuki-eeco.zip: source/eeco.rar, eeco.fbx, 940k triangles, its materials
+# untextured): 3.68 m x 1.48 m x 1.80 m, a van with sliding rear doors and a top-hinged rear hatch. Brought in, given the
+# game's materials by its own material names, cut to about 50k triangles part by part (the shell most, the wheels and the
+# cabin less: it is seen through the glass), stood on the ground, centred, its front toward -Y. The hatch's glass is its
+# own object (rear_glass) so the game can shatter it; the rest of the glass is one object (glass).
+EECO_MATS = {
+    'body': 'paint', 'AutoMat_0023': 'paint',
+    'blackplastic': 'plastic', 'bottomblack': 'dark', 'honeycomb': 'dark', 'tyre': 'rubber', 'seatbelt': 'dark',
+    'chrome': 'chrome', 'rim': 'steel', 'mirror': 'steel', 'grey': 'trim',
+    'interior': 'interior', 'whiteint': 'headliner', 'seatouter': 'seat', 'seatinnerchecks': 'seat_check',
+    'clearglass': 'glass', 'realightglass': 'lamp_tail', 'redbulb': 'lamp_tail', 'reardecal': 'lamp_tail', 'red': 'lamp_tail',
+    'orange': 'lamp_amber', 'indicator': 'lamp_amber',
+}
+# triangles per part (by the FBX object's name, a regular expression; the rest share EECO_REST between them by size)
+EECO_BUDGET = [
+    (r'PETROL_STANDARD_CAR_BODY', 16000), (r'FRONT_(LEFT|RIGHT)_DOOR', 2600), (r'R[LR]_DOOR_MESH', 2600), (r'BOOTDOOR', 2400),
+    (r'ALLOY_TYRE', 2200), (r'FRONT_BUMPER_GRILL_MESH', 1800), (r'LIGHT_MESH', 2600), (r'EECO_IN_MESH', 4000),
+    (r'DASHBOARD', 3000), (r'REAR_SEATS', 3000), (r'FRONT_SEAT', 2400), (r'STEERING', 700), (r'MACH_BLACK', 1200),
+]
+EECO_REST = 1500
+EECO_DROP = r'NAME_PLATE|DECAL_MESH|HYDRALIC|^hinge|^polySurface|FOGLAMP_CAP'
+
+
+def eeco():
+    import re, subprocess, tempfile, zipfile
+    material('headliner', '#bdb8ae', 0.0, 0.9)
+    material('seat_check', '#55565c', 0.0, 0.95)
+    tmp = tempfile.mkdtemp()
+    zipfile.ZipFile(os.path.join(ROOT, 'assets', 'common_assets', '2024-maruti-suzuki-eeco.zip')).extract('source/eeco.rar', tmp)
+    subprocess.run(['bsdtar', '-xf', os.path.join(tmp, 'source', 'eeco.rar'), '-C', tmp], check=True)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(tmp, 'eeco', 'eeco.fbx'))
+    parts = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not re.search(EECO_DROP, o.name)]
+    # the parents' transforms (units, axes) into the meshes
+    for o in parts:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in list(bpy.context.scene.objects):
+        if o not in parts:
+            bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # the game's materials, by the file's names (anything unnamed: dark trim)
+    for o in parts:
+        for i, m in enumerate(o.data.materials):
+            o.data.materials[i] = MATS[EECO_MATS.get(m.name if m else '', 'trim')]
+
+    def split(o, mat, name):
+        """the faces of `mat` out of `o` into an object of their own"""
+        idx = [i for i, m in enumerate(o.data.materials) if m == MATS[mat]]
+        bpy.ops.object.select_all(action='DESELECT')
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='DESELECT')
+        for i in idx:
+            o.active_material_index = i
+            bpy.ops.object.material_slot_select()
+        bpy.ops.mesh.separate(type='SELECTED')
+        bpy.ops.object.mode_set(mode='OBJECT')
+        out = next(x for x in bpy.context.selected_objects if x is not o)
+        out.name = name
+        return out
+
+    # the hatch's glass apart (the hatch: BOOTDOOR), then every part cut to its budget
+    boot = next(o for o in parts if 'BOOTDOOR' in o.name)
+    rear = split(boot, 'glass', 'rear_glass')
+    tris = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+    for o in parts:
+        budget = next((b for pat, b in EECO_BUDGET if re.search(pat, o.name)), EECO_REST)
+        n = tris(o)
+        if n > budget:
+            md = o.modifiers.new('cut', 'DECIMATE')
+            md.ratio = budget / n
+            md.use_collapse_triangulate = True
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.modifier_apply(modifier='cut')
+        print('EECO', o.name, n, '->', tris(o))
+    # one object of everything solid, one of the rest of the glass
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    body = bpy.context.view_layer.objects.active
+    body.name = 'eeco_body'
+    glass = split(body, 'glass', 'glass')
+    objs = [body, glass, rear]
+    # on the ground (the tyres' bottoms), centred fore and aft and across
+    pts = [v.co for o in objs for v in o.data.vertices]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    shift = Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+    for o in objs:
+        o.data.transform(shift)
+        o.matrix_world = Matrix.Identity(4)
+        for p in o.data.polygons:
+            p.use_smooth = True
+    r0 = Vector([min(v.co[i] for v in rear.data.vertices) for i in range(3)])
+    r1 = Vector([max(v.co[i] for v in rear.data.vertices) for i in range(3)])
+    print('EECO size', [round(v, 3) for v in hi - lo], 'triangles', sum(tris(o) for o in objs),
+          'rear glass (game x, y, z)', [round(r0.x, 3), round(r0.z, 3), round(-r1.y, 3)], 'to', [round(r1.x, 3), round(r1.z, 3), round(-r0.y, 3)])
+    return objs
+
+
+# =====================================================================================
 def clear():
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
@@ -609,7 +718,7 @@ def preview(name, objs):
 
 os.makedirs(OUT, exist_ok=True)
 make_materials()
-BUILDS = {'maruti': maruti, 'omni': omni}
+BUILDS = {'maruti': maruti, 'omni': omni, 'eeco': eeco}
 for name in (WANT or list(BUILDS)):
     clear()
     objs = BUILDS[name]()

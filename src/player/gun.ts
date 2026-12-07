@@ -25,6 +25,14 @@ export type Weapon = 'fists' | 'revolver';
 const WEAPONS: Weapon[] = ['fists', 'revolver'];
 /** where the muzzle is on the model, from its origin (the fist): build_revolver prints it */
 export const MUZZLE = new THREE.Vector3(0, 0.069, 0.24);
+/** the guns Ramu can have in his hand (models/<name>.glb, tools/blender/build_props.py): the muzzle (as printed), the HUD's
+ *  name. The revolver is the Explore world's; the 1911 is stage 2's against the daakus, the Beretta Sharma ji's gift */
+export const GUNS = {
+  revolver: { muzzle: MUZZLE, label: 'weapon.revolver' },
+  pistol_1911: { muzzle: new THREE.Vector3(0, 0.0518, 0.1814), label: 'weapon.pistol' },
+  beretta: { muzzle: new THREE.Vector3(0, 0.0521, 0.1823), label: 'weapon.pistol' },
+} as const;
+export type GunModel = keyof typeof GUNS;
 /** the barrel lies this far above the line from wrist to knuckles (radians): how a hand closes on a pistol's grip */
 const GRIP_TILT = 0.45;
 /** the handle this far down the knuckle line (index toward little finger) from the index knuckle: the middle of the fist */
@@ -138,6 +146,9 @@ export class Gun {
   get ammo(): number | null { return this.rounds; }
   set ammo(n: number | null) { this.rounds = n; this.drawHud(); }
   private model: THREE.Object3D | null = null;
+  /** which gun is in his hand (its model, muzzle, name) */
+  private kind: GunModel = 'revolver';
+  private readonly models = new Map<GunModel, Promise<THREE.Object3D | null>>();
   private readonly holder = new THREE.Group();
   private cool = 0;
   private aimW = 0;
@@ -176,11 +187,7 @@ export class Gun {
               private world: CollisionWorld, private crowds: Targets[], private blood: Blood) {
     scene.add(this.holder);
     this.holder.visible = false;
-    gltfLoader().loadAsync('models/revolver.glb').then((g) => {
-      g.scene.traverse((o) => { o.castShadow = true; });
-      this.model = g.scene;
-      this.holder.add(g.scene);
-    }).catch((e) => console.error('revolver failed to load', e));
+    void this.useModel('revolver');
 
     this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,250,220,1)', 'rgba(255,170,40,.85)'),
       blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
@@ -238,6 +245,29 @@ export class Gun {
    */
   onHitting: ((crowd: Targets, i: number, muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void) => boolean) | null = null;
 
+  private load(k: GunModel): Promise<THREE.Object3D | null> {
+    let p = this.models.get(k);
+    if (!p) {
+      p = gltfLoader().loadAsync(`models/${k}.glb`).then((g) => {
+        g.scene.traverse((o) => { o.castShadow = true; });
+        return g.scene;
+      }, (e) => { console.error(k, 'failed to load', e); return null; });
+      this.models.set(k, p);
+    }
+    return p;
+  }
+
+  /** the gun in his hand from now on (the gun slot keeps its name, 'revolver'; the HUD shows this one's) */
+  async useModel(k: GunModel): Promise<void> {
+    this.kind = k;
+    this.drawHud();
+    const m = await this.load(k);
+    if (this.kind !== k || !m) return;
+    if (this.model) this.holder.remove(this.model);
+    this.model = m;
+    this.holder.add(m);
+  }
+
   choose(w: Weapon): void {
     if (w === this.weapon) return;
     this.weapon = w;
@@ -246,7 +276,7 @@ export class Gun {
   }
 
   private drawHud(): void {
-    this.hud.innerHTML = `${ICON[this.weapon]}<span>${t(this.weapon === 'fists' ? 'weapon.fists' : 'weapon.revolver')}</span>` +
+    this.hud.innerHTML = `${ICON[this.weapon]}<span>${t(this.weapon === 'fists' ? 'weapon.fists' : GUNS[this.kind].label)}</span>` +
       (this.weapon === 'revolver' ? `<em>${this.rounds ?? t('weapon.ammo')}</em>` : '');
     this.hud.dataset.w = this.weapon;
   }
@@ -414,7 +444,7 @@ export class Gun {
     this.shootT = AIM_CLIP_KICK;
     this.tally.shots++;
     void playSfx('shot', 1);
-    const muzzle = this.holder.localToWorld(MUZZLE.clone());
+    const muzzle = this.holder.localToWorld(GUNS[this.kind].muzzle.clone());
     // the flash and its light, the bullet's streak
     this.flash.position.copy(muzzle);
     this.flash.material.rotation = Math.random() * Math.PI;

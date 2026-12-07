@@ -8,6 +8,7 @@ import { STAGE_F0, STAGE_H, STEPS_F } from '../../world/bsPark';
 import { addFigures, ONLOOKER, type Spot } from '../../world/figures';
 import { Person } from '../../world/person';
 import { cloneCar, loadPBR } from '../../world/vehicleModels';
+import { seatingRoute } from '../seating';
 import { Escort, Fans, type JumpPoint, type Vip } from '../crowdControl';
 import type { Director } from './director';
 import { playSfx } from './sfx';
@@ -63,12 +64,18 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     const O = L(0, 0), F = L(0, 1).sub(O), X = L(1, 0).sub(O);
     const fOf = (p: THREE.Vector3) => (p.x - O.x) * F.x + (p.z - O.z) * F.z, xOf = (p: THREE.Vector3) => (p.x - O.x) * X.x + (p.z - O.z) * X.z;
     const inner = L(0, 13.1), outer = L(0, 11.9);
-    fans.route = (p, to) => {
+    const seats = seatingRoute(park);
+    fans.route = (p, to, alt) => {
       const a = fOf(p), b = fOf(to), x = Math.abs(xOf(p));
       if (a < 12.5 && b > 12.5) return a < 11.7 || x > 0.9 ? outer : inner;      // up the corridor, then through
-      if (a > 12.5 && b < 12.5) return a > 13.3 || x > 0.9 ? inner : outer;      // to the gap, then out
-      return null;
+      if (a > 12.5 && b < 12.5) {
+        if (a > 13.3) return seats(p, inner) ?? inner;                         // (out of the chairs by the aisle first)
+        return x > 0.9 ? inner : outer;                                         // to the gap, then out
+      }
+      return a > 12.5 ? seats(p, to, alt) : null;                                    // inside: round the chairs, not through them
     };
+    fans.solid = hooks.solid?.() ?? null;
+    fans.bodies = () => people;
     fans.exit = L(0, -0.8);                                                         // given up: out by the arch
   }
   fans.onShove = () => void playSfx('thud', 0.55);
@@ -177,8 +184,10 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     d.shot(d.front(pa, { dist: 2.0, side: 0.5, drop: 0.2, fov: 40 }), 0);
     await d.say('pa_live', pa.face, 'pa_clear');
   });
-  const bipsAtStage: Vip = { person: bips, reach: () => L(-4.6, STAGE_F0 - 0.6) };
-  const sharmaAtSofa: Vip = { person: sharma, reach: () => L(1.9, 31.25) };
+  // (reached across the gap in front of the sofas, and along the stage's front: the fans spread along it, not round them)
+  const across = L(1, 0).sub(L(0, 0)).normalize();
+  const bipsAtStage: Vip = { person: bips, reach: () => L(-4.6, STAGE_F0 - 0.6), line: across };
+  const sharmaAtSofa: Vip = { person: sharma, reach: () => L(1.9, 31.57), line: across };
   for (;;) {
     fans.reset();
     fans.vips = [bipsAtStage, sharmaAtSofa];
@@ -369,8 +378,12 @@ export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
   band(17.2, 20.8, 12.8, 34, 0.85);
   const seated = new THREE.Group(), upA = new THREE.Group(), upB = new THREE.Group();
   addFigures(seated, spots);
-  // standing, two poses each (shown in turn on the beat): in front of their chairs, toward the stage
-  const DANCE: [Spot['pose'], Spot['pose']][] = [['stand_c', 'talk_b'], ['talk_b', 'stand_c'], ['stand_c', 'stand'], ['talk', 'stand_c']];
+  // standing, two poses each (shown in turn on the beat): in front of their chairs, toward the stage. Clapping on the
+  // beat, dancing, cheering, a few whistling
+  const DANCE: [Spot['pose'], Spot['pose']][] = [
+    ['clap_a', 'clap_b'], ['dance_a', 'dance_b'], ['clap_b', 'clap_a'], ['cheer_a', 'stand_c'], ['dance_c', 'dance_d'],
+    ['clap_a', 'clap_b'], ['whistle', 'cheer_b'], ['dance_b', 'dance_a'], ['clap_b', 'clap_a'], ['cheer_b', 'clap_a'], ['dance_d', 'dance_c'],
+  ];
   const a: Spot[] = [], b: Spot[] = [];
   spots.forEach((sp, i) => {
     const k = DANCE[(sp.n ?? i) % DANCE.length], fwd = sp.pose === 'chair' ? 0.42 : 0;

@@ -41,7 +41,7 @@ export interface Site {
 /** what a site builds: its meshes, and what Ramu walks on and into; `tank` for the story */
 export interface SiteBuild {
   group: THREE.Group;
-  walls: { ring: [number, number][]; h: number; base: number; camH: number; thin: boolean }[];
+  walls: { ring: [number, number][]; h: number; base: number; camH: number; thin: boolean; bullet?: boolean }[];
   floors: ((x: number, z: number) => number | null)[];
   tank?: WaterTank;
   paan?: PaanShop;

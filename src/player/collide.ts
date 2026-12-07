@@ -12,6 +12,8 @@ interface Seg {
 const HEAD = 1.6;
 
 const CELL = 8;
+/** a thin wall this tall or taller (a sheet, a post) blocks a look: lower ones (railings, a crowd barrier) do not */
+const SIGHT_H = 1.9;
 
 /** 2D collision world: building walls and water edges as segments on a spatial hash. */
 export class CollisionWorld {
@@ -164,6 +166,27 @@ export class CollisionWorld {
     const rx = x1 - x0, rz = z1 - z0;
     for (const s of this.near(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))) {
       if (!s.cam || s.thin) continue;
+      const sx = s.bx - s.ax, sz = s.bz - s.az;
+      const den = rx * sz - rz * sx;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((s.ax - x0) * sz - (s.az - z0) * sx) / den;
+      const u = ((s.ax - x0) * rz - (s.az - z0) * rx) / den;
+      if (t < 0 || t > best || u < 0 || u > 1) continue;
+      const y = y0 + (y1 - y0) * t;
+      if (y < s.h && y > s.base) best = t;
+    }
+    return best;
+  }
+
+  /**
+   * A look from one point to another: like fireLine, but a tall sheet (a kanat: thin to a bullet) or a post blocks it
+   * too. Whether the far point can be seen at all (1: nothing in the way).
+   */
+  sightLine(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): number {
+    let best = 1;
+    const rx = x1 - x0, rz = z1 - z0;
+    for (const s of this.near(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))) {
+      if ((!s.cam || s.thin) && s.h - s.base < SIGHT_H) continue;     // (railings, low barriers: seen over and through)
       const sx = s.bx - s.ax, sz = s.bz - s.az;
       const den = rx * sz - rz * sx;
       if (Math.abs(den) < 1e-9) continue;

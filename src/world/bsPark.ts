@@ -22,7 +22,8 @@ type P2 = [number, number];
 
 export class BsPark {
   readonly group = new THREE.Group();
-  readonly walls: { ring: P2[]; h: number; base: number; camH: number; thin: boolean }[] = [];
+  /** `bullet`: stops a bullet (and so is cover), though the camera passes over it (a row of chairs) */
+  readonly walls: { ring: P2[]; h: number; base: number; camH: number; thin: boolean; bullet?: boolean }[] = [];
   readonly floors: ((x: number, z: number) => number | null)[] = [];
   /** the gate (world, ground), and the way in (unit, world) */
   readonly gate: THREE.Vector3;
@@ -122,6 +123,7 @@ export class BsPark {
     for (const f of [SF0, (SF0 + SF1) / 2, SF1]) for (const s of [-SW, -SW / 2, 0, SW / 2, SW]) {
       if (s === 0 && f !== SF0 && f !== SF1) continue;
       rod(V(s, 0, f), V(s, s === 0 ? 5.4 : 4.2 + 0.6 * (1 - Math.abs(s) / SW), f), 0.05, M.bamboo);
+      this.walls.push({ ring: this.ring(s, f, 0.12, 0.12), h: 4.2, base: 0, camH: 0, thin: true });     // (walked round; a bullet passes)
     }
     // its valance: a frilled strip round the edge
     for (const [a, b] of [[V(-SW, 4.2, SF0), V(SW, 4.2, SF0)], [V(SW, 4.2, SF0), V(SW, 4.2, SF1)], [V(SW, 4.2, SF1), V(-SW, 4.2, SF1)], [V(-SW, 4.2, SF1), V(-SW, 4.2, SF0)]] as const) {
@@ -138,6 +140,12 @@ export class BsPark {
       const jitter = (Math.sin(f * 12.9 + s * 78.2) * 43758.5) % 1;
       chairs.push(new THREE.Matrix4().makeRotationY(jitter * 0.12).premultiply(lx(s + jitter * 0.04, 0, f)));
     }
+    // each row of chairs, either side of the aisle, is solid (nobody walks through the chairs, or the people in them) and
+    // low cover: a bullet below its backs stops (the chairs: seat 0.44 x 0.42, the back 0.89 up on the stage's side away)
+    for (let f = SF0 + 1.2; f < SF1 - 2.8; f += 1.05) for (const side of [-1, 1]) {
+      const x0 = 0.92, x1 = SW - 0.8 + 0.23;
+      this.walls.push({ ring: this.ring(side * (x0 + x1) / 2, f - 0.02, x1 - x0, 0.42), h: 0.9, base: 0, camH: 0, thin: false, bullet: true });
+    }
     const chairMesh = new THREE.InstancedMesh(chairGeometry(), M.redPlastic, chairs.length);
     chairs.forEach((m, i) => chairMesh.setMatrixAt(i, m));
     chairMesh.castShadow = chairMesh.receiveShadow = true;
@@ -146,6 +154,7 @@ export class BsPark {
       const s = (i < 3 ? -1 : 1) * (1.9 + (i % 3) * 2.1);
       const sofa = sofaGeometry();
       B.add(sofa, M.whiteSofa, lx(s, 0, SF1 - 1.6));
+      this.walls.push({ ring: this.ring(s, SF1 - 1.6, 1.8, 0.8), h: 0.92, base: 0, camH: 0, thin: false, bullet: true });
     }
     B.add(new THREE.PlaneGeometry(2, STAGE_F0 - 1).rotateX(-Math.PI / 2), M.redCarpet, lx(0, 0.015, (STAGE_F0 + 1) / 2));
 

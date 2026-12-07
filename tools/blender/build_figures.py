@@ -27,6 +27,7 @@ if '--tris' in argv:
 SUFFIX = argv[argv.index('--suffix') + 1] if '--suffix' in argv else ''
 # Ramu himself (--char ramu --tris 40000): only the poses he takes on a vehicle, at full detail, for the player's camera
 RAMU_POSES = ('ride', 'drive')
+ONLY_POSES = argv[argv.index('--poses') + 1].split(',') if '--poses' in argv else None   # (a quick look at a few: --preview with --poses a,b)
 
 SIDE = Vector((1, 0, 0))      # the character's left-right axis
 FWD = Vector((0, -1, 0))      # the way they face
@@ -82,6 +83,45 @@ def build(char):
             ad.action_slot = act.slots[0]
         lo, hi = act.frame_range
         bpy.context.scene.frame_set(int(lo + (hi - lo) * at))
+
+    def frozen(action, at):
+        """A clip's pose, kept as the bones' own turns (the clip taken off), so arms can be laid over it."""
+        clip(action, at)
+        bpy.context.view_layer.update()
+        keep = {b.name: (b.rotation_quaternion.copy(), b.location.copy()) for b in P}
+        arm.animation_data_clear()
+        for b in P:
+            b.rotation_quaternion, b.location = keep[b.name]
+
+    def arms(side, sg, upper, fore):
+        """One arm laid over: the upper arm's turns, then the forearm's (each passed on down the chain: the forearm's are
+        as if the upper arm were still out in the T-pose). Angles given for the left arm; the right's are mirrored."""
+        rot(side + 'Arm', *[(ax, sg * a if ax is not SIDE else a) for ax, a in upper])
+        rot(side + 'ForeArm', *[(ax, sg * a if ax is not SIDE else a) for ax, a in fore])
+
+    def arms_clap(apart):
+        """Standing, clapping in front of the chest: the hands apart (palms up and open) or together."""
+        frozen('idle', 0.1)
+        for side, sg in (('Left', 1), ('Right', -1)):
+            if apart:
+                arms(side, sg, [(FWD, -75), (SIDE, -35)], [(UP, -60), (FWD, -70)])
+            else:
+                arms(side, sg, [(FWD, -62), (SIDE, -55)], [(FWD, -70), (UP, -25)])
+
+    UP_ARM = ([(FWD, 62), (SIDE, -18)], [(FWD, 15)])          # an arm straight up, a little out (cheering, waving)
+
+    def arms_cheer(both):
+        """Both arms up (cheering), or the right one up, the left down."""
+        frozen('idle', 0.1)
+        for side, sg in (('Left', 1), ('Right', -1)):
+            if both or side == 'Right':
+                arms(side, sg, *UP_ARM)
+
+    def arm_whistle():
+        """Two fingers to the mouth (a whistle), the left arm up."""
+        frozen('idle', 0.1)
+        arms('Right', -1, [(FWD, -70), (SIDE, -35), (UP, -30)], [(UP, -140)])
+        arms('Left', 1, *UP_ARM)
 
     def pose_sit():
         # cross-legged on the floor, hands in the lap
@@ -139,6 +179,16 @@ def build(char):
         'talk': lambda: clip('argue', 0.22),
         'talk_b': lambda: clip('argue', 0.6),
         'hop': lambda: clip('jump', 0.5),
+        # the show's crowd (stage 2: Bips dancing): clapping on the beat, dancing, cheering, whistling
+        'clap_a': lambda: arms_clap(True),
+        'clap_b': lambda: arms_clap(False),
+        'dance_a': lambda: clip('dance_hiphop', 0.3),
+        'dance_b': lambda: clip('dance_hiphop', 0.62),
+        'dance_c': lambda: clip('dance_silly', 0.35),
+        'dance_d': lambda: clip('dance_silly', 0.7),
+        'cheer_a': lambda: arms_cheer(True),
+        'cheer_b': lambda: arms_cheer(False),
+        'whistle': arm_whistle,
         'sit': pose_sit,
         'ride': pose_ride,
         'chair': pose_chair,
@@ -146,6 +196,8 @@ def build(char):
     }
     if char == 'ramu':
         poses = {k: v for k, v in poses.items() if k in RAMU_POSES}
+    if ONLY_POSES:
+        poses = {k: v for k, v in poses.items() if k in ONLY_POSES}
     made = []
     for pose, set_pose in poses.items():
         set_pose()

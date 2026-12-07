@@ -17,9 +17,10 @@ import { kerbStop } from './stage2c';
 import type { Cast } from './stage2d';
 
 /*
- Stage 2, part 2, beats 32-34 (plans/12-stage2-part2.md): the gate and the Omni.
+ Stage 2, part 2, beats 32-34 (plans/12-stage2-part2.md): the gate and the van (a Maruti Eeco: `omni` below, the
+ story's Maruti van).
    the gate     the leader walks Sharma ji out through the arch in a headlock (his arm round the neck, the toz at the
-                temple: hostages.ts headlock) to a white Maruti Omni at the kerb, three of his men covering the gate.
+                temple: hostages.ts headlock) to a white Maruti Eeco at the kerb (models/eeco.glb, build_vehicles.py eeco), three of his men covering the gate.
                 Vicky kills the three (a bullet in Sharma ji: failed); then the leader shoves Sharma ji in through the
                 sliding door, gets in at the wheel and pulls away
    three bullets  slow motion (Director.timeScale 0.15) while it goes; the revolver has 3 rounds. A head shot on the
@@ -27,7 +28,7 @@ import type { Cast } from './stage2d';
                 rear glass shatters, he slumps over the wheel, the Omni rolls to a stop. Three misses, or it gets clear:
                 failed, again from the Omni pulling away
    Sharma ji    climbs out of the sliding door, shaken
-   the end      (beat 35) Sharma ji gives Vicky his own revolver ("Aaj se tum hamare aadmi ho."); Bips kisses him on the
+   the end      (beat 35) Sharma ji gives Vicky his own pistol (a Beretta) ("Aaj se tum hamare aadmi ho."); Bips kisses him on the
                 cheek and walks away. Mission passed: stage 2 done
  Test start 9: at the front of the chairs, the venue's gang dead, Bips behind Vicky. Test start 10: the end, the Omni
  stopped, Sharma ji out.
@@ -39,8 +40,10 @@ const SLOW = 0.15;
 const ROUNDS = 3;
 const RUN_MAX = 42;                // m the Omni goes before it is clear away (less where the lane ends sooner)
 const TOP = 8.5;                   // m/s (game time) it gets up to
-const DRIVER = new THREE.Vector3(-0.33, 0.13, 0.3);      // in the Omni (models/omni.glb: front +z, driver on the right, -x)
-const SLIDE = new THREE.Vector3(1.25, 0, -0.2);           // outside its sliding door (the kerb side, +x)
+const DRIVER = new THREE.Vector3(-0.3, 0.38, 0.3);       // in the Eeco (models/eeco.glb: front +z, driver on the right, -x)
+const SLIDE = new THREE.Vector3(1.3, 0, -0.35);           // outside its sliding door (the kerb side, +x)
+/** its rear glass (the hatch's), where the shards come from: across, up, back (build_vehicles.py eeco prints it) */
+const REAR_GLASS = { w: 1.15, y0: 1.2, y1: 1.66, z: -1.72 };
 
 export interface Gate {
   leader: Person; toz: THREE.Object3D; hostages: Hostages; combat: Combat;
@@ -56,8 +59,8 @@ export async function stage2g(d: Director, ramu: Ramu, park: BsPark, world: THRE
   const kerb = kerbStop(park);
   if (import.meta.env.DEV) (window as unknown as { __park: unknown }).__park = { park, kerb };
 
-  // ---- the Omni: white, a little dusty, at the kerb past the arch
-  const omni = (await gltfLoader().loadAsync('models/omni.glb')).scene;
+  // ---- the van (a Maruti Eeco, the user's model; called omni here, as the story's Maruti van): white, at the kerb past the arch
+  const omni = (await gltfLoader().loadAsync('models/eeco.glb')).scene;
   let rear: THREE.Mesh | null = null;
   omni.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -90,7 +93,7 @@ export async function stage2g(d: Director, ramu: Ramu, park: BsPark, world: THRE
     if (rear) rear.visible = false;
     for (let i = 0; i < 70; i++) {
       const m = new THREE.Mesh(shardGeo, shardMat);
-      const p = omni.localToWorld(new THREE.Vector3((Math.random() - 0.5) * 1.0, 1.08 + Math.random() * 0.42, -1.64));
+      const p = omni.localToWorld(new THREE.Vector3((Math.random() - 0.5) * REAR_GLASS.w, REAR_GLASS.y0 + Math.random() * (REAR_GLASS.y1 - REAR_GLASS.y0), REAR_GLASS.z));
       m.position.copy(world.worldToLocal(p));
       m.scale.setScalar(0.6 + Math.random() * 1.6);
       m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
@@ -126,12 +129,12 @@ export async function stage2g(d: Director, ramu: Ramu, park: BsPark, world: THRE
     lock = true; seated = false; dead = 0;
   };
 
-  // ---- the end (beat 35): Sharma ji's own revolver for Vicky, Bips' kiss, Mission passed
+  // ---- the end (beat 35): Sharma ji's own pistol (a Beretta) for Vicky, Bips' kiss, Mission passed
   async function ending(): Promise<void> {
     combat.gun.onHitting = null;
     combat.gun.ammo = null;
-    // his revolver, in his right fist as the hand holds it (gunInFist), till it is in Vicky's
-    const gift = (await gltfLoader().loadAsync('models/revolver.glb')).scene;
+    // his pistol, in his right fist as the hand holds it (gunInFist), till it is in Vicky's
+    const gift = (await gltfLoader().loadAsync('models/beretta.glb')).scene;
     gift.traverse((o) => { o.castShadow = true; });
     gift.visible = false;
     world.add(gift);
@@ -178,7 +181,7 @@ export async function stage2g(d: Director, ramu: Ramu, park: BsPark, world: THRE
 
     await d.scene(async () => {
       ramu.lowerGun();
-      combat.gun.choose('fists');                          // the guard's revolver away, his hands free
+      combat.gun.choose('fists');                          // the guard's pistol away, his hands free
       const me = ramu.position.clone();
       const f = new THREE.Vector3(sharma.position.x - me.x, 0, sharma.position.z - me.z).normalize();
       // across, to the road side (the Omni's -x: open; its kerb side has a wall close by)
@@ -198,13 +201,14 @@ export async function stage2g(d: Director, ramu: Ramu, park: BsPark, world: THRE
       sharma.headPosition(sh);
       d.shot({ pos: side(1.5, 1.6), look: sh.clone().setY(sh.y - 0.1), fov: 32 }, 0);
       await d.say('sharma', sharma.face, 'hamare_aadmi');
-      // the revolver: out, held out to him, taken
+      // the pistol: out, held out to him, taken
       d.shot({ pos: side(2.0, 1.45), look: mid().setY(1.15), fov: 38 }, 0);
       gift.visible = true;
       await d.tween(0.6, (k) => { giveW = k * k * (3 - 2 * k); });
       ramu.gesture('offer');
       await d.wait(0.75);
       gift.visible = false;
+      void combat.gun.useModel('beretta');                 // his own now
       combat.gun.choose('revolver');                       // (its click as it changes hands)
       await d.tween(0.5, (k) => { giveW = 1 - k; });
       giveW = 0;

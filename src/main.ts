@@ -202,7 +202,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (params.has('debug')) (window as unknown as { __built: unknown }).__built = built;   // for test scripts
   if (built) {
     scene.add(built.group);
-    for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0, w.camH, w.thin, w.base);
+    for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0 || !!w.bullet, w.camH, w.thin, w.base);
     for (const f of built.floors) world.addFloor(f);
   }
   const landmarks = new Landmarks(map);
@@ -770,6 +770,7 @@ void main() {
         note: (key: string) => toast(tk(key), 5),
         hurt: (n: number) => mugged(n),
         knockedOut: () => health.knockedOut,
+        solid: () => world,
         // stage 2's gunfight: the revolver (made the first time asked), blood where bullets hit, the daakus' bullets in him
         combat: () => {
           if (!blood) {

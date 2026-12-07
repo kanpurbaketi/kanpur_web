@@ -1,7 +1,7 @@
 """
 Stage props from downloaded models (assets/common_assets) into the game's form:
 
-  /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/build_props.py -- [--preview DIR] [--only sofas|mic|carousel|handmic|grass|mug|revolver|toz|bullets]
+  /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/build_props.py -- [--preview DIR] [--only sofas|mic|carousel|handmic|grass|mug|revolver|toz|bullets|pistol_1911|beretta]
 
 public/models/sofas.glb   from sofa_set.glb (a SketchUp living-room set, in inches): the three-seater, the two-seater and
                           one armchair, each its own object ('sofa3', 'sofa2', 'chair'), facing forward, standing on the
@@ -512,6 +512,71 @@ def build_revolver():
     preview([o], 'revolver')
 
 
+PISTOL_TEX = 512
+
+
+def build_pistol(name, zipname, src, length, front, maps=None):
+    """A pistol (the user's pistol_1911.zip: Vicky's against the daakus; pistol.zip, a Beretta: Sharma ji's gift): one
+    object `name`, `length` long, laid out as the revolver is (its origin where the fist closes on the grip, under the
+    back of the slide; the barrel along +z, up +y). `front`: which way along the file's y the muzzle is (+1 / -1); up
+    is the file's +z. `maps`: the textures (base, metal, rough, normal) where the file does not link them. Prints the
+    muzzle (src/player/gun.ts GUNS)."""
+    reset()
+    tmp = tempfile.mkdtemp()
+    zipfile.ZipFile(os.path.join(ASSETS, zipname)).extractall(tmp)
+    path = os.path.join(tmp, src)
+    if path.endswith('.fbx'): bpy.ops.import_scene.fbx(filepath=path)
+    else: bpy.ops.import_scene.gltf(filepath=path)
+    bake_transforms()
+    ms = meshes()
+    for x in bpy.context.scene.objects: x.select_set(x in ms)
+    bpy.context.view_layer.objects.active = ms[0]
+    if len(ms) > 1: bpy.ops.object.join()
+    o = meshes()[0]
+    o.name = o.data.name = name
+    if maps:
+        T = lambda k: os.path.join(tmp, 'textures', maps[k]) if k in maps else None
+        o.data.materials.clear()
+        o.data.materials.append(pbr(name, tmp, base=T('base'), metallic=T('metal'), roughness=T('rough'), normal=T('normal'), size=PISTOL_TEX))
+    else:
+        for mat in o.data.materials:
+            if not mat or not mat.use_nodes: continue
+            for n in mat.node_tree.nodes:
+                if n.type == 'TEX_IMAGE' and n.image:
+                    im = n.image; im.pixels[0]
+                    if im.size[0] <= PISTOL_TEX: continue
+                    im.scale(PISTOL_TEX, PISTOL_TEX)
+                    pth = os.path.join(tmp, 'small_' + bpy.path.clean_name(im.name) + '.png')
+                    im.filepath_raw = pth; im.file_format = 'PNG'; im.save()
+                    small = bpy.data.images.load(pth)
+                    small.colorspace_settings.name = im.colorspace_settings.name
+                    n.image = small
+    vs = [v.co for v in o.data.vertices]
+    ylo, yhi = min(v.y for v in vs), max(v.y for v in vs)
+    L = yhi - ylo
+    nose, tail = (yhi, ylo) if front > 0 else (ylo, yhi)
+    # the bore: the middle of the slide's height at the muzzle end (its last 4 %)
+    tip = [v for v in vs if abs(v.y - nose) < L * 0.04]
+    bore = (min(v.z for v in tip) + max(v.z for v in tip)) / 2
+    xc = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
+    # the fist: 16 % of the length on from the back, 24 % below the bore (as the revolver's sits)
+    grip = Vector((xc, tail + front * 0.16 * L, bore - 0.24 * L))
+    muzzle = Vector((xc, nose, bore))
+    k = length / L
+    # the muzzle turned to Blender -y (the game's +z)
+    turn = Matrix.Identity(4) if front < 0 else Matrix.Rotation(math.pi, 4, 'Z')
+    M = Matrix.Scale(k, 4) @ turn @ Matrix.Translation(-grip)
+    o.data.transform(M)
+    m = M @ muzzle
+    n0 = tris(o)
+    cut(o, 6000)
+    lo, hi = box(o)
+    print(name, 'tris', n0, '->', tris(o), 'size', [round(v, 3) for v in hi - lo],
+          'muzzle (game x, y, z)', round(m.x, 4), round(m.z, 4), round(-m.y, 4))
+    export([o], name + '.glb', images='JPEG')
+    preview([o], name)
+
+
 TOZ_LEN = 1.15               # m, butt to muzzle (a TOZ-34 with 71 cm barrels)
 TOZ_TEX = 1024
 
@@ -763,3 +828,6 @@ if want('grass'): build_grass()
 if want('revolver'): build_revolver()
 if want('toz'): build_toz()
 if want('bullets'): build_bullets()
+if want('pistol_1911'): build_pistol('pistol_1911', 'pistol_1911.zip', 'scene.gltf', 0.216, +1)
+if want('beretta'): build_pistol('beretta', 'pistol.zip', os.path.join('source', 'beretta.fbx'), 0.217, -1,
+                                 dict(base='berettaColor.png', metal='berettaMetallic.png', rough='berettaRoughness.png', normal='berettaNormal.png'))

@@ -8,6 +8,7 @@ import { STAGE_H } from '../../world/bsPark';
 import { gltfLoader } from '../../world/gltf';
 import { Person } from '../../world/person';
 import { Daakus } from '../daakus';
+import { seatingRoute } from '../seating';
 import { gunAt, handsUp, Hostages } from '../hostages';
 import type { Director } from './director';
 import { playSfx } from './sfx';
@@ -18,8 +19,8 @@ import { stage2g } from './stage2g';
 /*
  Stage 2, part 2, beats 28-31 (plans/12-stage2-part2.md): the daakus take the show.
    the shot     a gunshot inside; one of Sharma ji's guards comes flying backwards out through the inner kanat beside
-                Vicky, tearing it, and lies dead at his feet, his revolver by him
-   the gun      E takes it up (the revolver: Gun, through hooks.combat)
+                Vicky, tearing it, and lies dead at his feet, his pistol (a 1911) by him
+   the gun      E takes it up (Gun, through hooks.combat: its gun slot, the 1911's model)
    the tear     through it: the crowd running; on the stage Bips with her hands up, a daaku's toz at her back; at the
                 sofas Sharma ji and Bahubali with theirs up, the daakus' leader on them. The leader takes Sharma ji off
                 (to the gate: beats 32-34, the next part); Bahubali runs
@@ -40,8 +41,21 @@ const BIPS: [number, number] = [0.2, 38.7];
 /** the gang (x, f, on the stage, keeps his place): the first holds Bips */
 const GANG: [number, number, boolean, boolean][] = [
   [1.05, 39.45, true, true], [-4.6, 39.3, true, true],
-  [-5.2, 29.4, false, false], [5.6, 26.2, false, false], [-2.6, 21.4, false, false], [8.3, 33.4, false, false],
+  [-5.2, 29.4, false, false], [5.6, 26.2, false, false], [-2.6, 20.95, false, false], [8.3, 33.4, false, false],
 ];
+/** where the gang get down in the fight: between the rows of chairs (the gaps' middles), and behind the sofas */
+const COVER: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  for (let k = 0; k < 15; k++) {
+    const f = 15.2 + k * 1.05 + 0.505;
+    for (const ax of [1.6, 2.8, 4.0, 5.2, 6.4, 7.6, 8.8]) for (const sx of [-1, 1]) {
+      if (Math.abs(ax - 5) < 0.5 && Math.abs(f - 24) < 0.6) continue;       // (the shamiana's pole there)
+      out.push([sx * ax, f]);
+    }
+  }
+  for (const x of [-6.1, -4.0, -1.9, 1.9, 4.0, 6.1]) out.push([x, 33.25]);
+  return out;
+})();
 
 export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, show: Show, start = 0): Promise<void> {
   const skip = start >= 9;          // the gate's test start: the venue's gang already dead, Bips behind him
@@ -53,9 +67,9 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   const face = (p: Person, x: number, f: number) => { const q = L(x, f); p.faceTowards(q.x, q.z); };
   const at = (p: Person, x: number, f: number, y = 0) => { const q = L(x, f); p.place(q.x, q.z); p.position.y = y; p.visible = true; p.idle(); };
 
-  // ---- the leader (a person of the story's: he takes Sharma ji off), the guard's revolver
+  // ---- the leader (a person of the story's: he takes Sharma ji off), the guard's pistol (a 1911: Vicky's for the fight)
   const [[leaderA], revScene, tozScene] = await Promise.all([makeActors('daaku_leader', 1),
-    gltfLoader().loadAsync('models/revolver.glb').then((g) => g.scene), gltfLoader().loadAsync('models/toz.glb').then((g) => g.scene)]);
+    gltfLoader().loadAsync('models/pistol_1911.glb').then((g) => g.scene), gltfLoader().loadAsync('models/toz.glb').then((g) => g.scene)]);
   const leader = new Person(leaderA, 0, 0, 0, 0);
   leader.talkClip = null;
   world.add(leaderA.root, revScene, tozScene);
@@ -98,6 +112,9 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
       return { x: p.x, z: p.z, y: onStage ? STAGE_Y : undefined, stay, heading: Math.atan2(p.x - s.x, p.z - s.z) };
     }));
     world.add(g.group);
+    g.cover = COVER.map(([x, f]) => { const q = L(x, f); return [q.x, q.z] as [number, number]; });
+    g.blind = true;                       // (their eyes on the hostages till he fires: not on him through the tear)
+    g.route = seatingRoute(park);
     combat.gun.addTargets(g);
     g.onShot = (muzzle, end, loud, flesh, streak) => combat.gun.shotFx(muzzle, end, loud, flesh, streak);
     g.onHurt = (dmg) => combat.shotBy(dmg);
@@ -111,7 +128,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   combat.gun.addTargets(hostages);
   if (import.meta.env.DEV) (window as unknown as { __gang: unknown }).__gang = { get daakus() { return daakus; }, bips, hostages };
 
-  let freed = false, bipsShot = false;
+  let freed = false, bipsShot = false, bipsDown = false, downAt = 0;
   hostages.onShot = (i) => { if (hostages.people[i] === bips) bipsShot = true; };
   const follow = (dt: number) => {
     if (!freed || !bips.visible) return;
@@ -166,12 +183,13 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   let armed = skip;
   d.prompt = { key: 'act.s2.pistol', when: () => !armed && near(pis, 1.3)(), act: () => {
     armed = true; revScene.visible = false; ramu.gesture?.('pick_low');
+    void combat.gun.useModel('pistol_1911');
     combat.gun.choose('revolver');
   } };
   const tear = L(TEAR_IN[0], TEAR_IN[1]);
   if (!skip) await d.mission(6, 'm.s2.save', [
     { at: [pis.x, pis.z], hint: 'm.s2.save.h1', done: () => armed },
-    { at: [tear.x, tear.z], hint: 'm.s2.save.h2', done: near(tear, 1.4) },
+    { at: [tear.x, tear.z], hint: 'm.s2.save.h2', done: () => armed && near(tear, 1.4)() },   // (a step on is no skip: the pistol first)
   ]);
   d.prompt = null;
 
@@ -206,6 +224,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     gangOn = false;
     world.remove(daakus.group);
     combat.gun.removeTargets(daakus);
+    void combat.gun.useModel('pistol_1911');
     combat.gun.choose('revolver');
     up.delete(bips);
     const r = L(-1.4, 14.5), b = L(-2.4, 15.6);
@@ -215,10 +234,24 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     freed = true;
   }
   while (!skip) {
+    // the gang's eyes on their hostages, not on him: nobody sees him till he fires. His first shot must be the man on
+    // Bips: one in any of the others first, and that man shoots her
     daakus.holdFire = false;
-    let failed: string | null = null;
+    daakus.blind = true;
+    let failed: string | null = null, wrongFirst = false;
+    bipsDown = false;
+    const shots0 = combat.gun.tally.shots;
+    const shot0 = daakus.shot.bind(daakus);
+    daakus.shot = (i, dir, head) => { if (i !== B && !daakus.isOut(B)) wrongFirst = true; return shot0(i, dir, head); };
     const left = () => { let n = 0; for (let i = 0; i < total; i++) if (!daakus.isOut(i)) n++; return n; };
     const tick = () => {
+      if (daakus.blind && combat.gun.tally.shots !== shots0) daakus.blind = false;      // (they heard it)
+      if (wrongFirst && !bipsDown && !daakus.isOut(B)) {
+        bipsDown = true; downAt = performance.now();
+        void playSfx('shot', 1);
+        up.delete(bips);
+        bips.gesture('fall', 'bipsShot', 1e6);
+      }
       pressure(t('cc.daakus', { n: total - left(), max: total }), (total - left()) / total);
       if (!freed && daakus.isOut(B)) {
         freed = true;
@@ -255,6 +288,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   }
 
   function why(): string | null {
+    if (bipsDown) return performance.now() - downAt > 1800 ? 'fail.s2.bipsfirst' : null;   // (her fall seen first)
     if (bipsShot) return 'fail.s2.bips';
     if (hooks.knockedOut?.()) return 'fail.s2.gunned';
     return null;

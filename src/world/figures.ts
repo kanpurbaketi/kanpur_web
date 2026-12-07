@@ -13,7 +13,9 @@ import { lookCount, rigMaterial } from './actors';
 */
 
 export type FigureKind = 'uncle' | 'aunty' | 'girl' | 'boy';
-export type Pose = 'stand' | 'stand_b' | 'stand_c' | 'talk' | 'talk_b' | 'hop' | 'sit' | 'ride' | 'chair' | 'drive';
+export type Pose = 'stand' | 'stand_b' | 'stand_c' | 'talk' | 'talk_b' | 'hop' | 'sit' | 'ride' | 'chair' | 'drive'
+  // a show's crowd: clapping (hands apart, together), dancing, cheering (both arms up, one), whistling
+  | 'clap_a' | 'clap_b' | 'dance_a' | 'dance_b' | 'dance_c' | 'dance_d' | 'cheer_a' | 'cheer_b' | 'whistle';
 const FILES: Record<FigureKind, string> = { uncle: 'uncle', aunty: 'aunty', girl: 'college_girl', boy: 'college_boy' };
 const KINDS: FigureKind[] = ['uncle', 'aunty', 'girl', 'boy', 'uncle', 'girl', 'boy', 'aunty', 'uncle'];
 /** standing about, for a crowd of onlookers: mostly just standing, some talking, a few with their arms up */

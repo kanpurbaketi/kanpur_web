@@ -70,6 +70,14 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
     music.level = Math.max(0.25, Math.min(1, 1.25 - dist / 45));
     c.audience.dance(music.beat);
   });
+  // the crowd while she dances: whistles here and there, bursts of clapping and cheering
+  let whistleT = 2, clapT = 1;
+  d.frame.add((dt) => {
+    if (!dancing || !music.running) return;
+    const near = Math.max(0.3, Math.min(1, 1.2 - Math.hypot(ramu.position.x - L(0, 24).x, ramu.position.z - L(0, 24).z) / 40));
+    if ((whistleT -= dt) <= 0) { whistleT = 1.4 + Math.random() * 3.2; void playSfx('whistle', near * (0.5 + Math.random() * 0.5)); }
+    if ((clapT -= dt) <= 0) { clapT = 5 + Math.random() * 4; void playSfx('applause', near * 0.45, 3.5); }
+  });
 
   // ---- the follow spots: a beam from each tripod's lamp to Bips, and a real spot from one of them
   const beams = FOLLOW.map((x) => {

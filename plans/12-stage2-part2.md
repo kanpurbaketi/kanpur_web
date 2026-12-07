@@ -241,6 +241,12 @@ a switch:
    Ambassador with its red light at the kerb, the two escorts, 45 s of keeping them clear, a full bar restarting the
    part), `src/ui/pressure.ts`; the stage's side steps rebuilt to climb toward the stage. Test start 5. Still to come:
    Bips' costume and the guards in black safari, the crowd's chanting. The PA, Bahubali and Sharma ji now wear the user's own models (pa_rig, bahubali_rig, politician_rig).
+   *Changed (2026-12-07), from the user's map:* the gate's corridor is fenced with barriers from the outer sheet to the
+   main barrier's gap (`CORRIDOR` in `bsVenue.ts`; the left one broken at the staff gap, f 5.9–7.3), the poor crowd stands
+   either side of it in both bands, and the fans come from there: they walk to a point on the corridor's barrier or the
+   main barrier's front near the gate, climb it (grab, then over) and run for the VIP. Vicky's shove on a climber throws
+   him back over (he lies, gets up and goes home); one already over is shoved as before. Thrown and shoved are counted.
+   Keep-clear uses the same climbers, running through the gap to the stage and the sofas. The fans in the chairs are gone.
 6. **The show and mission 4** (beats 21–22): the swagat, the dance, spotlights, music, the barrier jumpers.
    *Built (2026-12-07):* `src/game/story/stage2d.ts` (the anchor up the side steps with the hand mic, the swagat and
    Bips called on, applause; Bips dancing across the stage, the follow spots' beams and a real spot on her, the audience

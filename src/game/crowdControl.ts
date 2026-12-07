@@ -6,9 +6,11 @@ import { Person } from '../world/person';
 /*
  Crowd control (stage 2, beats 18-20; plans/12-stage2-part2.md, 5): fans who run at a VIP (Bips, Sharma ji), and Vicky's
  shove, which sends them reeling back. Nobody is hurt.
-   Fans     a pool of rigged crowd people. One comes out of the crowd somewhere near a VIP, runs at them and, once on
-            them, presses (arms going, shouting) until shoved off. A shoved fan staggers back (now and then falls and
-            gets up), then either gives up and goes back into the crowd or comes again.
+   Fans     a pool of rigged crowd people. One comes out of the poor crowd by the gate (the user's map: either side of
+            the corridor, in both bands, and the barrier's front by its gap), goes to the steel barrier, climbs it and
+            runs at a VIP; once on them, presses (arms going, shouting) until shoved off. Vicky's shove while one is on the
+            barrier throws him back over it (he lands outside, gets up, goes back into the crowd); once over, it sends
+            him reeling (now and then falling), after which he gives up (out by the arch) or comes again.
    VIPs     whoever the fans want: where they run to (`reach`, the foot of the stage for Bips up on it), and whether
             anybody is on them (an escort stops while a fan is on its VIP).
    pressure how close they get: each fan on a VIP fills it, none lets it drain; full is the mission failed.
@@ -25,7 +27,7 @@ export interface Vip {
   hold?: number;
 }
 
-type State = 'gone' | 'run' | 'press' | 'reel' | 'down' | 'up' | 'cool' | 'leave';
+type State = 'gone' | 'go' | 'grab' | 'over' | 'thrown' | 'lie' | 'run' | 'press' | 'reel' | 'down' | 'up' | 'cool' | 'leave';
 
 interface Fan {
   p: Person;
@@ -39,6 +41,12 @@ interface Fan {
   /** the place in the crowd they came out of (and go back to) */
   home: THREE.Vector3;
   speed: number;
+  /** where they climb (null: they came straight out, no barrier between) */
+  pt: JumpPoint | null;
+  /** over the barrier (inside, with the VIPs) */
+  inside: boolean;
+  /** the climb's and the throw's ends */
+  a: THREE.Vector3; b: THREE.Vector3;
 }
 
 const PRESS_R = 1.05;           // m from a VIP: a fan this close is on them
@@ -46,6 +54,8 @@ const SHOVE_REACH = 1.9;        // m in front of Vicky
 const GUARD_EVERY = 5.5;        // s between a guard's shoves (each guard)
 const PRESS_FILL = 0.05;        // pressure per second per fan on a VIP
 const PRESS_DRAIN = 0.1;        // pressure lost per second with nobody on them
+/** who Vicky's shove can take: on the barrier (thrown back over), or over it and after a VIP (sent reeling) */
+const SHOVABLE = new Set<State>(['grab', 'over', 'run', 'press', 'cool']);
 
 export class Fans {
   readonly fans: Fan[] = [];
@@ -53,11 +63,22 @@ export class Fans {
   guards: Person[] = [];
   /** 0..1: full is failed */
   pressure = 0;
+  /** pressure per second for each fan on a VIP; seconds between a guard's shoves */
+  fill = PRESS_FILL;
+  guardEvery = GUARD_EVERY;
   /** coming out now: how many at once at most, and seconds between one and the next */
   most = 0;
   every = 3;
-  /** places in the crowd a fan can come out of (world, on the ground) */
+  /** places in the crowd a fan can come out of (world, on the ground), with nothing to climb */
   spawns: THREE.Vector3[] = [];
+  /** places on the barrier a fan climbs at (used before `spawns`; its `in` is what is measured from the VIP) */
+  points: JumpPoint[] = [];
+  /** a fan going from `p` to `to` past the fences: where to go first (the barrier's gap), or null: straight there */
+  route: ((p: THREE.Vector3, to: THREE.Vector3) => THREE.Vector3 | null) | null = null;
+  /** where a fan who is inside leaves by (and is gone) */
+  exit: THREE.Vector3 | null = null;
+  /** thrown back over the barrier by Vicky */
+  thrown = 0;
   /** a spawn is only used this far (m) from the VIP it is for */
   spawnNear = 4.5;
   spawnFar = 16;
@@ -74,7 +95,7 @@ export class Fans {
       p.talkClip = null;
       p.visible = false;
       world.add(a.root);
-      this.fans.push({ p, state: 'gone', t: 0, vip: null, ang: 0, vx: 0, vz: 0, home: new THREE.Vector3(), speed: 3 });
+      this.fans.push({ p, state: 'gone', t: 0, vip: null, ang: 0, vx: 0, vz: 0, home: new THREE.Vector3(), speed: 3, pt: null, inside: true, a: new THREE.Vector3(), b: new THREE.Vector3() });
     }
   }
 
@@ -97,9 +118,33 @@ export class Fans {
 
   private spawn(): void {
     const free = this.fans.find((f) => f.state === 'gone');
-    if (!free || !this.vips.length || !this.spawns.length) return;
+    if (!free || !this.vips.length || (!this.spawns.length && !this.points.length)) return;
     const vip = this.vips[Math.floor(Math.random() * this.vips.length)];
     const at = this.reachOf(vip), r = this.ramu.position;
+    if (this.points.length) {
+      // a place on the barrier nobody is climbing at, near enough to the VIP, its crowd side not right under Vicky's nose
+      const busy = new Set(this.fans.filter((f) => f.state !== 'gone' && f.pt).map((f) => f.pt));
+      const ok = this.points.filter((q) => {
+        const d = Math.hypot(q.in.x - at.x, q.in.z - at.z);
+        return !busy.has(q) && d > this.spawnNear && d < this.spawnFar && Math.hypot(q.from.x - r.x, q.from.z - r.z) > 2.2;
+      });
+      if (!ok.length) return;
+      const q = ok[Math.floor(Math.random() * ok.length)];
+      free.pt = q;
+      free.inside = false;
+      free.home.copy(q.from);
+      free.p.place(q.from.x, q.from.z, free.p.towards(q.out.x, q.out.z));
+      free.p.position.y = 0;
+      free.p.visible = true;
+      free.p.idle();
+      free.p.walkTo(q.out.x, q.out.z, 2.0 + Math.random() * 0.6);
+      free.vip = vip;
+      free.ang = Math.atan2(q.in.x - at.x, q.in.z - at.z) + (Math.random() - 0.5) * 0.9;
+      free.speed = 2.6 + Math.random() * 1.2;
+      free.state = 'go';
+      free.t = 0;
+      return;
+    }
     // a place in the crowd near enough to the VIP, and not right under Vicky's nose
     const ok = this.spawns.filter((s) => {
       const d = Math.hypot(s.x - at.x, s.z - at.z);
@@ -107,6 +152,8 @@ export class Fans {
     });
     if (!ok.length) return;
     const s = ok[Math.floor(Math.random() * ok.length)];
+    free.pt = null;
+    free.inside = true;
     free.home.copy(s);
     free.p.place(s.x, s.z, free.p.towards(at.x, at.z));
     free.p.position.y = 0;
@@ -130,6 +177,29 @@ export class Fans {
     else { f.p.gesture('hit2', `reel${Math.random()}`, 1.1); f.state = 'reel'; f.t = 1.0; }
   }
 
+  /** on the barrier: thrown back over it, to land on his back outside */
+  private throwBack(f: Fan): void {
+    const q = f.pt!;
+    f.a.copy(f.p.position);
+    f.b.copy(q.out).addScaledVector(q.out.clone().sub(q.in).setY(0).normalize(), 1.1);
+    f.p.place(f.a.x, f.a.z, f.p.towards(this.ramu.position.x, this.ramu.position.z));
+    f.p.gesture('fall', `ft${Math.random()}`, 99);
+    f.p.face.talking = false;
+    f.state = 'thrown'; f.t = 0;
+    f.inside = false;
+    this.thrown++;
+  }
+
+  /** a fan who has given up: back into the crowd (outside), or out by the exit (inside) */
+  private goHome(f: Fan): void {
+    f.state = 'leave';
+    f.p.idle();
+    f.p.face.talking = false;
+    const to = f.inside && this.exit ? this.exit : f.home;
+    const via = f.inside ? this.route?.(f.p.position, to) : null;
+    f.p.walkTo((via ?? to).x, (via ?? to).z, 1.4);
+  }
+
   update(dt: number): void {
     const ramu = this.ramu;
     // the shove: when his hands get there, whoever is in front of him and within reach goes
@@ -147,11 +217,15 @@ export class Fans {
       const fx = -Math.sin(ramu.facing), fz = -Math.cos(ramu.facing);
       let best: Fan | null = null, bd = SHOVE_REACH;
       for (const f of this.fans) {
-        if (f.state !== 'run' && f.state !== 'press' && f.state !== 'cool') continue;
+        if (!SHOVABLE.has(f.state)) continue;
         const dx = f.p.position.x - ramu.position.x, dz = f.p.position.z - ramu.position.z, d = Math.hypot(dx, dz);
-        if (d < bd && (dx * fx + dz * fz) > d * 0.25) { best = f; bd = d; }
+        if (d < bd && (dx * fx + dz * fz) > d * 0.2) { best = f; bd = d; }
       }
-      if (best) { this.shove(best, ramu.position.x, ramu.position.z, true); this.shoved++; this.onShove?.(); }
+      if (best) {
+        if (best.state === 'grab' || best.state === 'over') this.throwBack(best);
+        else this.shove(best, ramu.position.x, ramu.position.z, true);
+        this.shoved++; this.onShove?.();
+      }
     }
 
     // more of them come out of the crowd while the phase wants them
@@ -167,8 +241,40 @@ export class Fans {
       const p = f.p, at = f.vip ? this.reachOf(f.vip) : p.position;
       f.t -= dt;
       switch (f.state) {
+        case 'go':
+          // up to the barrier, then hands on the top bar
+          if (!p.walking) { p.faceTowards(f.pt!.in.x, f.pt!.in.z); p.gesture('pick_up', `fg${Math.random()}`, CLIMB_GRAB + 0.3); f.state = 'grab'; f.t = CLIMB_GRAB; }
+          break;
+        case 'grab':
+          if (f.t <= 0) { f.a.copy(p.position); p.gesture('jump', `fj${Math.random()}`, CLIMB_OVER + 0.2); f.state = 'over'; f.t = CLIMB_OVER; }
+          break;
+        case 'over': {
+          // up and over the top bar (1.1 m), down inside
+          const k = Math.min(1, 1 - f.t / CLIMB_OVER), q = f.pt!;
+          p.position.x = f.a.x + (q.in.x - f.a.x) * k;
+          p.position.z = f.a.z + (q.in.z - f.a.z) * k;
+          p.position.y = Math.sin(k * Math.PI) * 1.05;
+          if (k >= 1) { p.position.y = 0; f.inside = true; f.state = 'run'; p.idle(); }
+          break;
+        }
+        case 'thrown': {
+          // flung back over the bar, landing on his back outside
+          f.t += 2 * dt;                      // (counting up: f.t went down by dt above)
+          const k = Math.min(1, f.t / THROW_SECS);
+          p.position.x = f.a.x + (f.b.x - f.a.x) * k;
+          p.position.z = f.a.z + (f.b.z - f.a.z) * k;
+          p.position.y = Math.sin(k * Math.PI) * 1.2;
+          if (k >= 1) { p.position.y = 0; f.state = 'lie'; f.t = 1.4; }
+          break;
+        }
+        case 'lie':
+          if (f.t <= 0) { p.gesture('get_up', `fu${Math.random()}`, 2.2); f.state = 'up'; f.t = 2.2; }
+          break;
         case 'run': {
-          // to their place round the VIP (which moves), running, then walking the last bit
+          // to their place round the VIP (which moves), running, then walking the last bit; through the barrier's gap
+          // if it is between them
+          const via = this.route?.(p.position, at);
+          if (via) { p.walkTo(via.x, via.z, f.speed); break; }
           const gx = at.x + Math.sin(f.ang) * PRESS_R * 0.85, gz = at.z + Math.cos(f.ang) * PRESS_R * 0.85;
           const d = Math.hypot(gx - p.position.x, gz - p.position.z);
           p.walkTo(gx, gz, d > 2 ? f.speed : 1.3);
@@ -201,38 +307,48 @@ export class Fans {
           break;
         }
         case 'up':
-          if (f.t <= 0) { f.state = 'cool'; f.t = 1 + Math.random() * 1.5; p.idle(); p.faceTowards(at.x, at.z); }
-          break;
-        case 'cool':
-          // a moment's thought: again (while the phase wants them), or back into the crowd
           if (f.t <= 0) {
-            if (this.most > 0 && Math.random() < 0.55) { f.state = 'run'; f.speed = 2.4 + Math.random(); }
-            else { f.state = 'leave'; p.walkTo(f.home.x, f.home.z, 1.4); }
+            if (!f.inside) { this.goHome(f); break; }        // thrown back out: back into the crowd
+            f.state = 'cool'; f.t = 1 + Math.random() * 1.5; p.idle(); p.faceTowards(at.x, at.z);
           }
           break;
-        case 'leave':
-          if (!p.walking) { f.state = 'gone'; p.visible = false; }
+        case 'cool':
+          // a moment's thought: again (while the phase wants them), or give up
+          if (f.t <= 0) {
+            if (this.most > 0 && Math.random() < 0.55) { f.state = 'run'; f.speed = 2.4 + Math.random(); }
+            else this.goHome(f);
+          }
           break;
+        case 'leave': {
+          if (p.walking) break;
+          // past the gap on the way out: on to the exit
+          const to = f.inside && this.exit ? this.exit : f.home;
+          if (Math.hypot(to.x - p.position.x, to.z - p.position.z) > 0.5) {
+            const via = f.inside ? this.route?.(p.position, to) : null;
+            p.walkTo((via ?? to).x, (via ?? to).z, 1.4);
+          } else { f.state = 'gone'; p.visible = false; }
+          break;
+        }
       }
       p.update(dt);
     }
 
     // the guards: now and then one shoves a fan off the VIP he's with
     for (const g of this.guards) {
-      let t = (this.guardT.get(g) ?? GUARD_EVERY * Math.random()) - dt;
+      let t = (this.guardT.get(g) ?? this.guardEvery * Math.random()) - dt;
       if (t <= 0) {
         const f = this.nearest(g.position.x, g.position.z, 1.8, true);
         if (f) {
           g.faceTowards(f.p.position.x, f.p.position.z);
           g.gesture('shove', `gs${Math.random()}`, 1.1);
           this.shove(f, g.position.x, g.position.z, false);
-          t = GUARD_EVERY;
+          t = this.guardEvery;
         } else t = 0.5;
       }
       this.guardT.set(g, t);
     }
 
-    this.pressure = Math.max(0, Math.min(1, this.pressure + (pressing ? pressing * PRESS_FILL : -PRESS_DRAIN) * dt));
+    this.pressure = Math.max(0, Math.min(1, this.pressure + (pressing ? pressing * this.fill : -PRESS_DRAIN) * dt));
   }
 
   /** a shove of Vicky's landed (a sound, a count) */
@@ -242,7 +358,7 @@ export class Fans {
   private nearest(x: number, z: number, r: number, pressing = false): Fan | null {
     let best: Fan | null = null, bd = r;
     for (const f of this.fans) {
-      if (pressing ? f.state !== 'press' : f.state !== 'run' && f.state !== 'press' && f.state !== 'cool') continue;
+      if (pressing ? f.state !== 'press' : !SHOVABLE.has(f.state)) continue;
       const d = Math.hypot(f.p.position.x - x, f.p.position.z - z);
       if (d < bd) { best = f; bd = d; }
     }
@@ -255,7 +371,8 @@ export class Fans {
     for (const f of this.fans) {
       if (f.state === 'gone' || f.state === 'leave') continue;
       f.p.face.talking = false;
-      if (f.state === 'run' || f.state === 'press' || f.state === 'cool') { f.state = 'leave'; f.p.idle(); f.p.walkTo(f.home.x, f.home.z, 1.4); }
+      if (f.state === 'go' || f.state === 'grab') { f.p.position.y = 0; this.goHome(f); }     // (not over yet: back into the crowd)
+      else if (f.state === 'run' || f.state === 'press' || f.state === 'cool') this.goHome(f);
     }
   }
 }

@@ -8,7 +8,7 @@ import { STAGE_F0, STAGE_H, STEPS_F } from '../../world/bsPark';
 import { addFigures, ONLOOKER, type Spot } from '../../world/figures';
 import { Person } from '../../world/person';
 import { cloneCar, loadPBR } from '../../world/vehicleModels';
-import { Escort, Fans, type Vip } from '../crowdControl';
+import { Escort, Fans, type JumpPoint, type Vip } from '../crowdControl';
 import type { Director } from './director';
 import { playSfx } from './sfx';
 import { stage2d } from './stage2d';
@@ -16,12 +16,15 @@ import type { StoryHooks } from './stage1';
 
 /*
  Stage 2, part 2, beats 18-20 (plans/12-stage2-part2.md): the guests.
-   the crowd   the chairs filled, the poor crowd standing between the barrier and the inner kanat (still figures)
+   the crowd   the chairs filled, the poor crowd standing between the barrier and the inner kanat, and either side of
+               the corridor between the two kanats (still figures)
    Bips        a white SUV pulls up at the kerb outside the arch; she gets out with two bodyguards. Mission: escort her
                in, along the barrier's inside to the steps at the stage's right, shoving the fans off her
                (src/game/crowdControl.ts). Up the steps; she waits at the back of the stage
    Sharma ji   his black Ambassador with the red light, Bahubali and two guards: up the aisle to his sofa, the same again
    keep clear  fans keep coming at both of them (the foot of the stage, the sofas) for 45 s
+ The fans (the user's map): the poor crowd by the gate, either side of the corridor and at the barrier's front by its
+ gap, climbs the steel barrier at the VIPs. Vicky's shove while one is on it throws him back over.
  The fans' pressure bar full: failed, and that part starts again. Test start 5: at the gate, the guests on their way.
 */
 
@@ -54,7 +57,20 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
   d.frame.add((dt) => { for (const p of people) if (p.visible) p.update(dt); });
 
   const fans = new Fans([...fanBoys, ...fanUncles, ...fanGirls].sort(() => Math.random() - 0.5), world, ramu);
-  fans.spawns = fanSpawns(L);
+  fans.points = fanPoints(L);
+  {
+    // past the fences: in or out of the barrier's gap, never through a barrier
+    const O = L(0, 0), F = L(0, 1).sub(O), X = L(1, 0).sub(O);
+    const fOf = (p: THREE.Vector3) => (p.x - O.x) * F.x + (p.z - O.z) * F.z, xOf = (p: THREE.Vector3) => (p.x - O.x) * X.x + (p.z - O.z) * X.z;
+    const inner = L(0, 13.1), outer = L(0, 11.9);
+    fans.route = (p, to) => {
+      const a = fOf(p), b = fOf(to), x = Math.abs(xOf(p));
+      if (a < 12.5 && b > 12.5) return a < 11.7 || x > 0.9 ? outer : inner;      // up the corridor, then through
+      if (a > 12.5 && b < 12.5) return a > 13.3 || x > 0.9 ? inner : outer;      // to the gap, then out
+      return null;
+    };
+    fans.exit = L(0, -0.8);                                                         // given up: out by the arch
+  }
   fans.onShove = () => void playSfx('thud', 0.55);
   let fansOn = false;
   d.frame.add((dt) => { if (fansOn) fans.update(dt); });
@@ -167,7 +183,8 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     fans.reset();
     fans.vips = [bipsAtStage, sharmaAtSofa];
     fans.guards = [];
-    fans.spawnNear = 4; fans.spawnFar = 14;
+    fans.spawnNear = 0; fans.spawnFar = 80;           // (from the gate, all the way in to them)
+    fans.fill = 0.05; fans.guardEvery = 5.5;
     fansOn = true;
     let left = 45, failed = false;
     const tick = (dt: number) => {
@@ -249,16 +266,18 @@ async function escortMission(d: Director, ramu: Ramu, park: BsPark, fans: Fans, 
     fans.reset();
     fans.vips = [s.vip];
     fans.guards = s.guards;
-    fans.spawnNear = 4.5; fans.spawnFar = 13;
+    fans.spawnNear = 1.5; fans.spawnFar = 11;
+    fans.fill = 0.14; fans.guardEvery = 9;            // (short and sharp: the corridor is soon walked)
     s.setFans(true);
     const escort = new Escort(s.vip, s.path, s.guards, fans);
     let failed = false;
     const tick = () => {
       escort.update();
-      // the fans come once they are in, through the corridor; more of them further in
+      // the poor crowd by the gate comes over the barrier at them while they are in its reach: from the outer sheet in
+      // to the chairs (the user's map); the ones already over chase on after that
       const fIn = (vip.position.x - park.at(0, 0).x) * park.inward.x + (vip.position.z - park.at(0, 0).z) * park.inward.z;
-      fans.most = fIn < 9 ? 0 : fIn < 20 ? 3 : 4;
-      fans.every = 2.4;
+      fans.most = fIn < 2.5 || fIn > 16 ? 0 : 4;
+      fans.every = 1.4;
       pressure(t('cc.pressure'), fans.pressure);
       if (fans.pressure >= 1) failed = true;
     };
@@ -328,7 +347,7 @@ export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
   // the chairs: SF0 + 1.2 to SF1 - 2.8, every 1.05 m; across every 0.62 m, the aisle clear (src/world/bsPark.ts)
   for (let f = 15.2; f < 31.2; f += 1.05) for (let s = -9.2; s <= 9.2 + 1e-3; s += 0.62) {
     if (Math.abs(s) < 1.1) continue;
-    if (isFanSeat(s, f) || h(s, f) < 0.14) continue;
+    if (h(s, f) < 0.14) continue;
     const p = L(s, f + 0.06);
     spots.push({ x: p.x, y: 0, z: p.z, ry: toStage(p, s), pose: 'chair', n: n++ });
   }
@@ -342,6 +361,10 @@ export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
   };
   band(-20.8, -3.8, 9.3, 12.0, 0.85);
   band(3.8, 20.8, 9.3, 12.0, 0.85);
+  // and between the two sheets, either side of the corridor (on its right, a lane left clear from the staff gap)
+  band(3.8, 15.6, 5.1, 8.0, 0.85);
+  band(-15.6, -3.8, 5.0, 5.7, 0.85);
+  band(-15.6, -3.8, 7.6, 8.1, 0.85);
   band(-20.8, -15.8, 12.8, 34, 0.85);
   band(17.2, 20.8, 12.8, 34, 0.85);
   const seated = new THREE.Group(), upA = new THREE.Group(), upB = new THREE.Group();
@@ -365,15 +388,17 @@ export function seatAudience(park: BsPark, world: THREE.Object3D): Audience {
   };
 }
 
-/** the seats left empty for the fans to come out of: next to the aisle */
-const isFanSeat = (s: number, f: number) => (Math.abs(s) < 2.5 || s < -8.5) && Math.round((f - 15.2) / 1.05) % 2 === 0;
-
-/** where the fans come out of the crowd: the empty seats by the aisle and at the right-hand end of the rows, the crowd's edge by the gap */
-function fanSpawns(L: L): THREE.Vector3[] {
-  const out: THREE.Vector3[] = [];
-  for (let f = 15.2; f < 31.2; f += 1.05) for (let s = -9.2; s <= 9.2 + 1e-3; s += 0.62) {
-    if (Math.abs(s) >= 1.1 && isFanSeat(s, f)) out.push(L(s, f));
-  }
-  for (const x of [-5, -4, 4, 5]) out.push(L(x, 11.6));
+/**
+ Where the fans climb (the user's map): the corridor's barriers, either side, in both bands (on its right, not at the
+ staff gap), and the barrier's front either side of its gap. Each: outside it, inside it, and where in the crowd he
+ comes from.
+*/
+function fanPoints(L: L): JumpPoint[] {
+  const out: JumpPoint[] = [];
+  const h = (a: number) => { const v = Math.sin(a * 91.7) * 43758.5453; return v - Math.floor(v); };
+  const side = (s: number, f: number) => out.push({ out: L(s * 3.35, f), in: L(s * 2.25, f), from: L(s * (4.6 + h(f * s) * 1.4), f + (h(f + s) - 0.5) * 0.5), run: [] });
+  for (const f of [5.3, 6.6, 7.8, 9.4, 10.5, 11.5]) side(1, f);
+  for (const f of [5.2, 7.9, 9.4, 10.5, 11.5]) side(-1, f);
+  for (const x of [3.7, 5.3, -3.7, -5.3]) out.push({ out: L(x, 11.95), in: L(x, 13.05), from: L(x + Math.sign(x) * 0.9, 10.1), run: [] });
   return out;
 }

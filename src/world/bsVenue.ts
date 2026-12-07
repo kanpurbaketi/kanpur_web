@@ -12,9 +12,11 @@ import { halos, type LightSource } from './night';
    the inner kanat     a second sheet wall inside it; between the two, on the stage's right, the generator room
    the barrier         steel crowd fencing round the chairs, the sofas, the stage and the speakers; the poor crowd
                        stands between it and the inner kanat, and jumps it (mission 4)
-   the gate            the marigold arch (bsPark.ts), then a corridor between kanat walls in through both sheets to
-                       the barrier's own gap at the chairs; metal-detector frames at the outer gate; a staff gap in the
-                       corridor's right wall, between the two sheets, the way to the generator room
+   the gate            the marigold arch (bsPark.ts), then a corridor in through both sheets to the barrier's own gap
+                       at the chairs: kanat walls from the arch to the outer sheet, steel barrier from there on (the poor
+                       crowd stands either side of it in both bands, and climbs it at the VIPs: crowdControl.ts);
+                       metal-detector frames at the outer gate; a staff gap in the corridor's right barrier, between the
+                       two sheets, the way to the generator room
    inside              the speakers and a woofer stack left of the stage, two tents behind them, a kanat partition
                        right of the stage, a mixing desk at the back of the chairs
    the generator room  a brick shed with a tin roof, its door facing the inner kanat; the generator inside, its cables
@@ -43,6 +45,8 @@ const KANAT_H = 2.4, BARRIER_H = 1.1;
 export const OUTER: P2[] = [[-2.8, 4.5], [-17, 4.5], [-30, 12], [-30, 53.5], [26, 53.5], [26, 17], [18, 4.5], [2.8, 4.5]];
 export const INNER: P2[] = [[-2.8, 8.5], [-21.5, 8.5], [-21.5, 42], [-21.5, 45], [-21.5, 49.5], [21.5, 49.5], [21.5, 8.5], [2.8, 8.5]];
 export const BARRIER: P2[] = [[-2, 12.5], [-15, 12.5], [-15, 45.5], [16.5, 45.5], [16.5, 12.5], [2, 12.5]];
+/** the corridor's barriers (x, f), from the outer sheet in to the barrier's gap; the right one broken by the staff gap */
+export const CORRIDOR: P2[][] = [[[2.8, 4.5], [2.8, 12], [2, 12.5]], [[-2.8, 4.5], [-2.8, 5.9]], [[-2.8, 7.3], [-2.8, 12], [-2, 12.5]]];
 /** the inner kanat's panel that tears (from, to), opposite the generator room's door */
 const TEAR: [P2, P2] = [[-21.5, 42], [-21.5, 45]];
 /** the generator room: x0..x1, f0..f1; its door on the x1 wall, f from DOOR[0] to DOOR[1] */
@@ -73,6 +77,8 @@ export interface Venue {
   readonly barrierGap: THREE.Vector3;
   /** the barrier's sides as world segments (where the poor crowd stands outside and jumps it) */
   readonly barrier: [THREE.Vector3, THREE.Vector3][];
+  /** the corridor's barriers (world segments): the poor crowd climbs them at the VIPs */
+  readonly corridor: [THREE.Vector3, THREE.Vector3][];
   /** the poor crowd's ground: is this world point between the barrier and the inner kanat? */
   inCrowdBand(x: number, z: number): boolean;
   /** the tear's collision wall's index in park.walls (taken out when it tears) */
@@ -119,9 +125,9 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
   kanat(OUTER);
   const seg = (pts: P2[], i: number) => [pts[i], pts[i + 1]] as [P2, P2];
   kanat(INNER, [INNER[2], INNER[3]]);
-  // the corridor from the arch in through both sheets: its left wall whole, its right wall open between the sheets (staff)
-  kanat([[2.8, 0], [2.8, 4.5]]); kanat([[2.8, 4.5], [2.8, 8.5]]);
-  kanat([[-2.8, 0], [-2.8, 4.5]]); kanat([[-2.8, 7.6], [-2.8, 8.5]]);
+  // the corridor from the arch to the outer sheet (barrier from there in: below)
+  kanat([[2.8, 0], [2.8, 4.5]]);
+  kanat([[-2.8, 0], [-2.8, 4.5]]);
   // the partition right of the stage, between it and the barrier's far side (the steps are inside it)
   kanat([[-10.6, STAGE_F1 - 4.5], [-10.6, 45.5]]);
 
@@ -134,9 +140,9 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
   const tearWall = wallSeg(ta, tb, KANAT_H);
   void seg;
 
-  // ---------------- the barrier: steel crowd fencing, panels 2.2 m, bars, angled feet
-  for (let i = 0; i + 1 < BARRIER.length; i++) {
-    const a = BARRIER[i], b = BARRIER[i + 1];
+  // ---------------- the barrier: steel crowd fencing, panels 2.2 m, bars, angled feet; round the chairs, and the corridor's
+  const fence = (pts: P2[]) => { for (let i = 0; i + 1 < pts.length; i++) fenceSeg(pts[i], pts[i + 1]); };
+  const fenceSeg = (a: P2, b: P2) => {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2.2));
     const ux = (b[0] - a[0]) / L, uf = (b[1] - a[1]) / L;
     for (let k = 0; k < n; k++) {
@@ -149,7 +155,9 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
       for (const s of [s0 + 0.05, s1 - 0.05]) { const q = p(s, 0.02); rod(V(q.x + uf * 0.35, 0.02, q.z - ux * 0.35), V(q.x - uf * 0.35, 0.02, q.z + ux * 0.35), 0.02, K.galv, 4); }
     }
     wallSeg(a, b, BARRIER_H, 0.1);
-  }
+  };
+  fence(BARRIER);
+  for (const c of CORRIDOR) fence(c);
 
   // ---------------- the gate's security: two door-frame metal detectors at the outer gate, a table
   for (const x of [-1.2, 1.2]) {
@@ -300,6 +308,7 @@ export function buildVenue(park: BsPark, c: Ctx): Venue {
     staffGap: W(-2.8, 6.6),
     barrierGap: W(0, 12.5),
     barrier: BARRIER.slice(0, -1).map((a, i) => [W(a[0], a[1]), W(BARRIER[i + 1][0], BARRIER[i + 1][1])] as [THREE.Vector3, THREE.Vector3]),
+    corridor: CORRIDOR.flatMap((c) => c.slice(0, -1).map((a, i) => [W(a[0], a[1]), W(c[i + 1][0], c[i + 1][1])] as [THREE.Vector3, THREE.Vector3])),
     inCrowdBand(x: number, z: number) {
       const [lx, lf] = local(x, z);
       const inInner = lx > -21.5 && lx < 21.5 && lf > 8.5 && lf < 49.5;

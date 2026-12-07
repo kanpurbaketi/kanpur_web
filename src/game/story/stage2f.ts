@@ -6,10 +6,11 @@ import { makeActors } from '../../world/actors';
 import type { BsPark } from '../../world/bsPark';
 import { STAGE_H } from '../../world/bsPark';
 import { gltfLoader } from '../../world/gltf';
+import { findBone } from '../../world/handProp';
 import { Person } from '../../world/person';
 import { Daakus } from '../daakus';
 import { seatingRoute } from '../seating';
-import { gunAt, handsUp, Hostages } from '../hostages';
+import { ClipGuard, gunAt, handsUp, Hostages } from '../hostages';
 import type { Director } from './director';
 import { playSfx } from './sfx';
 import type { StoryHooks } from './stage1';
@@ -287,6 +288,84 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     combat.gun.choose('revolver');
   }
 
+  /** Bips up to his side, her thanks, a kiss on his cheek (her spine and neck bent: no clip), and off behind the stage */
+  async function kissAndHide(): Promise<void> {
+    const guard = new ClipGuard(bips.actor.root, /(Spine\d?|Neck|Head)$/);
+    let kiss = 0, toes = 0;
+    const lean = () => {
+      guard.begin();
+      if (kiss > 0) {
+        // in close, up on her toes: a little forward from the waist, the head tipped up and turned to his cheek
+        for (const [name, a] of [['Spine', 0.05], ['Spine1', 0.06], ['Spine2', 0.05], ['Neck', -0.08], ['Head', -0.16]] as const) findBone(bips.actor.root, name)?.rotateX(a * kiss);
+        findBone(bips.actor.root, 'Head')?.rotateY(0.35 * kiss);
+        bips.actor.root.position.y = toes + 0.06 * kiss;
+        bips.actor.root.updateMatrixWorld(true);
+      }
+      guard.end();
+    };
+    // (she goes round the chairs and the stage, not through them)
+    const keepOut = () => {
+      if (!bips.visible) return;
+      const [x, z] = combat.world.resolve(bips.position.x, bips.position.z, 0.28, bips.position.y);
+      bips.position.x = x; bips.position.z = z;
+    };
+    d.frame.add(lean);
+    d.frame.add(keepOut);
+    // (a walk that can't get there, round something in the way, or skipped: she is put there)
+    const walk = async (p: THREE.Vector3, speed: number) => {
+      bips.walkTo(p.x, p.z, speed);
+      const t0 = performance.now(), most = 1000 * (2.5 + Math.hypot(p.x - bips.position.x, p.z - bips.position.z) / speed);
+      await d.until(() => !bips.walking || d.skipped || performance.now() - t0 > most);
+      if (bips.walking || d.skipped) { bips.place(p.x, p.z); bips.idle(); }
+    };
+    await d.scene(async () => {
+      ramu.lowerGun();
+      const me = ramu.position.clone(), f = new THREE.Vector3(-Math.sin(ramu.facing), 0, -Math.cos(ramu.facing));
+      const left = new THREE.Vector3(f.z, 0, -f.x);
+      bips.position.y = combat.world.floorAt(bips.position.x, bips.position.z, bips.position.y + 0.6);
+      const by = me.clone().addScaledVector(left, 0.62), close = me.clone().addScaledVector(left, 0.36).addScaledVector(f, 0.12);
+      // the two of them face to face across `left`: the camera off to the side (`f`), both in profile
+      const mid = (y: number) => me.clone().addScaledVector(left, 0.31).setY(me.y + y);
+      d.shot({ pos: mid(1.55).addScaledVector(f, 3.0), look: mid(1.2), fov: 38 }, 0);
+      await walk(by, 1.6);
+      bips.faceTowards(me.x, me.z);
+      ramu.faceTowards(by.x, by.z);
+      d.shot({ pos: mid(1.6).addScaledVector(f, 1.7), look: mid(1.5), fov: 32 }, 0);
+      await d.say('bips', bips.face, 'chhup');
+      // in to his cheek
+      bips.walkTo(close.x, close.z, 0.6);
+      await d.wait(0.5);
+      bips.place(close.x, close.z); bips.idle(); bips.faceTowards(me.x + f.x * 0.12, me.z + f.z * 0.12);
+      toes = bips.actor.root.position.y;
+      await d.tween(0.5, (k) => { kiss = k; });
+      await d.wait(0.7);
+      await d.tween(0.4, (k) => { kiss = 1 - k; });
+      kiss = 0;
+      // off round the stage's left side (its steps are on the right) to the back of it
+      const side = L(10.6, 37.2), back = L(9.6, 45.5), hide = L(4.0, 46.5);
+      bips.walkTo(side.x, side.z, 3.4);
+      await d.wait(0.5);
+      ramu.faceTowards(side.x, side.z);
+      // over his shoulder as she goes
+      const to = new THREE.Vector3(side.x - me.x, 0, side.z - me.z).normalize();
+      d.shot({ pos: me.clone().addScaledVector(to, -1.8).add(new THREE.Vector3(-to.z * 0.6, 0, to.x * 0.6)).setY(me.y + 1.75), look: side.clone().setY(1.2), fov: 46 }, 0);
+      // (she goes on round to the back on her own, out of sight when she gets there)
+      void (async () => {
+        await walk(side, 3.4);
+        await walk(back, 3.4);
+        await walk(hide, 2.4);
+        bips.visible = false;
+        d.frame.delete(keepOut);
+      })();
+      await d.wait(3.0);
+      d.shot(d.front(ramu, { dist: 1.8, side: 0.5, drop: 0.15, fov: 40 }), 0);
+      await d.say('vicky', ramu.face, 'ab_netaji');
+    });
+    kiss = 0;
+    await d.wait(0.15);
+    d.frame.delete(lean);
+  }
+
   function why(): string | null {
     if (bipsDown) return performance.now() - downAt > 1800 ? 'fail.s2.bipsfirst' : null;   // (her fall seen first)
     if (bipsShot) return 'fail.s2.bips';
@@ -294,9 +373,13 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     return null;
   }
 
-  // all down: Bips safe behind him
+  // all down: Bips kisses him and goes to hide behind the stage (plans/13-stage2-part3.md, beat 31b); he goes on alone
   up.delete(anchor);
   anchor.idle();
+  d.frame.delete(follow);
+  if (!skip) await kissAndHide();
+  else bips.visible = false;
+  up.delete(bips);
   hooks.step(7);
   if (!skip) hooks.note('story.s2.part2e');
   await stage2g(d, ramu, park, world, hooks, c, { leader, toz: tozScene, hostages, combat, start, unfollow: () => d.frame.delete(follow) });

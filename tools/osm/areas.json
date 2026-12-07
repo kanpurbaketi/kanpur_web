@@ -6610,9 +6610,9 @@
     26.5215,
     80.3275
    ],
-   "nawabganj_thana": [
-    26.4975,
-    80.3168
+   "kohna_thana": [
+    26.493858,
+    80.319809
    ]
   },
   "water_names": [
@@ -6625,6 +6625,6 @@
     1500
    ]
   ],
-  "note": "Stage 3 (plans/14-stage3-srinivas.md). bbox = [south, west, north, east]: Nawabganj, Atal Ghat, the Ganga Barrage and the Ring Road (the Sitapur road) north of it to the car barrier by the restaurant (scaled off the user's map). Nawabganj thana is not in OSM: placed on the road south from the ghat, to be confirmed."
+  "note": "Stage 3 (plans/14-stage3-srinivas.md). bbox = [south, west, north, east]: Nawabganj, Atal Ghat, the Ganga Barrage and the Ring Road (the Sitapur road) north of it to the car barrier by the restaurant (scaled off the user's map). Kohna thana (Kohna Avenue, Purana Kanpur) from the user's pin."
  }
 }

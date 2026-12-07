@@ -11,7 +11,7 @@ Stage 2 (Vicky, Harsh Nagar) is built. Stage 3 is the user's (2026-12-07), with 
 Srinivas is Ramu's and Vicky's father. The player plays him all stage.
 
 User decisions:
-- **The police station** is the real Nawabganj thana. The chase rides back into the city to it.
+- **The police station** is the real Kohna thana (Kohna Avenue, Purana Kanpur; the user's pin 26.493858, 80.319809). The chase rides back into the city to it.
 - **Srinivas's model** is the user's `assets/shreeniwas/shreeniwas_rigged.fbx` (with its textures in `shreeniwas.zip`).
 - **Swim clips:** the user downloads them from Mixamo (list below).
 - **Mission 3:** he rides home on his scooter.
@@ -24,7 +24,7 @@ User decisions:
 | The barrage (the Eeco stops; the kid is thrown) | the Ganga barrage road, 26.510, 80.3187 | OSM ways 313316069, 949601111 |
 | Sitapur–Kanpur Road, the bombs (4, 7) | the road north over the barrage | user's map 1 |
 | The car barrier and the U-turn (5, 6) | by the restaurant, about 26.522, 80.328 (scaled off the user's map) | user's map 1 |
-| Nawabganj thana | south of the ghat on the road into the city. **Not in OSM.** About 26.494, 80.314 (Nawabganj's health centre is at 26.4957, 80.3113). | to confirm with the user |
+| Kohna thana | 26.493858, 80.319809 (the user's pin), on Kohna Avenue: map (80.6, 1563.3), the road 10 m off. A yellow-walled compound, a red-white-blue arch sign (थाना कोहना, पुलिस कमिश्नरेट कानपुर नगर), police Bolero and Gypsy and bikes along the wall (the user's Street View shots) | confirmed |
 | Prakhar Hospital, Arya Nagar | **not in OSM.** In the Harsh Nagar map's north part, near Chandni Hospital (−2, −485) and Vedanta (43, −393). | user's map 2 |
 | Home | a lane off Eidgah Road near Palika Stadium, in the Harsh Nagar map | user's map 2 |
 
@@ -56,7 +56,7 @@ north by one strip.
 | 7.6 | **The shield** | They carry him along on the scooter. Slow motion: a bullet comes straight at Srinivas from the Eeco; he swings the man in front. The bullet hits the man, who flies off the scooter. |
 | 7.7 | **The sickle** | Srinivas has the sickle. He throws it back where the bullet came from: it spins through the air in slow motion, followed by the camera, and sticks in the shooter's chest. He falls back in the Eeco's window, and the Eeco swerves off the road and stops. |
 | 7.8 | **The ramp** | A second barrier of cars across the road, with a slanted kerb beside it. **Mission:** "Hit the ramp". If he rides up it fast enough (over 40 km/h), the scooter flies over the cars in slow motion and lands. Too slow: he stops at the cars, and it plays again from just before. |
-| 7.9 | **Nawabganj thana** | He rides into the thana's yard. A marker. |
+| 7.9 | **Kohna thana** | He rides into the thana's yard. A marker. |
 | 7.10 | **The kid is left** | **Cutscene.** A constable takes the kid. The kid looks back at Srinivas. |
 | 7.11 | **Mission passed** | |
 | 7.12 | **₹5,000 and a bandage** | The money goes to his wallet (+₹5,000 toast). From here a white bandage is round his head (a cut on his forehead from the bombs). |
@@ -121,7 +121,7 @@ Every cutscene can be skipped, landing in the same end state.
 - A slanted kerb (a wedge, 0.6 m high) beside the second barrier. Fast enough, the scooter leaves it on a ballistic arc
   over the cars; slow motion in the air and a side-on camera; a landing bounce.
 
-### 7. Nawabganj thana
+### 7. Kohna thana
 - A made-up look for the real place: a red-and-cream single-storey building, a "थाना नवाबगंज" board, a yard with a gate,
   a jeep, constables.
 
@@ -137,7 +137,7 @@ Every cutscene can be skipped, landing in the same end state.
 
 ## Assets I need from the user
 - **Mixamo clips** (without skin): Swimming, Treading Water, Swimming To Edge (or a pool climb-out), Diving.
-- **Nawabganj thana's place:** a pin on a map, or confirming about 26.494, 80.314.
+- ~~The thana's place~~: Kohna thana, from the user's pin.
 - **Prakhar Hospital's place:** a pin, if it isn't by Chandni Hospital.
 - Optional: photos of Atal Ghat's steps and the barrage, as for Palika Stadium.
 

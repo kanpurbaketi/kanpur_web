@@ -349,7 +349,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   // ---- 2: cars across the road; the van comes up behind them. Round, past it, and back the other way
   const STOP = S_BARRIER - 14;
   // the way back: from the cars, over the barrage, to the thana
-  const back = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, L.nawabganj_thana]);
+  const back = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, L.kohna_thana]);
   if (!back) throw new Error('stage 3: no road back to the thana');
   if (from <= 4) {
   if (from === 4) {

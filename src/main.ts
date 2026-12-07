@@ -172,7 +172,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (params.has('debug')) (window as unknown as { __lamps: [number, number][] }).__lamps = detail.lamps;
   const world = new CollisionWorld(map);
   if (params.has('debug')) (window as unknown as { __world: CollisionWorld }).__world = world;   // for test scripts
-  for (const [x, z] of city.pillars) world.addPost(x, z, 0.9);
+  for (const [x, z] of city.pillars) world.addPost(x, z, 1.1);          // (the piers are 2.1 m round)
   world.addFloor((x, z) => FOOTPATHS.at(x, z) || null);           // up on the raised footpaths, not in them
   for (const [x, z, r] of detail.obstacles) world.addPost(x, z, r);
   for (const [x, z, r] of litter.heaps) world.addPost(x, z, r * 0.75);

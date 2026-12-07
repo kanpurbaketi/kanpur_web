@@ -181,3 +181,29 @@ The user marked the two gates on a map and sent street photos of BS Park Lane al
 - **The story:** the Eeco comes straight up the lane into Gate 1, then along the forecourt past the hall and across the
   ground to the pavilion. The cut to the pavilion skips it on past the hall. Sharma ji's Ambassador takes the same way in
   and out. Daakus start only at cover that can be seen from the gate (not behind the hall).
+
+## Rework 3: cover, a dark ground, the bullet duel and the hang
+The user asked for these changes after playing it:
+- **Cover:** the daakus hide behind the roller, the football goals, the hall's corners, the washroom in the ground's
+  far corner, the pavilion's ends and the parked Eeco (its sides and back; it is a wall now, for bullets too).
+- **The ground is shut at night:** the floodlights are off. A few dim bulbs are left: over the washroom's doors, at the
+  verandah's ends and on the gate office.
+- **Vehicles and walls:** the viaduct's piers on a narrow lane stand aside, clear of the carriageway, and are posts
+  in the collision world. The Eeco's and the Ambassador's scripted ways keep off walls (and the gate's walls).
+- **The leader:** Vicky's killing bullet is followed in slow motion (the bullet cam).
+- **The PA**, in place of the 20 s headlock:
+  1. **The shove and the shot:** the PA shoves Sharma ji along the front walkway to the parapet ("Enough of your
+     speeches. Go!"), raises his revolver and fires at his back. The game slows to a fifth. The bullet is drawn
+     bigger than life and glows.
+  2. **Bullet on bullet:** Vicky has to hit the PA's bullet before it reaches Sharma ji (mission 9, "Stop the
+     bullet"). If it reaches him or Vicky shoots Sharma ji, the attempt fails and the shove plays again (without
+     the talk).
+  3. **The hang:** Sharma ji goes over the parapet and hangs by his hands from its edge ("Vicky! I can't hold
+     on!"). The PA: "Now you, Bicky!"
+  4. **The fight:** the PA shoots at Vicky from the walkway, two or three shots at a time, then ducks behind the
+     parapet and moves along. Vicky has 30 s to kill him. If the time runs out, Sharma ji falls. If Vicky shoots
+     Sharma ji or is knocked out, the attempt fails. Either way the hang plays again.
+  5. **The pull-up:** the PA goes down. Vicky goes up ("Give me your hand, Sharma ji!") and pulls Sharma ji up over the
+     parapet.
+- **The end** as before, except that Sharma ji walks round Vicky to the car instead of through him.
+

@@ -227,6 +227,23 @@ export class City {
     const CAP: P2[] = [[-1.2, cap0], [1.2, cap0], [3.5, cap1 - 0.55], [3.5, cap1], [-3.5, cap1], [-3.5, cap1 - 0.55]];
     const pier = C('#a9a59c'), deck = C('#b4b0a7');
     const posters = new MeshBuilder();
+    // a pier that would stand on a narrow road's carriageway (no median: a lane under the viaduct) moves aside to its
+    // edge, still under its cap (the cap and the deck stay over the line)
+    const narrow = this.map.roads.filter((r) => DRIVABLE.has(r.cls) && !r.bridge && !r.median && !r.oneway);
+    const aside = (x: number, z: number, dx: number, dz: number): P2 => {
+      const nx = -dz, nz = dx;
+      const onRoad = (px: number, pz: number) => narrow.some((r) => {
+        for (let i = 1; i < r.pts.length; i++) {
+          const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1;
+          const t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / l2));
+          if (Math.hypot(px - ax - ex * t, pz - az - ez * t) < r.w / 2 + 1.25) return true;
+        }
+        return false;
+      });
+      if (!onRoad(x, z)) return [x, z];
+      for (let k = 0.25; k <= 3.2; k += 0.25) for (const e of [1, -1]) if (!onRoad(x + nx * k * e, z + nz * k * e)) return [x + nx * k * e, z + nz * k * e];
+      return [x, z];
+    };
     for (const run of runs) {
       forEachTilePiece(run, (pts, x, z) => {
         const t = tileOf(x, z).flat;
@@ -235,11 +252,12 @@ export class City {
       });
       walkAlong(run, 30, (x, z, dx, dz) => {
         if (this.pillars.some(([px, pz]) => Math.abs(px - x) < 15 && Math.abs(pz - z) < 15)) return;
-        this.pillars.push([x, z]);
+        const [px, pz] = aside(x, z, dx, dz);
+        this.pillars.push([px, pz]);
         const t = tileOf(x, z).flat;
-        t.column(x, z, 1.05, 0, cap0 + 0.1, pier, 14);
+        t.column(px, pz, 1.05, 0, cap0 + 0.1, pier, 14);
         t.extrude([[x - dx * 1.1, z - dz * 1.1], [x + dx * 1.1, z + dz * 1.1]], CAP, pier, true, true);
-        if (hash2(x * 0.7, z) < 0.45) addPosters(posters, x, z, dx, dz, hash2(z, x * 1.3));
+        if (hash2(x * 0.7, z) < 0.45) addPosters(posters, px, pz, dx, dz, hash2(z, x * 1.3));
       }, 14);
     }
     if (!posters.empty) {

@@ -324,6 +324,8 @@ export class Actor {
   /** Crossfade to a looping clip and set its playback speed. */
   /** the rig has this clip */
   has(name: string): boolean { return this.clips.has(name); }
+  /** another rig's clip (the same skeleton, by its bones' names), played as `name` here */
+  borrow(name: string, clip: THREE.AnimationClip): void { if (!this.clips.has(name)) this.clips.set(name, clip); }
 
   /** the action of clip `name`, made the first time it is wanted */
   private act(name: string): THREE.AnimationAction | null {
@@ -344,6 +346,14 @@ export class Actor {
     this.state = name;
     if (this.current) this.current.timeScale = timeScale;
   }
+
+  /** clip `name` held still at `time` s (a pose out of a clip: the arm out of a shooting clip, say) */
+  holdAt(name: string, time: number, fade = 0.2): void {
+    this.play(name, 0, fade);
+    if (this.current && this.state === name) this.current.time = Math.min(time, this.current.getClip().duration);
+  }
+  /** how long clip `name` runs (s); 0: no such clip */
+  clipLength(name: string): number { return this.clips.get(name)?.duration ?? 0; }
 
   /**
    * A one-shot (a punch, taking a punch, the fall): played through once from the start and held. `key` names this

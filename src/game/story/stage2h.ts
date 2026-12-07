@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { t } from '../../i18n';
-import { gunInFist, type Targets } from '../../player/gun';
+import { gunInFist, MUZZLE, type Targets } from '../../player/gun';
 import { Rider } from '../../player/rider';
 import type { Ramu } from '../../player/ramu';
 import { pressure } from '../../ui/pressure';
@@ -10,7 +10,7 @@ import type { PalikaStadium } from '../../world/palikaStadium';
 import type { Person } from '../../world/person';
 import { cloneCar, loadPBR } from '../../world/vehicleModels';
 import { Daakus } from '../daakus';
-import { ClipGuard, handsUp, headlock, Hostages } from '../hostages';
+import { ClipGuard, gunAt, handsUp, headlock, Hostages } from '../hostages';
 import type { Director } from './director';
 import { playSfx } from './sfx';
 import type { Combat, StoryBike, StoryHooks } from './stage1';
@@ -25,16 +25,21 @@ import type { Cast } from './stage2d';
                 their posts and fall. It drives along the forecourt past the hall, across the ground and stops by the
                 stand (the cut to the stand skips it on past the hall); the leader drags Sharma ji out and up into the
                 stand. Vicky at the broken gate, on foot
-   the fight    seven daakus at the stadium's cover (Daakus.placed, as in the venue), then their leader
-   the PA       up on the stand, Sharma ji's PA holds him in a headlock, a revolver at his temple. TIMER s to shoot the
-                PA: a bullet in Sharma ji, or the time running out, failed
+   the fight    seven daakus at the stadium's cover (Daakus.placed, as in the venue): the roller, the goals, the hall's
+                corners, the washroom, the pavilion's ends and the parked Eeco. Then their leader: Vicky's bullet that
+                kills him is followed in slow motion (the bullet cam)
+   the PA       up on the stand's front walkway, Sharma ji's PA holds him in a headlock. He shoves him along it to the
+                parapet and fires at his back: slow motion (SLOW), and Vicky has to hit that bullet with his own before
+                it gets there. Sharma ji goes over the parapet and hangs from its edge (Vicky's hang clip, his hands kept
+                on the ledge); the PA shoots at Vicky from the walkway, ducking behind the parapet by turns. HANG s to
+                kill him, or Sharma ji's grip goes and he falls. Then Vicky goes up and pulls Sharma ji up over it
    the end      Sharma ji comes down to Vicky and gives him his own pistol (a Beretta); his white Ambassador comes in
-                through the broken gate, he gets in and it leaves. Mission passed
+                through the broken gate, he walks round Vicky to it, gets in and it leaves. Mission passed
  Test starts: 10 the chase (on foot by the bike), 11 inside the gate, 12 the PA, 13 the end.
 */
 
 const GAP_MAX = 70, GAP_SECS = 4;
-const TIMER = 20;
+const HANG = 30;
 const MEN = 7;
 const SLIDE = new THREE.Vector3(1.3, 0, -0.35);           // outside its sliding door (+x)
 /** the lane (BS Park Lane, OSM 44135093) from the park's gate to the junction past Gate 1 */
@@ -96,7 +101,30 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     stop.clone().add(stadium.middle.clone().sub(stop).setY(0).normalize().multiplyScalar(4)).lerp(stop, 0.5),
     stop.clone(),
   ];
-  const line = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  /**
+   * A car's line through `pts`, its points pushed clear of the walls and the metro's piers by its half width (but not at
+   * the gate: its leaves go down as it gets there), and `avoid` (people) by a couple of metres
+   */
+  const clearLine = (ps: THREE.Vector3[], avoid: THREE.Vector3[] = []): THREE.CatmullRomCurve3 => {
+    const c0 = new THREE.CatmullRomCurve3(ps, false, 'centripetal');
+    const n = Math.max(2, Math.ceil(c0.getLength() / 1.5)), out: THREE.Vector3[] = [];
+    for (let i = 0; i <= n; i++) {
+      const q = c0.getPointAt(i / n);
+      if (i > 0 && i < n) {
+        for (const a of avoid) { const dx = q.x - a.x, dz = q.z - a.z, l = Math.hypot(dx, dz); if (l < 2.6 && l > 1e-3) { q.x = a.x + dx / l * 2.6; q.z = a.z + dz / l * 2.6; } }
+        if (q.distanceTo(gate.mid) > 4.5) for (let k = 0; k < 3; k++) [q.x, q.z] = walls.resolve(q.x, q.z, 1.15, 0);
+      }
+      out.push(q);
+    }
+    // smoothed a little (a push out of a post leaves a kink)
+    for (let pass = 0; pass < 2; pass++) for (let i = 1; i < out.length - 1; i++) {
+      const m = out[i - 1].clone().add(out[i + 1]).multiplyScalar(0.5), q = out[i].clone().lerp(m, 0.5);
+      const [x, z] = q.distanceTo(gate.mid) > 4.5 ? walls.resolve(q.x, q.z, 1.15, 0) : [q.x, q.z];
+      out[i].set(x, 0, z);
+    }
+    return new THREE.CatmullRomCurve3(out, false, 'centripetal');
+  };
+  const line = clearLine(pts);
   const total = line.getLength();
   const nearest = (to: THREE.Vector3) => { let best = 0, bd = 1e9; for (let i = 0; i <= 400; i++) { const q = line.getPointAt(i / 400); const dd = q.distanceTo(to); if (dd < bd) { bd = dd; best = i / 400; } } return best * total; };
   const atGate = nearest(gate.mid);
@@ -156,8 +184,20 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   // ---- the stadium's end state (after the gate scene, played or skipped): the Eeco by the stand, the gate down,
   // Vicky on foot just inside it
   const inside = gate.mid.clone().addScaledVector(gate.inward, 2.5);
-  const toInside = () => {
+  // the Eeco where it stopped, by the stand: solid (its body stops bullets), and places to crouch behind it
+  let eecoRing: [number, number][] | null = null;
+  const eecoCover: [number, number][] = [];
+  const parkEeco = () => {
+    if (eecoRing) return;
     putOmni(total);
+    const c = _p.clone(), f = _t.clone().setY(0).normalize(), sd = new THREE.Vector3(-f.z, 0, f.x);
+    const at = (a: number, b: number): [number, number] => [c.x + f.x * a + sd.x * b, c.z + f.z * a + sd.z * b];
+    eecoRing = [at(-1.9, -0.85), at(1.9, -0.85), at(1.9, 0.85), at(-1.9, 0.85)];
+    walls.addWall(eecoRing, 1.9, true, 0);
+    eecoCover.push(at(0, 1.9), at(0, -1.9), at(-2.9, 0.4));
+  };
+  const toInside = () => {
+    parkEeco();
     gateDown();
     g.seat(false);
     offStage();
@@ -290,9 +330,11 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
 
   // ==== the fight (beats 36-37): seven daakus at the cover, then their leader
   const heading = (x: number, z: number) => Math.atan2(x - inside.x, z - inside.z);   // (a daaku's heading: he looks along -sin, -cos of it)
+  // (in the ground: behind the roller, the goals, the pavilion's and the hall's sides, the washroom, the floodlights'
+  // bases, the Eeco; spread out, one behind the Eeco first)
   const coverPick = (): [number, number][] => {
-    const near = stadium.cover.filter(([x, z]) => { const dd = Math.hypot(x - inside.x, z - inside.z); return dd > 14 && dd < 95 && stadium.seen(inside.x, inside.z, x, z); });
-    const pick: [number, number][] = [near.sort((a, b) => Math.hypot(a[0] - inside.x, a[1] - inside.z) - Math.hypot(b[0] - inside.x, b[1] - inside.z))[Math.floor(near.length / 3)]];
+    const near: [number, number][] = [...eecoCover, ...stadium.fightCover].filter(([x, z]) => Math.hypot(x - inside.x, z - inside.z) > 25);
+    const pick: [number, number][] = [near[0]];
     while (pick.length < MEN && pick.length < near.length) {
       let best = near[0], bd = -1;
       for (const q of near) { const m = Math.min(...pick.map((p) => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (m > bd) { bd = m; best = q; } }
@@ -302,7 +344,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   };
   const gangOf = async (places: { x: number; z: number; heading: number; leader?: boolean }[]) => {
     const gg = await Daakus.placed(walls, ramu, places);
-    gg.cover = stadium.cover.map(([x, z]) => [x, z] as [number, number]);
+    gg.cover = [...stadium.cover, ...eecoCover].map(([x, z]) => [x, z] as [number, number]);
     world.add(gg.group);
     combat.gun.addTargets(gg);
     gg.onShot = (muzzle, end, loud, flesh, streak) => combat.gun.shotFx(muzzle, end, loud, flesh, streak);
@@ -349,7 +391,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
         pressure(t('cc.daakus', { n: spots.length + (boss.left ? 0 : 1), max: spots.length + 1 }), (spots.length + (boss.left ? 0 : 1)) / (spots.length + 1));
       };
       d.frame.add(tick);
-      if (dev) dev.boss = boss;
+      if (dev) Object.assign(dev, { boss, combat });
       boss.holdFire = true;
       await d.scene(async () => {
         // from in front of him, toward the gate, a little to the side
@@ -360,8 +402,12 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       });
       boss.holdFire = false;
       boss.rouse(0);
+      // the shot that puts him down: followed in slow motion (the bullet cam)
+      combat.gun.onHitting = (crowd, i, muzzle, end, land, head) => crowd === boss && boss.isLeader(i) && boss.wouldDie(i, head) && combat.bulletCam.start(muzzle, end, land);
       let failed = false;
       await d.mission(8, 'm.s2.stadium', [{ at: () => boss.leaderAt, hint: 'm.s2.stadium.h2', done: () => boss.left === 0 || (failed = !!hooks.knockedOut?.()) }]);
+      await d.until(() => !combat.bulletCam.active);
+      combat.gun.onHitting = null;
       if (!failed) {
         await d.wait(1.0);
         d.frame.delete(tick);
@@ -383,18 +429,200 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     hooks.step(10);
   }
 
-  // ==== the PA (beat 38): on the stand, Sharma ji in his headlock, a revolver at the temple
+  // ==== the PA (beats 38-39): on the stand's front walkway, Sharma ji in his headlock. He shoves Sharma ji along it and
+  // fires at him: slow motion, and Vicky has to hit that bullet with one of his own (DUEL s to do it). Sharma ji, off
+  // his feet, goes over the parapet and hangs from its edge; the PA shoots at Vicky from the walkway, down behind the
+  // parapet by turns: HANG s to put him down before Sharma ji's grip goes
   const paGun = (await gltfLoader().loadAsync('models/revolver.glb')).scene;
   paGun.traverse((o) => { o.castShadow = true; });
   paGun.visible = false;
   world.add(paGun);
-  const PA_S = 4, PA_ROW = 3;
-  const held = stadium.standAt(PA_S, PA_ROW);
-  const meAt = stadium.standFront(PA_S - 3, 13);
+  // Sharma ji's hang: the clip Vicky hangs by (his rig's), on Sharma ji's skeleton (the same bones by name)
+  const hangClip = await gltfLoader().loadAsync('models/ramu_adult_rig.glb').then((x) => x.animations.find((a) => a.name === 'hang_idle') ?? null).catch(() => null);
+  if (hangClip) sharma.actor.borrow('hang_idle', hangClip);
+  const PA_S = 1.5, SHOVE = 3.4;
+  const out = stadium.standOut, along = stadium.standAlong;
+  const held = stadium.standAt(PA_S, 0);
+  const grip = stadium.ledge(PA_S + SHOVE);
+  /** where the shove leaves him: against the parapet, along from the PA */
+  const shoved = grip.clone().addScaledVector(out, -0.45).setY(held.y);
+  const meAt = stadium.standFront(PA_S + SHOVE / 2, 12);
+  const UPV = new THREE.Vector3(0, 1, 0);
   let paLock = false, paDown = false;
-  d.frame.add(() => { if (paLock && pa.visible && sharma.visible) headlock(pa, sharma, paGun, world, 0, 0.3); });
+  let aimAt: THREE.Vector3 | null = null;                    // (the PA's revolver on it: Sharma ji's back, Vicky)
+  d.frame.add(() => {
+    if (paLock && pa.visible && sharma.visible) headlock(pa, sharma, paGun, world, 0, 0.3);
+    else if (aimAt && pa.visible && paGun.visible) { aimFace(aimAt); gunAt(pa, paGun, world, aimAt); }
+  });
+  // the shooting clip turns him side-on to his arm: turned so the arm (shoulder to hand) is on the mark
+  const paHand = findBone(pa.actor.root, 'RightHand'), paArm = findBone(pa.actor.root, 'RightArm');
+  const _ha = new THREE.Vector3(), _sa = new THREE.Vector3();
+  function aimFace(at: THREE.Vector3): void {
+    pa.faceTowards(at.x, at.z);
+    if (pa.pose !== 'shotting_pistol' || !paHand || !paArm) return;
+    const root = pa.actor.root;
+    root.updateMatrixWorld(true);
+    root.worldToLocal(paHand.getWorldPosition(_ha));
+    root.worldToLocal(paArm.getWorldPosition(_sa));
+    pa.facing -= Math.atan2(-(_ha.x - _sa.x), -(_ha.z - _sa.z));       // (a facing r looks along -sin r, -cos r: local -z)
+  }
+  // hanging from the ledge: his hands kept on it (the body moved under them, each frame, after his clip)
+  const hang = { on: false, drop: 0 };
+  const lh = findBone(sharma.actor.root, 'LeftHand'), rh = findBone(sharma.actor.root, 'RightHand');
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  d.frame.add(() => {
+    if (!hang.on || !sharma.visible) return;
+    sharma.facing = Math.atan2(out.x, out.z);                // (to the wall)
+    if (!hangClip) handsUp(sharma, 1);
+    sharma.actor.root.updateMatrixWorld(true);
+    if (!lh || !rh) return;
+    lh.getWorldPosition(_a); rh.getWorldPosition(_b);
+    const m = _a.add(_b).multiplyScalar(0.5);
+    const want = grip.clone().addScaledVector(out, 0.06).addScaledVector(UPV, -hang.drop);
+    sharma.position.add(want.sub(m));
+  });
+  const hangOn = () => {
+    sharma.floor = null;
+    sharma.place(grip.x + out.x * 0.3, grip.z + out.z * 0.3);
+    sharma.position.y = grip.y - 2.1;
+    sharma.hold(hangClip ? 'hang_idle' : 'idle');
+    hang.on = true; hang.drop = 0;
+  };
+  /** the PA's arm out with his revolver: the shooting clip held where the arm is level (it raises, fires and lowers) */
+  const aimPose = () => { pa.hold('shotting_pistol', 0, 0.2); pa.actor.holdAt('shotting_pistol', 0.9); };
+  const vickyChest = () => new THREE.Vector3(ramu.position.x, ramu.position.y + 1.3, ramu.position.z);
+
+  /** the PA's bullet at Sharma ji: drawn bigger than life and glowing (it is seen from the ground), its streak behind */
+  const glow = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const gg = c.getContext('2d')!, gr = gg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,248,220,1)'); gr.addColorStop(0.3, 'rgba(255,200,110,0.7)'); gr.addColorStop(1, 'rgba(255,160,60,0)');
+    gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const pb = new THREE.Group();
+  const brass = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 14).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#d4aa4f', metalness: 0.85, roughness: 0.3, emissive: '#3a2808' }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#ffd28a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.onBeforeRender = (_r, _s, cam) => { halo.scale.setScalar(Math.max(0.12, cam.position.distanceTo(pb.position) * 0.03)); };
+  const streak = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.02, 1.2, 8, 1, true).rotateX(Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+  streak.position.z = -0.65;
+  pb.add(brass, halo, streak);
+  pb.visible = false;
+  world.add(pb);
+  const flight = { on: false, k: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), met: false, reached: false };
+  const SLOW = 0.2, DUEL = 6.5;
+  const bulletAt = (k: number) => flight.from.clone().lerp(flight.to, k);
+  d.frame.add((dt) => {
+    if (!flight.on) return;
+    const real = d.timeScale > 0 ? dt / d.timeScale : dt;
+    flight.k = Math.min(1, flight.k + real / DUEL);
+    const p = bulletAt(flight.k);
+    pb.position.copy(world.worldToLocal(p.clone()));
+    pb.lookAt(world.localToWorld(pb.position.clone()).add(flight.to.clone().sub(flight.from)));
+    if (flight.k >= 1) { flight.on = false; flight.reached = true; pb.visible = false; }
+  });
+  const bulletT: Targets = {
+    hard: true,
+    shoot(o, dir, max) {
+      if (!flight.on) return null;
+      const p = bulletAt(flight.k), tc = p.clone().sub(o).dot(dir);
+      if (tc < 0 || tc > max) return null;
+      return o.clone().addScaledVector(dir, tc).distanceTo(p) < 0.35 ? { i: 0, t: tc, head: false } : null;
+    },
+    shot() { flight.met = true; flight.on = false; pb.visible = false; return 'dead'; },
+    chestOf(_i, o) { return o.copy(bulletAt(flight.k)); },
+    scare() {},
+  };
+  const fireAtSharma = () => {
+    if (flight.on || flight.met || flight.reached) return;
+    paGun.updateMatrixWorld(true);
+    const muzzle = paGun.getWorldPosition(new THREE.Vector3());
+    paGun.localToWorld(muzzle.copy(MUZZLE));
+    flight.from.copy(muzzle);
+    sharma.headPosition(flight.to);
+    flight.to.y -= 0.45;
+    flight.to.addScaledVector(along, -0.12);
+    flight.k = 0; flight.on = true; pb.visible = true;
+    combat.gun.shotFx(muzzle, muzzle, 1, true, false);
+    d.timeScale = SLOW;
+  };
+
+  // the PA as a target: his head beside Sharma ji's (the headlock's side step), his body behind
+  let paHits = 0;
+  const _h = new THREE.Vector3(), _c = new THREE.Vector3();
+  const paT: Targets = {
+    shoot(o, dir, max) {
+      if (paDown || !pa.visible || !pa.headPosition(_h)) return null;
+      const tc = _c.copy(_h).sub(o).dot(dir);
+      if (tc > 0 && tc < max && _c.copy(o).addScaledVector(dir, tc).distanceTo(_h) < 0.14) return { i: 0, t: tc, head: true };
+      const P = pa.position, h2 = dir.x * dir.x + dir.z * dir.z;
+      if (h2 < 1e-6) return null;
+      const tb = ((P.x - o.x) * dir.x + (P.z - o.z) * dir.z) / h2;
+      if (tb < 0 || tb > max) return null;
+      const mx = P.x - o.x - dir.x * tb, mz = P.z - o.z - dir.z * tb, y = o.y + dir.y * tb - P.y;
+      return mx * mx + mz * mz < 0.05 && y > 0.1 && y < _h.y - P.y - 0.1 ? { i: 0, t: tb, head: false } : null;
+    },
+    shot(_i, _dir, head) {
+      paHits++;
+      if (!head && paHits < 2) { pa.gesture('hit2', `paHit${paHits}`, 0.6); fightS.t = Math.max(fightS.t, 0.4); return 'hurt'; }
+      paDown = true;
+      return 'dead';
+    },
+    chestOf(_i, o) { return o.copy(pa.position).setY(pa.position.y + 1.3); },
+    scare() {},
+  };
+  if (dev) Object.assign(dev, { paT, bulletT, flight, hang, pa });
+  const sharmaT = new Hostages([sharma]);
+  let sharmaShot = false;
+  sharmaT.onShot = () => { sharmaShot = true; };
+
+  // the PA's fight from the walkway: up to shoot (two or three), down behind the parapet, a step along, up again
+  const fightS = { on: false, phase: 'up' as 'up' | 'down' | 'move', t: 1.0, shots: 0 };
+  const paFire = () => {
+    paGun.updateMatrixWorld(true);
+    const muzzle = paGun.localToWorld(MUZZLE.clone()), chest = vickyChest();
+    let p = 0.36;
+    if (ramu.speed > 3) p *= 0.5;
+    const hit = Math.random() < p;
+    let end = chest;
+    if (!hit) {
+      const dir = chest.clone().sub(muzzle).normalize(), side = new THREE.Vector3().crossVectors(dir, UPV).normalize();
+      const off = chest.clone().addScaledVector(side, (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8)).addScaledVector(UPV, (Math.random() - 0.4) * 0.8);
+      const far = muzzle.clone().addScaledVector(off.sub(muzzle).normalize(), muzzle.distanceTo(chest) + 25);
+      end = muzzle.clone().lerp(far, Math.min(1, walls.fireLine(muzzle.x, muzzle.y, muzzle.z, far.x, far.y, far.z)));
+    }
+    combat.gun.shotFx(muzzle, end, 0.85, hit);
+    if (hit) combat.shotBy(8 + Math.round(Math.random() * 4));
+  };
+  d.frame.add((dt) => {
+    if (!fightS.on || paDown) return;
+    if (fightS.phase !== 'up') pa.faceTowards(ramu.position.x, ramu.position.z);
+    fightS.t -= dt;
+    if (fightS.phase === 'up') {
+      aimAt = vickyChest();
+      if (pa.pose !== 'shotting_pistol') aimPose();
+      if (fightS.t <= 0) {
+        paFire();
+        fightS.shots++;
+        fightS.t = 0.9 + Math.random() * 0.7;
+        if (fightS.shots >= 2 + Math.round(Math.random())) { fightS.phase = 'down'; fightS.t = 1.3 + Math.random() * 1.2; fightS.shots = 0; pa.hold('crouch'); }
+      }
+    } else if (fightS.phase === 'down') {
+      aimAt = pa.position.clone().addScaledVector(out, 3).setY(pa.position.y + 0.4);
+      if (fightS.t <= 0) {
+        const s = PA_S - 2.5 + Math.random() * 3.5, to = stadium.standAt(s, 0);
+        pa.walkTo(to.x, to.z, 1.6);
+        fightS.phase = 'move';
+      }
+    } else if (!pa.walking) { fightS.phase = 'up'; fightS.t = 0.6; }
+  });
+
+  /** the start of it all: the headlock on the walkway, Vicky below in front, his revolver out */
   const toPA = () => {
     offStage();
+    hang.on = false; flight.on = false; flight.met = false; flight.reached = false; pb.visible = false;
+    fightS.on = false; aimAt = null; d.timeScale = 1;
     sharma.floor = floor; pa.floor = floor;
     sharma.place(held.x, held.z); sharma.position.y = held.y; sharma.visible = true; sharma.idle(); sharma.pose = null;
     sharma.faceTowards(meAt.x, meAt.z);
@@ -402,98 +630,187 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     pa.visible = true; pa.idle(); pa.pose = null; pa.driven = null;
     pa.place(held.x, held.z); pa.position.y = held.y;
     paGun.visible = true;
-    paLock = true; paDown = false;
+    paLock = true; paDown = false; paHits = 0; sharmaShot = false;
     ramu.standUp(meAt.x, meAt.z, 0);
     ramu.faceTowards(held.x, held.z);
     combat.gun.choose('revolver');
   };
-  // the PA as a target: his head beside Sharma ji's (the headlock's side step), his body behind
-  let paHits = 0;
-  const _h = new THREE.Vector3(), _c = new THREE.Vector3();
-  const paT: Targets = {
-    shoot(o, dir, max) {
-      if (!paLock || paDown || !pa.headPosition(_h)) return null;
-      const tc = _c.copy(_h).sub(o).dot(dir);
-      if (tc > 0 && tc < max && _c.copy(o).addScaledVector(dir, tc).distanceTo(_h) < 0.13) return { i: 0, t: tc, head: true };
-      const P = pa.position, h2 = dir.x * dir.x + dir.z * dir.z;
-      if (h2 < 1e-6) return null;
-      const tb = ((P.x - o.x) * dir.x + (P.z - o.z) * dir.z) / h2;
-      if (tb < 0 || tb > max) return null;
-      const mx = P.x - o.x - dir.x * tb, mz = P.z - o.z - dir.z * tb, y = o.y + dir.y * tb - P.y;
-      return mx * mx + mz * mz < 0.04 && y > 0.1 && y < _h.y - P.y - 0.1 ? { i: 0, t: tb, head: false } : null;
-    },
-    shot(_i, _dir, head) {
-      paHits++;
-      if (!head && paHits < 2) { pa.gesture('hit2', `paHit${paHits}`, 0.6); return 'hurt'; }
-      paDown = true;
-      return 'dead';
-    },
-    chestOf(_i, out) { return out.copy(pa.position).setY(pa.position.y + 1.3); },
-    scare() {},
+  /** after the bullet: Sharma ji hanging from the ledge, the PA on the walkway with his revolver, Vicky below */
+  const toHang = () => {
+    toPA();
+    paLock = false;
+    hangOn();
+    const p0 = stadium.standAt(PA_S - 0.5, 0);
+    pa.place(p0.x, p0.z); pa.position.y = p0.y; pa.idle();
+    pa.faceTowards(meAt.x, meAt.z);
+    fightS.phase = 'up'; fightS.t = 1.2; fightS.shots = 0;
   };
-  if (dev) dev.paT = paT;
-  const sharmaT = new Hostages([sharma]);
-  let sharmaShot = false;
-  sharmaT.onShot = () => { sharmaShot = true; };
+  const mid = shoved.clone().lerp(held, 0.5);
 
   if (start <= 12) {
-    toPA();
-    await d.scene(async () => {
-      ramu.lowerGun();
-      const sh = new THREE.Vector3(); sharma.headPosition(sh);
-      d.shot({ pos: meAt.clone().setY(1.7).lerp(sh, 0.15), look: sh.clone().setY(sh.y - 0.2), fov: 30 }, 0);
-      await d.wait(1.0);
-      const toMe = new THREE.Vector3(meAt.x - held.x, 0, meAt.z - held.z).normalize();
-      // from in front and a little to his right: the PA's face out past Sharma ji's
-      const close = sh.clone().addScaledVector(toMe, 3.0).addScaledVector(new THREE.Vector3(toMe.z, 0, -toMe.x), -1.0);
-      d.shot({ pos: close.setY(sh.y + 0.1), look: sh.clone().setY(sh.y - 0.05), fov: 30 }, 0);
-      await d.say('pa_live', pa.face, 'pa_kursi');
-      await d.say('sharma', sharma.face, 'sharma_tum');
-      d.shot(d.front(ramu, { dist: 2.0, side: 0.5, drop: 0.15, fov: 40 }), 0);
-      await d.wait(0.8);
-    });
-    look(held.x, held.z, 0.15);
-    combat.gun.addTargets(paT);
-    combat.gun.addTargets(sharmaT);
-    for (;;) {
-      let left = TIMER, failed: string | null = null;
-      paHits = 0; sharmaShot = false;
-      const clock = (dt: number) => {
-        left -= dt;
-        pressure(t('cc.secs', { n: Math.max(0, Math.ceil(left)) }), Math.max(0, left / TIMER));
-      };
-      d.frame.add(clock);
-      await d.mission(9, 'm.s2.pa', [{
-        at: [held.x, held.z], hint: 'm.s2.pa.h1',
-        done: () => paDown || !!(failed = sharmaShot ? 'fail.s2.sharma' : left <= 0 ? 'fail.s2.pa' : hooks.knockedOut?.() ? 'fail.s2.gunned' : null),
-      }]);
-      d.frame.delete(clock);
-      pressure(null, 0);
-      if (!failed) break;
-      if (failed === 'fail.s2.pa') {
-        void playSfx('shot', 1);
+    // ---- the shove and the bullet
+    for (let tries = 0; ; tries++) {
+      toPA();
+      await d.scene(async () => {
+        ramu.lowerGun();
+        if (tries === 0) {
+          const sh = new THREE.Vector3(); sharma.headPosition(sh);
+          d.shot({ pos: meAt.clone().setY(1.7).lerp(sh, 0.15), look: sh.clone().setY(sh.y - 0.2), fov: 30 }, 0);
+          await d.wait(1.0);
+          const toMe = new THREE.Vector3(meAt.x - held.x, 0, meAt.z - held.z).normalize();
+          const close = sh.clone().addScaledVector(toMe, 3.0).addScaledVector(new THREE.Vector3(toMe.z, 0, -toMe.x), -1.0);
+          d.shot({ pos: close.setY(sh.y + 0.1), look: sh.clone().setY(sh.y - 0.05), fov: 30 }, 0);
+          await d.say('pa_live', pa.face, 'pa_kursi');
+          await d.say('sharma', sharma.face, 'sharma_tum');
+        }
+        // the shove: along the walkway, Sharma ji stumbling to the parapet
+        d.shot({ pos: mid.clone().addScaledVector(out, 6).setY(held.y + 1.2), look: mid.clone().setY(held.y + 1.1), fov: 44 }, 0);
+        await d.say('pa_live', pa.face, 'pa_dhakka');
         paLock = false;
-        sharma.gesture('fall', 'sharmaShot', 1e6);
+        pa.gesture('shove', 'paShove', 0.9);
+        sharma.gesture('hit2', 'shoved', 1.2);
+        const from = sharma.position.clone();
+        await d.tween(0.8, (k) => { const e = ease(k); sharma.position.set(from.x + (shoved.x - from.x) * e, held.y, from.z + (shoved.z - from.z) * e); });
+        sharma.faceTowards(meAt.x, meAt.z);
+        // up with the revolver, at his back
+        pa.faceTowards(shoved.x, shoved.z);
+        aimPose();
+        aimAt = shoved.clone().setY(held.y + 1.3);
+        await d.wait(0.8);
+        fireAtSharma();
+        // the bullet, slowed, from beside its way
+        const bw = flight.from.clone().lerp(flight.to, 0.3), ahead = flight.from.clone().lerp(flight.to, 0.62);
+        d.shot({ pos: bw.clone().addScaledVector(out, 1.6).addScaledVector(along, -0.9).setY(bw.y + 0.2), look: ahead, fov: 50 }, 0);
+        await d.wait(1.4 * SLOW);
+      });
+      paLock = false;
+      if (!flight.on && !flight.met && !flight.reached) {
+        // (skipped before he fired)
+        sharma.place(shoved.x, shoved.z); sharma.position.y = held.y; sharma.faceTowards(meAt.x, meAt.z);
+        aimPose(); pa.faceTowards(shoved.x, shoved.z);
+        aimAt = shoved.clone().setY(held.y + 1.3);
+        pa.actor.update(0.5);
+        fireAtSharma();
       }
-      hooks.note(failed);
+      flight.k = Math.max(flight.k, 0.22);
+      d.timeScale = SLOW;
+      look(mid.x, mid.z, 0.2);
+      combat.gun.addTargets(bulletT);
+      combat.gun.addTargets(sharmaT);
+      sharmaShot = false;
+      const bar = () => pressure(t('m.s2.bullet'), Math.max(0, 1 - flight.k));
+      d.frame.add(bar);
+      await d.mission(9, 'm.s2.bullet', [{ at: [mid.x, mid.z], hint: 'm.s2.bullet.h1', done: () => flight.met || flight.reached || sharmaShot || !!hooks.knockedOut?.() }]);
+      d.frame.delete(bar);
+      pressure(null, 0);
+      combat.gun.removeTargets(bulletT);
+      combat.gun.removeTargets(sharmaT);
+      d.timeScale = 1;
+      if (flight.met && !sharmaShot) break;
+      flight.on = false; pb.visible = false;
+      void playSfx('flesh', 0.9);
+      sharma.gesture('fall', 'sharmaShot', 1e6);
+      hooks.note(sharmaShot ? 'fail.s2.sharma' : 'fail.s2.bullet');
       await d.wait(1.6);
       await d.until(() => !hooks.knockedOut?.());
       combat.heal();
-      toPA();
-      look(held.x, held.z, 0.15);
     }
-    combat.gun.removeTargets(paT);
-    combat.gun.removeTargets(sharmaT);
+    // ---- over the parapet, and the PA's fight
+    let first = true;
+    for (;;) {
+      if (first) {
+        await d.scene(async () => {
+          // off balance from the shove, over the parapet: he catches its edge
+          ramu.lowerGun();
+          d.shot({ pos: grip.clone().addScaledVector(out, 7).addScaledVector(along, -2).setY(1.6), look: grip.clone().setY(grip.y - 0.8), fov: 40 }, 0);
+          const from = sharma.position.clone(), over = grip.clone().addScaledVector(out, 0.5);
+          sharma.gesture('hit2', 'over', 1.0);
+          await d.tween(0.5, (k) => { sharma.position.set(from.x + (over.x - from.x) * k, held.y + Math.sin(Math.PI * k) * 0.4 - k * k * 1.2, from.z + (over.z - from.z) * k); });
+          hangOn();
+          hang.drop = 0.35;
+          await d.tween(0.35, (k) => { hang.drop = 0.35 * (1 - k); });
+          await d.wait(0.5);
+          d.shot({ pos: grip.clone().addScaledVector(out, 3.2).addScaledVector(along, 1.2).setY(grip.y - 0.6), look: grip.clone().setY(grip.y - 0.4), fov: 38 }, 0);
+          await d.say('sharma', sharma.face, 'sharma_bachao');
+          const pp = pa.position.clone();
+          d.shot({ pos: pp.clone().addScaledVector(out, 4).setY(pp.y + 1.4), look: pp.clone().setY(pp.y + 1.4), fov: 40 }, 0);
+          pa.faceTowards(meAt.x, meAt.z);
+          aimPose();
+          aimAt = vickyChest();
+          await d.say('pa_live', pa.face, 'pa_ab_tu');
+        });
+        first = false;
+        if (!hang.on) { hangOn(); }
+        fightS.phase = 'up'; fightS.t = 1.0; fightS.shots = 0;
+      } else toHang();
+      look(mid.x, mid.z, 0.2);
+      combat.gun.addTargets(paT);
+      combat.gun.addTargets(sharmaT);
+      fightS.on = true;
+      let left = HANG, failed: string | null = null;
+      const clock = (dt: number) => {
+        left -= dt;
+        pressure(t('cc.secs', { n: Math.max(0, Math.ceil(left)) }), Math.max(0, left / HANG));
+      };
+      d.frame.add(clock);
+      await d.mission(9, 'm.s2.pa', [{
+        at: [mid.x, mid.z], hint: 'm.s2.pa.h2',
+        done: () => paDown || !!(failed = sharmaShot ? 'fail.s2.sharma' : left <= 0 ? 'fail.s2.fell' : hooks.knockedOut?.() ? 'fail.s2.gunned' : null),
+      }]);
+      d.frame.delete(clock);
+      pressure(null, 0);
+      fightS.on = false;
+      combat.gun.removeTargets(paT);
+      combat.gun.removeTargets(sharmaT);
+      if (!failed) break;
+      if (failed === 'fail.s2.fell' || failed === 'fail.s2.sharma') {
+        // his grip goes: down to the ground below
+        hang.on = false;
+        sharma.gesture('fall', 'sharmaFell', 1e6);
+        const y0 = sharma.position.y;
+        void d.tween(0.7, (k) => { sharma.position.y = y0 * (1 - k * k); sharma.position.addScaledVector(out, 0.01); });
+      }
+      hooks.note(failed);
+      await d.wait(1.8);
+      await d.until(() => !hooks.knockedOut?.());
+      combat.heal();
+    }
     // he goes down
-    paLock = false;
     pa.gesture('fall', 'paDead', 1e6);
+    aimAt = null;
     paGun.visible = false;
     void playSfx('thud', 0.4);
-    sharma.idle();
-    await d.wait(1.4);
+    await d.wait(1.0);
+    hooks.step(11);
+    // ---- Vicky up the stand, Sharma ji pulled up over the parapet
+    await d.scene(async () => {
+      ramu.lowerGun();
+      combat.gun.choose('fists');
+      const v = grip.clone().addScaledVector(out, -0.5).addScaledVector(along, -0.35);
+      ramu.standUp(v.x, v.z, held.y);
+      ramu.faceTowards(grip.x + out.x * 3, grip.z + out.z * 3);
+      d.shot({ pos: grip.clone().addScaledVector(out, 4.5).addScaledVector(along, 2.2).setY(grip.y + 0.4), look: grip.clone().setY(grip.y - 0.2), fov: 44 }, 0);
+      await d.say('vicky', ramu.face, 'haath_do');
+      // he bends over the parapet and pulls: Sharma ji straight up outside it, over the railing, down onto the walkway
+      d.shot({ pos: grip.clone().addScaledVector(out, 5.5).addScaledVector(along, -2.5).setY(grip.y + 0.2), look: grip.clone().setY(grip.y + 0.1), fov: 42 }, 0);
+      ramu.gesture('pick_up', 1);
+      await d.wait(0.45);
+      hang.on = false;
+      const from = sharma.position.clone();
+      const clearY = held.y + 1.05, outside = from.clone().addScaledVector(out, 0.2).setY(clearY);
+      const inside = grip.clone().addScaledVector(out, -0.35).addScaledVector(along, 0.6);
+      await d.tween(1.0, (k) => { const e = ease(k); sharma.position.copy(from).lerp(outside, e).setY(from.y + (clearY - from.y) * e); });
+      sharma.idle();
+      await d.tween(0.5, (k) => { const e = ease(k); sharma.position.set(outside.x + (inside.x - outside.x) * e, clearY, outside.z + (inside.z - outside.z) * e); });
+      await d.tween(0.3, (k) => { sharma.position.set(inside.x, clearY + (held.y - clearY) * k * k, inside.z); });
+      sharma.position.y = held.y;
+      sharma.floor = floor;
+      sharma.faceTowards(v.x, v.z);
+      await d.wait(1.0);
+    });
     hooks.step(11);
   } else {
-    // the test start at the end: the PA down on the stand, Sharma ji standing
+    // the test start at the end: the PA down on the walkway, Sharma ji up again
     toPA();
     paLock = false;
     pa.gesture('fall', 'paDead', 1e6);
@@ -560,14 +877,14 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     // (round the hall: the forecourt's way, as the Eeco came)
     const drive = stadium.drive, last = drive[drive.length - 1];
     const fromGate = carStop.clone().sub(last).setY(0).normalize();
-    const inLine = new THREE.CatmullRomCurve3([
+    const inLine = clearLine([
       gate.mid.clone().addScaledVector(gate.inward, -7).addScaledVector(ld, -14),
       gate.mid.clone().addScaledVector(gate.inward, -2),
       ...drive.map((p) => p.clone()),
       carStop.clone().addScaledVector(fromGate, -8),
       carStop.clone(),
-    ], false, 'centripetal');
-    const outLine = new THREE.CatmullRomCurve3([
+    ], [me]);
+    const outLine = clearLine([
       carStop.clone(),
       carStop.clone().addScaledVector(fromGate, 8).addScaledVector(across, 3),
       carStop.clone().addScaledVector(across, 12),
@@ -575,7 +892,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       gate.mid.clone(),
       gate.mid.clone().addScaledVector(gate.inward, -6).addScaledVector(ld, -4),
       gate.mid.clone().addScaledVector(gate.inward, -9.9).addScaledVector(ld, -40),
-    ], false, 'centripetal');
+    ], [me]);
     const carOn = (cv: THREE.CatmullRomCurve3, k: number) => {
       const u = Math.max(0, Math.min(1, k));
       cv.getPointAt(u, _p); cv.getTangentAt(u, _t);
@@ -629,9 +946,16 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       amby.updateMatrixWorld(true);
       const dl = amby.localToWorld(new THREE.Vector3(1.3, 0, -0.4)), dr = amby.localToWorld(new THREE.Vector3(-1.3, 0, -0.4));
       const door = dl.distanceTo(sharma.position) < dr.distanceTo(sharma.position) ? dl : dr;
+      // round Vicky on the door's side, not through him
+      const sd = door.clone().sub(me).dot(across) < 0 ? -1 : 1;
+      const by1 = hisAt.clone().addScaledVector(across, sd * 1.7), by2 = me.clone().addScaledVector(across, sd * 1.7).addScaledVector(toStand, -1.2);
+      d.shot({ pos: me.clone().addScaledVector(toStand, 1.2).addScaledVector(across, -sd * 1.6).setY(1.7), look: carStop.clone().setY(1.0), fov: 46 }, 0);
+      sharma.walkTo(by1.x, by1.z, 0.9);
+      await walked(sharma, 3);
+      sharma.walkTo(by2.x, by2.z, 0.9);
+      await walked(sharma, 3);
       sharma.walkTo(door.x, door.z, 0.9);
-      d.shot({ pos: me.clone().addScaledVector(toStand, 1.2).addScaledVector(across, -1.0).setY(1.7), look: carStop.clone().setY(1.0), fov: 46 }, 0);
-      await walked(sharma, 6);
+      await walked(sharma, 5);
       sharma.visible = false;
       await d.wait(0.5);
       ramu.faceTowards(gate.mid.x, gate.mid.z);

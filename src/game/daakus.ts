@@ -296,6 +296,8 @@ export class Daakus implements Targets {
 
   /** shot `i` of these Targets is the leader's */
   isLeader(i: number): boolean { return !!this.men[i]?.leader; }
+  /** would one more bullet put man `i` down (`head`: in the head) */
+  wouldDie(i: number, head: boolean): boolean { const d = this.men[i]; return !!d && !d.out && (head || d.hits + 1 >= (d.leader ? 3 : 2)); }
 
   /** the ambush sprung: the three on the stage appear, wake, turned on Ramu and aiming (they hold fire: holdFire) */
   reveal(): void {

@@ -102,6 +102,8 @@ export interface Targets {
   chestOf(i: number, out: THREE.Vector3): THREE.Vector3;
   /** a gunshot at (x, z), heard `r` m round */
   scare(x: number, z: number, r: number): void;
+  /** not flesh (a bullet in the air): a hit sparks and rings off it, no blood */
+  hard?: boolean;
 }
 
 /**
@@ -243,7 +245,7 @@ export class Gun {
    * A shot that will hit someone, offered before it lands (Explore world: the bullet cam, for the daakus' leader): true
    * takes it, and `land` is then called when the bullet gets there (the hit, the blood, the fall); false: it lands now.
    */
-  onHitting: ((crowd: Targets, i: number, muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void) => boolean) | null = null;
+  onHitting: ((crowd: Targets, i: number, muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void, head: boolean) => boolean) | null = null;
 
   private load(k: GunModel): Promise<THREE.Object3D | null> {
     let p = this.models.get(k);
@@ -459,6 +461,7 @@ export class Gun {
     if (hit.crowd) {
       const crowd = hit.crowd, i = hit.i, head = hit.head;
       const land = () => {
+        if (crowd.hard) { crowd.shot(i, dir, head); this.puff(end); void playSfx('ricochet', 1); return; }
         this.tally.hits++;
         this.hitT = 0.25;
         const what = crowd.shot(i, dir, head);
@@ -471,7 +474,7 @@ export class Gun {
         }
       };
       // (taken by the bullet cam: it flies its own round, the streak would only blaze past the camera beside it)
-      if (this.onHitting?.(crowd, i, muzzle, end, land)) shot.bare = true;
+      if (this.onHitting?.(crowd, i, muzzle, end, land, head)) shot.bare = true;
       else land();
     } else if (hit.wall && hit.t < RANGE) {
       this.puff(end);
@@ -512,7 +515,8 @@ export class Gun {
     if (!flesh) this.puff(end);
   }
 
-  private puff(at: THREE.Vector3): void {
+  /** a puff of dust (or sparks) where a bullet strikes */
+  puff(at: THREE.Vector3): void {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF, color: '#b8ab95', transparent: true, depthWrite: false, opacity: 0.9 }));
     s.position.copy(at);
     s.scale.setScalar(0.15);

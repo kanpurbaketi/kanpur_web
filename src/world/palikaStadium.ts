@@ -37,7 +37,10 @@ import { parkedKind } from './chandraGupta';
                    spiked railings over them, pillars clad in patterned tiles, a ribbed ramp (closed)
    the walls       along Palika Stadium Lane the low wall painted with murals under black railings (the user's photos
                    of the lane); beige wall with railings on Parasuram Vatika Lane; plain at the back
-   the floodlights four lattice masts round the ground, lit at night (four lights for the city's LightPool)
+   the floodlights four lattice masts round the ground, off (the ground is shut at night): a few dim bulbs instead,
+                   over the washroom in the far corner, at the verandah's ends, on the gate office
+   cover           fightCover: places to hide for the story's daakus (the roller, the goals, the hall's corners, the
+                   washroom, the pavilion's ends, the masts' feet)
  The map's own buildings inside the wall (the pavilion's footprint among them) and the hall's are taken out of the
  city's build (PalikaStadium.dress, before the city is built). World coordinates throughout (x east, z south).
 */
@@ -197,11 +200,14 @@ export class PalikaStadium {
   readonly group = new THREE.Group();
   readonly walls: Wall[] = [];
   readonly floors: ((x: number, z: number) => number | null)[] = [];
-  /** the floodlights, for the city's LightPool (their intensity follows the night like the street lamps) */
+  /** a few dim bulbs (the floodlights are off: the ground is shut at night), for the city's LightPool */
   readonly lightSources: LightSource[] = [];
   readonly gate: StadiumGate;
   /** places to fight from: things that stop a bullet (the trees, the bikes, the generator, the roller, the pillars) */
   readonly cover: P2[] = [];
+  /** where a gang in the ground hides to start with: behind the roller, the goals, the buildings' sides, the washroom,
+   the floodlights' bases */
+  readonly fightCover: P2[] = [];
   /** the ground's middle (world, ground) */
   readonly middle = new THREE.Vector3(OVAL[0], 0, OVAL[1]);
   /** the foot of the pavilion's stair (ground), where it goes up to the roof */
@@ -288,6 +294,9 @@ export class PalikaStadium {
     this.floodlights();
     this.insideGate();
     if (hallPts) this.hall(hallPts);
+    this.washroom();
+    this.bulbs();
+    if (hallPts) this.hallCorners(hallPts);
     this.plantTrees();
 
     const m = new THREE.Mesh(this.solid.build(), litMat({ roughness: 0.85, metalness: 0.1 }));
@@ -297,7 +306,7 @@ export class PalikaStadium {
     stone.castShadow = stone.receiveShadow = true;
     this.group.add(stone);
     for (const t of makeTrees(this.trees)) this.group.add(t);
-    onNightLevel((k) => { for (const g of this.glowMats) g.emissiveIntensity = 0.15 + 2.2 * k; });
+    onNightLevel((k) => { for (const g of this.glowMats) g.emissiveIntensity = 0.1 + 0.9 * k; });
   }
 
   /** a point of the pavilion's frame: `s` along it from its middle, `t` out of its middle toward the ground */
@@ -929,6 +938,10 @@ export class PalikaStadium {
       const [cx, cz] = at(s, D / 2 + 1.2);
       if (Math.abs(s) < L / 2 - 1) this.cover.push([cx, cz]);
     }
+    // round its ends (the east end; the west end past the stair)
+    for (const [cs, ct] of [[L / 2 + 1.1, D / 2 - 1.0], [L / 2 + 1.1, -D / 2 + 1.2], [-L / 2 - 2.4, D / 2 + 0.9]] as [number, number][]) {
+      const [x, z] = at(cs, ct); this.cover.push([x, z]); this.fightCover.push([x, z]);
+    }
     // the slab, and the front band with the name over the verandah (it is the roof's parapet)
     box(0, G_H + 0.125, 0, L, 0.25, D, grey);
     box(0, (G_H + T_Y + 0.2) / 2, D / 2 - 0.12, L + 0.1, T_Y + 0.2 - G_H, 0.24, white);
@@ -1016,7 +1029,7 @@ export class PalikaStadium {
     const [cx, cz] = P(0, -0.2);
     this.solid.box(cx, 2.42, cz, 1.5, 0.05, 1.9, '#e0ae2a', ry);
     this.walls.push({ ring: this.rect(bx, bz, 1.6, 3.2, ax, az), h: 1.4, base: 0, camH: 0, thin: false, bullet: true });
-    const [kx, kz] = P(1.6, 0); this.cover.push([kx, kz]);
+    for (const e of [1.6, -1.6]) { const [kx, kz] = P(e, 0); this.cover.push([kx, kz]); this.fightCover.push([kx, kz]); }
   }
 
   private goals(): void {
@@ -1034,6 +1047,9 @@ export class PalikaStadium {
       this.solid.rod(p(-w / 2, 0, h), p(w / 2, 0, h), 0.06, '#f4f4f0', 6);
       this.solid.rod(p(-w / 2, d, 0), p(w / 2, d, 0), 0.04, '#d8d8d2', 4);
       for (let u = -w / 2 + 0.5; u < w / 2; u += 0.5) this.solid.rod(p(u, 0, h), p(u, d, 0), 0.008, '#e8e8e2', 3);
+      for (const u of [-w / 2, w / 2]) { const q = p(u, 0, 0); this.walls.push({ ring: this.rect(q.x, q.z, 0.14, 0.14, 1, 0), h: h, base: 0, camH: 0, thin: true, bullet: true }); }
+      // behind the posts and the net (a man crouched there)
+      for (const u of [-w / 2 + 0.4, w / 2 - 0.4]) { const q = p(u, d + 0.7, 0); this.cover.push([q.x, q.z]); this.fightCover.push([q.x, q.z]); }
     }
   }
 
@@ -1069,17 +1085,15 @@ export class PalikaStadium {
       head.position.set(x, H + 1.2, z); head.rotation.y = toMid;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 0.25), new THREE.MeshStandardMaterial({ color: '#5a5d61', roughness: 0.6, metalness: 0.5 }));
       frame.rotation.x = 0.45; head.add(frame);
-      const lampMat = new THREE.MeshStandardMaterial({ color: '#f5f2e6', emissive: new THREE.Color('#fff4d6'), emissiveIntensity: 0.15, roughness: 0.3 });
-      this.glowMats.push(lampMat);
+      // (off: the ground is shut at night, nothing on; their glass catches a little light)
+      const lampMat = new THREE.MeshStandardMaterial({ color: '#c9c7c0', roughness: 0.25, metalness: 0.3 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
         const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.12), lampMat);
         l.position.set(-1.65 + i * 1.1, -1.05 + j * 1.05, 0.16);
         frame.add(l);
       }
       this.group.add(head);
-      this.group.add(halos([{ x, y: H + 1.2, z, color: new THREE.Color('#fff3d0'), size: 9 }], 0.9));
-      const lx = x + (OVAL[0] - x) * 0.25, lz = z + (OVAL[1] - z) * 0.25;
-      this.lightSources.push({ x: lx, y: 18, z: lz, color: new THREE.Color('#fff1d8'), intensity: 2600, range: 90 });
+      this.fightCover.push([x - dx * 2.0, z - dz * 2.0]);
     }
   }
 
@@ -1161,6 +1175,7 @@ export class PalikaStadium {
         if (Math.hypot(x - OVAL[0], z - OVAL[1]) < OVAL_R + 3) continue;
         if ([GATE1_S, GATE2_S].some((gs) => { const [gx, gz] = F(gs, RECESS); return Math.hypot(x - gx, z - gz) < 7; })) continue;
         if (this.inForecourt(x, z)) continue;                                // (the forecourt has its own)
+        { const dx = x - J[0], dz = z - J[1], ws = dx * FU[0] + dz * FU[1], wt = dx * FN[0] + dz * FN[1]; if (ws > 115 && wt < 11) continue; }   // (the washroom)
         if (this.nearPavilion(x, z, 4)) continue;
         if (hallPts && this.nearPoly(x, z, hallPts, 7)) continue;
         if (this.lightSources.some((l) => Math.hypot(l.x - x, l.z - z) < 8)) continue;
@@ -1333,4 +1348,83 @@ export class PalikaStadium {
       }
     }
   }
+
+  /** the hall's corners on the ground's side: places to get down behind its walls */
+  private hallCorners(pts: P2[]): void {
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    for (const p of pts) {
+      const ox = p[0] - cx, oz = p[1] - cz, l = Math.hypot(ox, oz), x = p[0] + ox / l * 1.4, z = p[1] + oz / l * 1.4;
+      if (!this.inside(x, z, 1) || this.inForecourt(x, z)) continue;
+      this.cover.push([x, z]); this.fightCover.push([x, z]);
+    }
+  }
+
+  /**
+   * The washroom in the corner where BS Park Lane's fence meets Parasuram Vatika Lane's wall: a low block, its two doors
+   * toward the ground ("पुरुष", "महिला"), blue tiles round its foot, a black water tank on its roof, a basin and a tap
+   * outside, a bulb over the doors (the one light on at night)
+   */
+  private washroom(): void {
+    const s0 = 119.5, s1 = 126.4, t0 = 2.2, t1 = 7.6, H = 2.9;
+    const ry = yaw(FU[0], FU[1]), [cx, cz] = F((s0 + s1) / 2, (t0 + t1) / 2);
+    this.solid.box(cx, H / 2, cz, s1 - s0, H, t1 - t0, '#e6e1d3', ry);
+    this.solid.box(cx, 0.55, cz, s1 - s0 + 0.04, 1.1, t1 - t0 + 0.04, '#4f86b5', ry);
+    this.solid.box(cx, H + 0.07, cz, s1 - s0 + 0.4, 0.14, t1 - t0 + 0.4, '#bdb6a6', ry);
+    this.walls.push({ ring: this.rect(cx, cz, s1 - s0, t1 - t0, FU[0], FU[1]), h: H, base: 0, camH: H, thin: false, bullet: true });
+    // the doors and their signs, on the side to the ground
+    const face = Math.atan2(FN[0], FN[1]);
+    for (const [k, label, en] of [[0.3, 'पुरुष', 'GENTS'], [0.72, 'महिला', 'LADIES']] as [number, string, string][]) {
+      const s = s0 + (s1 - s0) * k, [dx, dz] = F(s, t1 + 0.02);
+      this.solid.box(dx, 1.0, dz, 0.95, 2.0, 0.05, '#2f5f8a', ry);
+      const tex = banner(256, 128, '#ffffff', '#2f5f8a', [{ text: label, size: 48, color: '#1c3f6e', y: 46 }, { text: en, size: 30, color: '#1c3f6e', y: 98 }]);
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), bannerMat(tex, 0.15));
+      p.material.side = THREE.FrontSide;
+      const [px, pz] = F(s, t1 + 0.04);
+      p.position.set(px, 2.3, pz); p.rotation.y = face;
+      this.group.add(p);
+      const [vx, vz] = F(s + 0.9, t1 + 0.02);
+      this.solid.box(vx, 2.35, vz, 0.5, 0.3, 0.05, '#3a3f44', ry);       // a vent
+    }
+    // the basin and its tap, on the end wall
+    const [bx, bz] = F(s0 - 0.25, t1 - 1.2);
+    this.solid.box(bx, 0.8, bz, 0.4, 0.12, 0.5, '#f2f2ee', ry).box(bx, 0.4, bz, 0.08, 0.8, 0.08, '#8d9196', ry);
+    // the black tank on the roof
+    const [tx, tz] = F(s1 - 1.3, (t0 + t1) / 2);
+    this.solid.cyl(tx, H + 0.14, tz, 0.6, 1.0, '#1e1f21', 16);
+    // places to get down behind it
+    for (const [s, t] of [[s0 - 0.9, t0 + 0.6], [s0 - 0.9, t1 - 0.4], [(s0 + s1) / 2, t0 - 0.9], [s1 + 0.9, t1 + 0.3]] as [number, number][]) {
+      const q = F(s, t);
+      if (!this.inside(q[0], q[1], 0.5)) continue;
+      this.cover.push(q); this.fightCover.push(q);
+    }
+  }
+
+  /**
+   * The few lights on at night (the ground is shut): a bulb over the washroom's doors, one at each end of the pavilion's
+   * verandah, one on the gate office: dim, warm, a short reach
+   */
+  private bulbs(): void {
+    const spots: [number, number, number][] = [];
+    const w = F(123, 7.6 + 0.3); spots.push([w[0], 2.55, w[1]]);
+    for (const e of [-1, 1]) { const [x, z] = this.pAt(e * (this.pL / 2 - 1.2), this.pD / 2 - 0.5); spots.push([x, G_H - 0.25, z]); }
+    const o = F(23.5, 1.5); spots.push([o[0], 3.0, o[1]]);
+    const mat = new THREE.MeshStandardMaterial({ color: '#fff1c8', emissive: new THREE.Color('#ffd98a'), emissiveIntensity: 0.15, roughness: 0.4 });
+    this.glowMats.push(mat);
+    for (const [x, y, z] of spots) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat);
+      b.position.set(x, y, z);
+      this.group.add(b);
+      this.lightSources.push({ x, y, z, color: new THREE.Color('#ffcf88'), intensity: 12, range: 9 });
+    }
+    this.group.add(halos(spots.map(([x, y, z]) => ({ x, y, z, color: new THREE.Color('#ffd590'), size: 0.45 })), 0.35));
+  }
+
+  /** a point on the front edge of the pavilion's roof (the top of its front band), `s` m along it from its middle */
+  ledge(s: number): THREE.Vector3 {
+    const [x, z] = this.pAt(s, this.pD / 2 - 0.04);
+    return new THREE.Vector3(x, T_Y + 0.2, z);
+  }
+  /** out of the pavilion's front (unit), and along it */
+  get standOut(): THREE.Vector3 { return new THREE.Vector3(this.pN[0], 0, this.pN[1]); }
+  get standAlong(): THREE.Vector3 { return new THREE.Vector3(this.pA[0], 0, this.pA[1]); }
 }

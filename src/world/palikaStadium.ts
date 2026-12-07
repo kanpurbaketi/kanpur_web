@@ -1429,6 +1429,8 @@ export class PalikaStadium {
     return new THREE.Vector3(x, T_Y + 0.2, z);
   }
   /** out of the pavilion's front (unit), and along it */
+  /** the pavilion's length (its roof's front walkway runs -length/2 .. length/2 along it) */
+  get standLength(): number { return this.pL; }
   get standOut(): THREE.Vector3 { return new THREE.Vector3(this.pN[0], 0, this.pN[1]); }
   get standAlong(): THREE.Vector3 { return new THREE.Vector3(this.pA[0], 0, this.pA[1]); }
 }

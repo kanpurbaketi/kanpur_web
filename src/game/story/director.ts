@@ -96,7 +96,7 @@ export class Director {
     }
     this.box.update(dt, this.ramu.position.x, this.ramu.position.z);
     for (const f of this.frame) f(dt);
-    this.cam.update(dt);
+    this.cam.update(this.timeScale > 0 ? dt / this.timeScale : dt);   // (the camera on real time: no slow hand-back in slow motion)
   }
 
   wait(s: number): Promise<void> {

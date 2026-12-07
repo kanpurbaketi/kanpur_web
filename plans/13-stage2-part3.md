@@ -215,3 +215,17 @@ The user asked for these changes after playing it:
   path over points off its corners and the forecourt's drive. A man held up steps aside and goes on.
 - **On the bike:** Vicky rides in at the broken gate and stays on the bike ("E — get off"). He is taken off it only
   for the PA's scene or a retry. Taken off a bike, he always stands upright again (he used to stay leaning).
+
+## Rework 5: up the stand, the bullets' clash, an agile PA
+- **Up the stand:** after the leader falls, mission 9 is "Go up the stand". The PA holds Sharma ji in a headlock up
+  on the roof, where he can be seen from the ground. Once Vicky is on the roof, the scene starts with him on the top
+  step, beside the way the PA's bullet will go.
+- **The shot:** the PA shoves Sharma ji off the first step down to the parapet and fires. The game slows to a fifth;
+  Vicky has 5 s (real time) and 3 shots to hit the bullet. If he misses three times, or the time runs out, or he hits
+  Sharma ji, it is failed and the shove plays again.
+- **The clash:** close up and side-on, the two rounds come together slowly and burst: a flash, sparks and bits of
+  brass flying out. The blast throws Sharma ji over the parapet and he hangs from its edge.
+- **The PA:** the quickest gun in the game. He fires bursts of 3 to 5 shots about 0.3–0.5 s apart, then runs to
+  another place on the first three steps (sometimes the moment Vicky fires) or ducks for a moment. One head shot or
+  five to the body kills him, and he goes over the parapet to the ground. The 30 s for Sharma ji's grip stays.
+- **The camera** keeps to real time in slow motion, so control comes back to the player at once.

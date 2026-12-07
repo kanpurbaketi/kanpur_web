@@ -88,11 +88,12 @@ const _n = new THREE.Vector3(), _b = new THREE.Vector3();
 /**
  `holder` with `held` in a headlock, walking with him: just behind him and as he faces, his left arm round the neck (the
  hand at the far side of the throat), the right fist's gun (`gun`, a child of `world`) at the temple. After both updates.
+ `side`: m the holder stands out to the held one's right (his head out from behind, a shot at it to be had).
 */
-export function headlock(holder: Person, held: Person, gun: THREE.Object3D, world: THREE.Object3D, moving: number): void {
+export function headlock(holder: Person, held: Person, gun: THREE.Object3D, world: THREE.Object3D, moving: number, side = 0): void {
   _f.set(-Math.sin(held.facing), 0, -Math.cos(held.facing));
   _r.crossVectors(_f, UP);
-  holder.position.set(held.position.x - _f.x * 0.36, held.position.y, held.position.z - _f.z * 0.36);
+  holder.position.set(held.position.x - _f.x * 0.36 + _r.x * side, held.position.y, held.position.z - _f.z * 0.36 + _r.z * side);
   holder.actor.root.rotation.y = held.facing;
   holder.driven = moving > 0.05 ? moving : null;
   if (!held.headPosition(_h)) return;

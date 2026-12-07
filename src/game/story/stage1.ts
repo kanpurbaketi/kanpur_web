@@ -1,3 +1,4 @@
+import type { PalikaStadium } from '../../world/palikaStadium';
 import type { BulletCam } from './explore';
 import type { CollisionWorld } from '../../player/collide';
 import type { Gun } from '../../player/gun';
@@ -43,6 +44,22 @@ export interface StoryHooks {
   combat?(): Combat;
   /** the collision world (walls, the venue's chairs): for people the story moves to keep out of things */
   solid?(): CollisionWorld;
+  /** stage 2's chase: a bike stood at (x, z) facing `heading`, the key in it (null: no traffic, no vehicles) */
+  bike?(x: number, z: number, heading: number): StoryBike | null;
+  /** Palika Stadium (stage 2, part 3), as the site built it */
+  stadium?(): PalikaStadium | null;
+}
+
+/** the story's bike: whether Vicky is on it, where it is, how fast; back to its spot (him off it) */
+export interface StoryBike {
+  readonly on: boolean;
+  readonly x: number;
+  readonly z: number;
+  readonly speed: number;
+  readonly heading: number;
+  reset(): void;
+  /** Vicky off it (it stays, parked: where it is, or at x, z, heading if given): where he steps down, or null if he was not on it */
+  off(x?: number, z?: number, heading?: number): [number, number] | null;
 }
 
 export interface Combat {

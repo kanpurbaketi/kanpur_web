@@ -491,6 +491,21 @@ export class Traffic {
     }
   }
 
+  /**
+   * The story's own vehicle: one of `spot`'s kind stood there, nobody on it, unlocked (the key in it), kept until Ramu takes
+   * it. With `c`: that one (taken before, perhaps ridden off) back at the spot as it was.
+   */
+  standFor(spot: ParkSpot, c?: Vehicle): Vehicle | null {
+    const ki = this.kinds.findIndex((k) => k.name === spot.kind);
+    // one not out yet, else one out on the roads (not his, not pinned): the farthest from the spot, out of sight
+    const free = this.cars.filter((x) => x.kind === ki && !x.pinned && !x.player);
+    const far = (x: Vehicle) => Math.hypot(x.x - spot.x, x.z - spot.z);
+    const v = c ?? free.find((x) => x.fresh) ?? free.sort((a, b) => far(b) - far(a))[0];
+    if (!v) return null;
+    Object.assign(v, { x: spot.x, z: spot.z, heading: spot.heading, v: 0, fresh: false, parked: true, empty: true, pinned: true, locked: false, dark: true, player: false, sim: null, steer: 0 });
+    return v;
+  }
+
   /** where the vehicles are (for tests) */
   positions():{ kind: string; x: number; z: number; heading: number }[] {
     return this.cars.filter((c) => !c.fresh).map((c) => ({ kind: this.kinds[c.kind].name, x: c.x, z: c.z, heading: c.heading }));

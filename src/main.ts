@@ -772,6 +772,28 @@ void main() {
         hurt: (n: number) => mugged(n),
         knockedOut: () => health.knockedOut,
         solid: () => world,
+        stadium: () => built?.stadium ?? null,
+        bike: (x: number, z: number, heading: number) => {
+          if (!traffic || !driving) return null;
+          const spot = { kind: 'pulsar', x, z, heading };
+          const v = traffic.standFor(spot);
+          if (!v) return null;
+          return {
+            get on() { return driving.car === v; },
+            get x() { return v.x; },
+            get z() { return v.z; },
+            get speed() { return v.v; },
+            reset() { if (driving.car === v) driving.drop(); traffic.standFor(spot, v); },
+            off(px?: number, pz?: number, ph?: number) {
+              let out: [number, number] | null = null;
+              if (driving.car === v) { out = traffic.leave(v); driving.drop(); }
+              traffic.standFor({ kind: 'pulsar', x: px ?? v.x, z: pz ?? v.z, heading: ph ?? v.heading }, v);
+              return out;
+            },
+            get heading() { return v.heading; },
+            ...(params.has('debug') ? { v } : {}),
+          };
+        },
         // stage 2's gunfight: the revolver (made the first time asked), blood where bullets hit, the daakus' bullets in him
         combat: () => {
           if (!blood) {

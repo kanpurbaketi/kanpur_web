@@ -119,3 +119,20 @@ Drafts, for the user to edit:
   - skipping each cutscene lands in the same state.
 - The stadium against the photos: the lane with the wall and its murals, Gate 1 under the viaduct, the hall's arc.
 - Frame rate on the ground at night, with four floodlights, close to the venue's.
+
+## As built (2026-12-07)
+Steps 4–6 were built together in `src/game/story/stage2h.ts`; `stage2g.ts` now ends at the Eeco pulling away and hands
+over. The old slow-motion shot, the glass shards and the stop on the lane are gone, along with their texts.
+- **The chase:** the bike is a traffic pulsar pinned at the kerb (`Traffic.standFor`, the `bike` story hook). The Eeco
+  waits until Vicky is on the bike (or 6 s), then follows a Catmull-Rom line up the lane, in through Gate 1 and across to
+  the stand. Its speed comes from the gap: 12.5 m/s at 14 m, down to 3 m/s. The bar shows the gap. More than 70 m behind
+  for 4 s: failed, back at the bike. The street traffic is not held back from the lane (not needed so far).
+- **Gate 1:** the leaves swing in, then fall flat (the direction is found from the geometry). Their walls are removed.
+  Vicky is then on foot inside the gate, and the bike is parked outside it.
+- **The fight:** seven daakus at the stadium's cover, picked spread out 14–80 m from the gate, then the leader in front
+  of the stand. He takes 3 body hits, the gang's leader rule; the plan said 4. The count shows 8.
+- **The PA:** `headlock` gained a `side` step, so the PA stands 0.3 m to Sharma ji's right with his head out past Sharma
+  ji's. The PA is his own target: a head sphere and a body cylinder. Sharma ji's hands stay down.
+- **The end:** Sharma ji's own Ambassador from the venue (its own dark paint, with the beacon) comes in through the
+  broken gate and leaves the same way.
+- **Test starts:** 10 chase, 11 stadium, 12 PA, 13 end. Stage 2 has 12 steps.

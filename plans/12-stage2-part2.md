@@ -281,6 +281,17 @@ a switch:
    Also fixed: after aiming, a clip that holds the arm still (his idle) left it raised, because the mixer only writes a
    bone whose value changed; the gun now puts back the clip's pose on bones the mixer skipped.
 10. **The end** (beat 35), Mission passed; fail and retry checkpoints for every mission.
+   *Built (2026-12-07):* the end of `src/game/story/stage2g.ts`. Behind the stopped Omni Sharma ji tells Vicky "Aaj se
+   tum hamare aadmi ho" and holds out his own revolver (his arm's IK: the rigs' `give`/`take` squat to the floor), held in
+   his fist (`gunInFist`); Vicky reaches for it (`offer`) and it is his (the guard's put away first). Sharma ji steps
+   back, Bips comes to Vicky's side and leans in to his cheek (her spine and neck bent: no clip), then walks off back
+   through the arch while he watches. Mission passed: "Sharma ji is safe, and Vicky is his man now". Stage 2 has 9 steps;
+   test start 10 (the end, the Omni 14 m up the kerb). The scenes after the Omni stops are played behind it and from
+   the road side: a few metres up the kerb a wall runs 2.4 m off its kerb side. The Omni is gone 9 m before the lane's
+   end (about 13 m, not 42), and rolls to a stop short of it. `ClipGuard` (`hostages.ts`): the clip's pose put back on
+   bones a story poses, where the mixer left them alone. Every mission already restarts on failure within the run
+   (crowd control, the barrier, the stone and the fight, the gunfight, the gate, the Omni); there are no saved
+   checkpoints across a reload, in any stage.
 11. **Tuning:** shots, timings, both languages, phone layout, frame rate with the full venue crowd.
 
 ## Verification

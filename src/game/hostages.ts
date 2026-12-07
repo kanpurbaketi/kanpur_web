@@ -129,3 +129,20 @@ export function slump(p: Person, k: number): void {
   }
   p.actor.root.updateMatrixWorld(true);
 }
+
+/**
+ Bones a story poses over someone's clip every frame (an arm held out, a lean): the mixer writes a bone only when its value
+ changes, so under a clip that holds it still the last frame's posing would stay (and build up). begin() each frame,
+ after their update and before posing: a bone the mixer left alone (still as end() saw it) goes back to the clip's pose.
+ end() after posing.
+*/
+export class ClipGuard {
+  private parts: { bone: THREE.Object3D; base: THREE.Quaternion; wrote: THREE.Quaternion }[] = [];
+  constructor(root: THREE.Object3D, names: RegExp) {
+    root.traverse((o) => { if (names.test(o.name)) this.parts.push({ bone: o, base: o.quaternion.clone(), wrote: new THREE.Quaternion(NaN, 0, 0, 0) }); });
+  }
+  begin(): void {
+    for (const p of this.parts) { if (p.bone.quaternion.equals(p.wrote)) p.bone.quaternion.copy(p.base); p.base.copy(p.bone.quaternion); }
+  }
+  end(): void { for (const p of this.parts) p.wrote.copy(p.bone.quaternion); }
+}

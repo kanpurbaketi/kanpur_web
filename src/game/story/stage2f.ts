@@ -265,5 +265,5 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   anchor.idle();
   hooks.step(7);
   if (!skip) hooks.note('story.s2.part2e');
-  await stage2g(d, ramu, park, world, hooks, c, { leader, toz: tozScene, hostages, combat });
+  await stage2g(d, ramu, park, world, hooks, c, { leader, toz: tozScene, hostages, combat, start, unfollow: () => d.frame.delete(follow) });
 }

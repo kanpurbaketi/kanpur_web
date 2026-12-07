@@ -46,6 +46,8 @@ export interface StoryHooks {
   solid?(): CollisionWorld;
   /** stage 2's chase: a bike stood at (x, z) facing `heading`, the key in it (null: no traffic, no vehicles) */
   bike?(x: number, z: number, heading: number, kind?: string): StoryBike | null;
+  /** the traffic's vehicles near (x, z) (none: no traffic) */
+  vehicles?(x: number, z: number, r: number): { x: number; z: number; heading: number; v: number; halfL: number; halfW: number }[];
   /** Palika Stadium (stage 2, part 3), as the site built it */
   stadium?(): PalikaStadium | null;
 }
@@ -64,6 +66,8 @@ export interface StoryBike {
   put(x: number, z: number, heading: number): void;
   /** its body's world matrix (heading, lean): for a passenger on it */
   frame(out: THREE.Matrix4): THREE.Matrix4;
+  /** knocked (a blast beside it): pushed sideways (`side` m/s, + to its left) and turned with it, its speed down to `keep` of it */
+  knock(side: number, keep: number): void;
   /** its kind (the rider's seats) */
   readonly kind: string;
 }

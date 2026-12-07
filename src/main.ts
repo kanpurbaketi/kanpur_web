@@ -794,6 +794,7 @@ void main() {
         knockedOut: () => health.knockedOut,
         solid: () => world,
         stadium: () => built?.stadium ?? null,
+        vehicles: (x: number, z: number, r: number) => traffic?.near(x, z, r) ?? [],
         bike: (x: number, z: number, heading: number, kind = 'pulsar') => {
           if (!traffic || !driving) return null;
           const spot = { kind, x, z, heading };
@@ -814,6 +815,7 @@ void main() {
             get heading() { return v.heading; },
             put(px: number, pz: number, ph: number) { v.x = px; v.z = pz; v.heading = ph; v.v = 0; v.steer = 0; },
             frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
+            knock(side: number, keep: number) { const b = v.sim; if (!b) return; b.vy += side; b.yaw += side * 0.35; b.vx *= keep; },
             kind,
             ...(params.has('debug') ? { v } : {}),
           };

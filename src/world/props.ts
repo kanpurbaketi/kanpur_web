@@ -736,6 +736,17 @@ export class Traffic {
     return [A.x + dx * c.t + dz * off, A.z + dz * c.t - dx * off, Math.atan2(dx, dz)];
   }
 
+  /** the vehicles within r m of (x, z) (a story's van finding its way through): where, which way, how fast, half its size */
+  near(x: number, z: number, r: number, out: { x: number; z: number; heading: number; v: number; halfL: number; halfW: number }[] = []): typeof out {
+    out.length = 0;
+    for (const c of this.cars) {
+      if (c.fresh || Math.abs(c.x - x) > r || Math.abs(c.z - z) > r) continue;
+      const k = this.kinds[c.kind];
+      out.push({ x: c.x, z: c.z, heading: c.heading, v: c.v, halfL: k.halfL, halfW: k.halfW });
+    }
+    return out;
+  }
+
   /** where the people on foot are (x, z pairs), each frame: a vehicle stops for anybody in its way (pedestrians.ts) */
   people: (() => ArrayLike<number>) | null = null;
 

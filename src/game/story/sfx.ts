@@ -10,22 +10,24 @@
    whistle   somebody in a crowd whistling (stand-in: a two-note wolf whistle, a sine swept up, then up and down)
    shot      the revolver firing; flesh: a bullet into somebody; ricochet: one off a wall; cock: the hammer drawn back
              (Explore world: src/player/gun.ts; stand-in: the thud)
+   blast     a country bomb going off    (stand-in: a low boom falling away under a crack of noise)
+   fuse      a fuse fizzing              (stand-in: hissing noise, high and thin, flickering)
 */
 
 let ctx: AudioContext | null = null;
 export const audio = (): AudioContext => (ctx ??= new AudioContext());
 
-export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock' | 'screams' | 'whistle';
+export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock' | 'screams' | 'whistle' | 'blast' | 'fuse';
 
 /** the recordings of each (a random one plays) */
 const FILES: Record<Sfx, string[]> = {
   stomach: ['stomach'], applause: ['applause'], boo: ['boo'], thud: ['thud'],
   punch: ['punch1', 'punch2', 'punch3', 'punch4'],
   shot: ['shot1', 'shot2'], flesh: ['flesh1', 'flesh2', 'flesh3'], ricochet: ['ricochet'], cock: ['cock'], screams: ['screams'],
-  whistle: ['whistle'],
+  whistle: ['whistle'], blast: ['blast'], fuse: ['fuse'],
 };
 /** how loud each recording plays at volume 1 (they are loudness-matched; the crowds sit a little under the hits) */
-const GAIN: Record<Sfx, number> = { stomach: 0.9, applause: 0.8, boo: 0.8, thud: 0.8, punch: 0.7, shot: 0.9, flesh: 0.8, ricochet: 0.5, cock: 0.6, screams: 0.8, whistle: 0.5 };
+const GAIN: Record<Sfx, number> = { stomach: 0.9, applause: 0.8, boo: 0.8, thud: 0.8, punch: 0.7, shot: 0.9, flesh: 0.8, ricochet: 0.5, cock: 0.6, screams: 0.8, whistle: 0.5, blast: 1, fuse: 0.5 };
 
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 function load(name: string): Promise<AudioBuffer | null> {
@@ -75,6 +77,8 @@ export async function playSfx(name: Sfx, volume = 1, secs = 3.5): Promise<void> 
   else if (name === 'boo') boo(volume, secs);
   else if (name === 'screams') screams(volume, secs);
   else if (name === 'whistle') whistle(volume);
+  else if (name === 'blast') blast(volume);
+  else if (name === 'fuse') fuse(volume, secs);
   else thud(volume);
 }
 
@@ -176,6 +180,42 @@ function thud(volume: number): void {
   o.connect(g).connect(c.destination);
   o.start(t0);
   o.stop(t0 + 0.2);
+}
+
+/** a bomb going off: a deep thump sliding down, a crack of noise on top, a long rumble of filtered noise after */
+function blast(volume: number): void {
+  const c = audio();
+  void c.resume();
+  const t0 = c.currentTime + 0.01;
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(95, t0);
+  o.frequency.exponentialRampToValueAtTime(28, t0 + 0.6);
+  g.gain.setValueAtTime(0.9 * volume, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9);
+  o.connect(g).connect(c.destination);
+  o.start(t0); o.stop(t0 + 1);
+  const n = noise(c, 1.6), lp = c.createBiquadFilter(), ng = c.createGain();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(4000, t0);
+  lp.frequency.exponentialRampToValueAtTime(180, t0 + 1.4);
+  ng.gain.setValueAtTime(0.8 * volume, t0);
+  ng.gain.exponentialRampToValueAtTime(0.001, t0 + 1.5);
+  n.connect(lp).connect(ng).connect(c.destination);
+  n.start(t0); n.stop(t0 + 1.6);
+}
+
+/** a fuse burning down for `dur` seconds: thin hissing that flickers */
+function fuse(volume: number, dur: number): void {
+  const c = audio();
+  void c.resume();
+  const t0 = c.currentTime + 0.01;
+  const n = noise(c, dur), hp = c.createBiquadFilter(), g = c.createGain();
+  hp.type = 'highpass';
+  hp.frequency.value = 3500;
+  for (let t = 0; t < dur; t += 0.05) g.gain.setValueAtTime((0.12 + Math.random() * 0.12) * volume, t0 + t);
+  g.gain.setValueAtTime(0, t0 + dur);
+  n.connect(hp).connect(g).connect(c.destination);
+  n.start(t0); n.stop(t0 + dur);
 }
 
 /** a crowd clapping for `dur` seconds */

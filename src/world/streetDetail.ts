@@ -46,6 +46,29 @@ export class StreetDetail {
     }
     const nearReal = (list: [number, number, number][], x: number, z: number, r: number) =>
       list.some(([px, pz]) => Math.abs(px - x) < r && Math.abs(pz - z) < r);
+    // the story's places (the paan shop's gumti, ...): no street tree's crown over them, hiding them from its cameras
+    const story = Object.values(map.landmarks ?? {});
+    const nearStory = (x: number, z: number) => story.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 12);
+    // on some road's carriageway (a lane's trees and poles run on up to its end, into the road it meets)
+    const segs = new Map<string, [number, number, number, number, number][]>();
+    for (const r of map.roads) {
+      if (!DRIVABLE.has(r.cls) || r.bridge) continue;
+      for (let i = 1; i < r.pts.length; i++) {
+        const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], m = r.w / 2 + 0.4;
+        for (let cx = Math.floor((Math.min(ax, bx) - m) / 20); cx <= Math.floor((Math.max(ax, bx) + m) / 20); cx++)
+          for (let cz = Math.floor((Math.min(az, bz) - m) / 20); cz <= Math.floor((Math.max(az, bz) + m) / 20); cz++) {
+            const k = cx + ',' + cz;
+            let l = segs.get(k);
+            if (!l) segs.set(k, (l = []));
+            l.push([ax, az, bx, bz, m]);
+          }
+      }
+    }
+    const onRoad = (x: number, z: number) => (segs.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)) ?? []).some(([ax, az, bx, bz, m]) => {
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+      return Math.hypot(x - ax - dx * t, z - az - dz * t) < m;
+    });
 
     for (const r of map.roads) {
       if (!DRIVABLE.has(r.cls) || r.bridge) continue;
@@ -76,7 +99,7 @@ export class StreetDetail {
         const line = offsetLines(r.pts, hw + (hasWalk ? 1.6 : 0.6))[side];
         let prev: [number, number] | null = null;
         walkAlong(line, major ? 38 : 32, (x, z) => {
-          if (occupied(x, z) || nearReal(poles, x, z, 12)) {
+          if (occupied(x, z) || nearReal(poles, x, z, 12) || onRoad(x, z)) {
             prev = null;
             return;
           }
@@ -100,7 +123,7 @@ export class StreetDetail {
         if (s === 0 && r.median) continue;
         const line = offsetLines(r.pts, hw + (hasWalk ? 1.6 : 1.2))[s];
         walkAlong(line, every, (x, z) => {
-          if (hash2(x * 3.1, z) < 0.55 && !occupied(x, z) && !occupiedNear(occupied, x, z, 1.8)) {
+          if (hash2(x * 3.1, z) < 0.55 && !occupied(x, z) && !occupiedNear(occupied, x, z, 1.8) && !onRoad(x, z) && !nearStory(x, z)) {
             trees.push([x, z, hash2(x, z)]);
           }
         }, every * hash2(r.id, s + 11));

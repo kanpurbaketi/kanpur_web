@@ -77,11 +77,12 @@ vec3 fEmit = vec3(0.0);`)
   if (vFacade.y > 0.5) {
     // Painted plaster: uneven paint, faded patches, fine grain.
     // years of dust and monsoon: paint loses its saturation and darkens toward grey-beige
-    float dirt = 0.55 + 0.75 * fhash(seed + 9.0);                // how long since anyone painted it
+    float keptW = step(2.5, vFx.w);                              // kept up: painted in the last few years
+    float dirt = (0.55 + 0.75 * fhash(seed + 9.0)) * mix(1.0, 0.3, keptW);   // how long since anyone painted it
     float luma = dot(col, vec3(0.3, 0.59, 0.11));
-    col = mix(col, vec3(luma) * vec3(1.04, 0.97, 0.85), 0.42 + 0.25 * bn.r);
+    col = mix(col, vec3(luma) * vec3(1.04, 0.97, 0.85), (0.42 + 0.25 * bn.r) * mix(1.0, 0.35, keptW));
     col *= 0.88 + 0.22 * pn.r;
-    col *= mix(0.66, 1.0, bn.g);
+    col *= mix(mix(0.66, 1.0, bn.g), mix(0.9, 1.0, bn.g), keptW);
     // a bay patched and repainted in a shade that never matched, below the window line
     float fl = floor(vFUv.y / floorH);
     float rp = step(0.82, fhash(cellU * 7.13 + fl * 13.7 + seed)) * step(fract(vFUv.y / floorH), 0.55 + 0.3 * fhash(cellU + seed));
@@ -98,16 +99,16 @@ vec3 fEmit = vec3(0.0);`)
     col = mix(col, col * vec3(0.55, 0.6, 0.5), smoothstep(0.62, 0.9, rn.g) * 0.5 * dirt);   // grey-green damp blotches
     // ground splash: dust and damp up to ~1 m
     float splash = smoothstep(1.1 + pn.g * 0.6, 0.0, vFUv.y);
-    col = mix(col, col * vec3(0.62, 0.56, 0.48), splash * 0.75);
+    col = mix(col, col * vec3(0.62, 0.56, 0.48), splash * mix(0.75, 0.35, keptW));
     // plaster fallen off: exposed brick, mostly on side and back walls, and low on every wall
     // (an old arcade: much more of it, its front too)
     float arcadeW = step(0.5, vFx.w) * (1.0 - step(1.5, vFx.w));
-    float brickW = step(1.5, vFx.w);
+    float brickW = step(1.5, vFx.w) * (1.0 - keptW);
     float peel = smoothstep(0.64 - 0.1 * arcadeW, 0.72 - 0.1 * arcadeW, peelN) * (vFacade.w > 0.5 ? mix(0.6, 0.95, arcadeW) : 1.0)
                * max(step(0.3, fhash(seed + 5.0)), arcadeW);
-    peel = max(peel, smoothstep(0.5, 0.85, splash * pn.g + splash * 0.35) * 0.75);
+    peel = max(peel, smoothstep(0.5, 0.85, splash * pn.g + splash * 0.35) * 0.75) * (1.0 - keptW);
     // never plastered at all: a poor house of bare brick, the mortar smeared over it
-    if ((fhash(seed + 11.0) < 0.2 && arcadeW < 0.5 && vFacade.x < 0.5) || brickW > 0.5) peel = 1.0;
+    if ((fhash(seed + 11.0) < 0.2 && arcadeW < 0.5 && vFacade.x < 0.5 && keptW < 0.5) || brickW > 0.5) peel = 1.0;
     if (peel > 0.01 && vFacade.y < 1.5) {
       vec2 bu = vec2(vFUv.x / 0.23, vFUv.y / 0.075);
       float rowi = floor(bu.y);

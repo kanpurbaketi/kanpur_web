@@ -37,6 +37,9 @@ export interface Building {
   seed: number;
   /** never plastered: bare brick all over (set by a site's dressing, e.g. the Mall Road's old shop rows) */
   brick?: boolean;
+  /** kept up: painted in the last few years, little grime, no plaster fallen off (set by a site's dressing, e.g.
+   * Chandra Gupta Road's market) */
+  kept?: boolean;
 }
 
 export interface Style {

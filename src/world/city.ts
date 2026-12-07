@@ -166,10 +166,10 @@ export class City {
       const signs = style?.signs ?? ['#c8261a'];
       const sign = tmp.set(signs[Math.floor(b.seed * 7919) % signs.length]).clone();
       // an old bazaar row: low, shops on the road, lime wash over brick (its own colours, not the style's paint)
-      const arcade = b.shop && b.style === 'main_road' && b.h <= map.floor_h * 2.3 && hash2(b.seed * 331, 7.7) < (opts.arcades ?? 0);
+      const arcade = !b.kept && b.shop && b.style === 'main_road' && b.h <= map.floor_h * 2.3 && hash2(b.seed * 331, 7.7) < (opts.arcades ?? 0);
       const col = arcade ? new THREE.Color(LIME[Math.floor(b.seed * 4999) % LIME.length]) : new THREE.Color(b.color);
       addBuilding(t, b.pts, b.base, b.h, col, b.shop, new Set(b.front), b.seed,
-        [sign.r, sign.g, sign.b], map.floor_h, style?.balcony_share ?? 0.3, arcade, !!b.brick && !arcade);
+        [sign.r, sign.g, sign.b], map.floor_h, style?.balcony_share ?? 0.3, arcade, !!b.brick && !arcade, !!b.kept && !b.brick);
       // Black Sintex-style rooftop water tanks on most houses.
       if (b.h < 20 && b.seed > 0.3 && Math.abs(signedArea(b.pts)) > 35) tanks.push([cx, b.base + b.h, cz]);
       this.stats.buildings++;
@@ -315,7 +315,7 @@ export class City {
  * facade.y: 1 = wall with windows, 2 = plain trim (parapet, ledges), 0 = roof.
  */
 function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: THREE.Color, shop: boolean,
-                     front: Set<number>, seed: number, sign: number[], floorH: number, balconyShare: number, arcade = false, brick = false): void {
+                     front: Set<number>, seed: number, sign: number[], floorH: number, balconyShare: number, arcade = false, brick = false, kept = false): void {
   const top = base + h;
   const n = poly.length;
   const area = Math.abs(signedArea(poly));
@@ -350,7 +350,7 @@ function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: T
       bk = Math.min(nCells, 1 + Math.floor(H(i + 21) * 3));
       bk0 = cells0 + Math.floor(H(i + 31) * (nCells - bk + 1));
     }
-    m.fx = [bay, bk0 >= 0 ? bk0 + 1 : 0, bk, arcade ? 1 : brick ? 2 : 0];   // fx.w: 1 an arcade, 2 bare brick
+    m.fx = [bay, bk0 >= 0 ? bk0 + 1 : 0, bk, arcade ? 1 : brick ? 2 : kept ? 3 : 0];   // fx.w: 1 an arcade, 2 bare brick, 3 kept up
     const quad = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, nrm: V3, e: number[],
                   cc: THREE.Color, uOff = 0) => {
       const L = Math.hypot(x1 - x0, z1 - z0);

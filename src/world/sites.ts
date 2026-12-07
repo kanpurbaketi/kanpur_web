@@ -2,7 +2,8 @@
  What differs between the parts of Kanpur a stage can play in (plans/11-stage2-vicky.md, step 3).
    moti_jheel   stage 1 and roaming free: the mela, its route from the Shivaji Putla gate, the crowd three times a street's
    harsh_nagar  stage 2: Vicky's water tank, the paan shop on Chandra Gupta Road, Brijendra Swaroop Park dressed for the programme (all three built here);
-                Benajhabar Road as it is, divided under the metro (src/world/dualRoads.ts), and old bazaar arcades among its shops
+                Benajhabar Road as it is, divided under the metro (src/world/dualRoads.ts), and old bazaar arcades among its shops;
+                Chandra Gupta Road's market from the paan shop to the lights (src/world/chandraGupta.ts)
  main.ts picks the site by the map's area; a part of the city grid (src/game/parts.ts) has none of these and gets the
  defaults. The mela's own checks in src/world (melaSite.ts inMela and its users) stay where they are: the mela is only
  in the Moti Jheel map, and they already ask for it by area.
@@ -11,6 +12,7 @@ import * as THREE from 'three';
 import { BsPark } from './bsPark';
 import { dressHarshNagar, harshNagarGround } from './harshNagar';
 import type { CityOpts, GroundTint } from './city';
+import { buildChandraGupta, dressChandraGupta } from './chandraGupta';
 import { buildDualRoads, markOldRows, spreadDualRoads } from './dualRoads';
 import type { ParkSpot } from './props';
 import { PaanShop } from './paanShop';
@@ -61,7 +63,7 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressHarshNagar(map); },
+    dress: (map) => { PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
     clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z); },
@@ -83,9 +85,11 @@ const SITES: Record<string, Site> = {
       const spots = [t, map.landmarks.paan_shop, map.landmarks.bs_park_gate].filter((p): p is [number, number] => !!p);
       const roads = buildDualRoads(map, ctx.pillars, BsPark.ground(map), spots);
       group.add(roads.group);
+      const cg = buildChandraGupta(map);
+      if (cg) group.add(cg.group);
       return {
-        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
-        tank, paan, park, stadium, parking: roads.parking, lamps: roads.lamps,
+        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? [])], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
+        tank, paan, park, stadium, parking: roads.parking, lamps: [...roads.lamps, ...(cg?.lamps ?? [])],
       };
     },
   },

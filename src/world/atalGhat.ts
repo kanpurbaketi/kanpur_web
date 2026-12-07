@@ -97,7 +97,7 @@ export class AtalGhat {
   /** the river is deep right at the steps (no mud bank in front of them) */
   steep(x: number, z: number): boolean {
     const [u, v] = this.local(x, z);
-    return u > U0 - 1 && u < U1 + 1 && v > -12 && v < STEPS * TREAD + 3;      // (inland too: the river's depth grid is 8 m)
+    return u > U0 - 1 && u < U1 + 1 && v > -12 && v < STEPS * TREAD + 10;      // (inland too: the river's depth grid is 8 m)
   }
   /** the ghat's grounds (the city keeps its houses and trees off them) */
   grounds(x: number, z: number): boolean {

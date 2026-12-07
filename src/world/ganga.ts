@@ -14,7 +14,7 @@ import { pointInPoly, signedArea, type MapData, type P2 } from './types';
 */
 export const LEVEL = -6;          // the water's surface, below the road (the barrage stands over it, the ghat's steps go down to it)
 const BED = -10.5;                // the bed out in the river
-const BANK = 26;                  // m in from the edge where the slope reaches the water
+const BANK = 14;                  // m in from the edge where the slope reaches the water
 const GRID = 8;
 const BIG = 60000;                // m²: a water polygon at least this big is the river
 
@@ -53,7 +53,7 @@ export class Ganga {
   private static profile(d: number): number {
     if (d <= 0) return 0;
     if (d < BANK) { const k = d / BANK; return LEVEL * Math.pow(k, 0.85) - 0.4 * k; }
-    return Math.max(BED, LEVEL - 0.4 - (d - BANK) * 0.09);
+    return Math.max(BED, LEVEL - 0.4 - (d - BANK) * 0.3);      // out of your depth a few metres on
   }
 
   private inside(x: number, z: number): boolean {

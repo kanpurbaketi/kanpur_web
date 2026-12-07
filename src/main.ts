@@ -48,6 +48,7 @@ import { Director } from './game/story/director';
 import { stage1 } from './game/story/stage1';
 import { stage2 } from './game/story/stage2';
 import { siteOf } from './world/sites';
+import { LEVEL as GANGA_LEVEL } from './world/ganga';
 import { stage1Part2 } from './game/story/stage1b';
 import { BulletCam, exploreAmbush, wellSpot } from './game/story/explore';
 import { type Part3From, stage1Part3 } from './game/story/stage1c';
@@ -207,6 +208,21 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const f of built.floors) world.addFloor(f);
     if (built.ganga) { const g = built.ganga; world.ground = (x, z) => g.heightAt(x, z); }
   }
+  // stage 3: he swims in the Ganga; under its surface the world goes murky green-brown, close
+  let underwater: (() => void) | null = null;
+  if (built?.ganga) {
+    const g = built.ganga, fog = scene.fog as THREE.FogExp2, air = { c: fog.color.clone(), d: fog.density, bg: (scene.background as THREE.Color).clone() };
+    const murk = new THREE.Color('#3b4633');
+    let was = false;
+    underwater = () => {
+      const p = camera.position, now = p.y < GANGA_LEVEL - 0.02 && g.onRiver(p.x, p.z);
+      if (now === was) return;
+      was = now;
+      fog.color.copy(now ? murk : air.c);
+      fog.density = now ? 0.16 : air.d;
+      (scene.background as THREE.Color).copy(now ? murk : air.bg);
+    };
+  }
   const landmarks = new Landmarks(map);
   scene.add(landmarks.group);
   for (const [x, z, r] of landmarks.posts) world.addPost(x, z, r);
@@ -228,6 +244,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);
   scene.add(ramu.root);
   if (params.has('debug')) (window as unknown as { __ramu: Ramu }).__ramu = ramu;   // for test scripts
+  if (built?.ganga) { const g = built.ganga; ramu.water = { level: GANGA_LEVEL, on: (x, z) => g.onRiver(x, z) }; }
   // Crowd size comes from the admin portal (admin.html); ?peds=N overrides it for testing.
   const forced = params.has('peds') ? Number(params.get('peds')) || 0 : null;
   // half on touch devices; stage 1's corridor is busier than a street (it is the way to the mela)
@@ -746,6 +763,7 @@ void main() {
     lampPools?.update(camera.position.x, camera.position.z);
     aoDepth?.();
     if (frames % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    underwater?.();
     if (composer) composer.render(dt);
     else renderer.render(scene, camera);
     (window as unknown as { __ready: boolean }).__ready = true;

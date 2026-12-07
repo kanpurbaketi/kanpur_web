@@ -113,6 +113,19 @@ export class Ramu {
   private tools: LockTools | null = null;
   /** a cutscene has the camera: he does not move it (src/game/story/cutcam.ts does) */
   cinematic = false;
+  /** the surface of water he can swim in (stage 3: the Ganga, src/world/ganga.ts), and where it is; null: none */
+  water: { level: number; on: (x: number, z: number) => boolean } | null = null;
+  /** in the water, swimming; `under`: dived under its surface */
+  swimming = false;
+  under = false;
+  /** breath left under water, 1 .. 0 (it comes back at the surface) */
+  breath = 1;
+  /** seconds of breath he has under water */
+  breathS = 14;
+  /** swimming is held this slow (a load on his back: the boy) */
+  swimLoad = 1;
+  /** seconds since he dived (he goes on down a moment before he can come up) */
+  private diveT = 0;
   /** a clip played once while he stands (a scene's gesture: the hand on the stomach, the pockets), and its time left */
   private gestureName: string | null = null;
   private gestureT = 0;
@@ -473,6 +486,8 @@ export class Ramu {
         else this.takeOff();
       }
     }
+    const jumped = this.jumpQueued;
+    if (this.water && this.swimFrame(dt, input, jumped)) { this.jumpQueued = false; this.punchQueued = false; return; }
     this.jumpQueued = false;
     this.jumpT += dt;
     if (this.jumpPhase === 1 && (this.stun > 0 || !this.enabled)) this.jumpPhase = 0;
@@ -561,6 +576,86 @@ export class Ramu {
   }
 
   /**
+   In the water (stage 3): on the surface he swims flat (the swim clip), his back at the water's face, slow; Space dives.
+   Under, he swims the way the camera looks (W), up while Space is held, down while C is; out of breath he is pushed up.
+   Back on the surface where the water is too shallow to swim (the ghat's steps) he stands and walks. Gravity is off in
+   the water. True while swimming (the frame is done here).
+  */
+  private swimFrame(dt: number, input: THREE.Vector2, jumped: boolean): boolean {
+    const w = this.water!, p = this.root.position;
+    const floor = this.world.floorAt(p.x, p.z, p.y + 0.3);
+    const deep = w.on(p.x, p.z) && w.level - floor > 1.35;
+    if (!this.swimming) {
+      if (!deep || p.y > w.level - 0.9) return false;
+      this.swimming = true;                                    // in: a fall or a walk off into deep water
+      this.under = p.y < w.level - 1.6;
+      this.vel.set(this.vel.x * 0.3, Math.max(-3, this.vel.y * 0.3), this.vel.z * 0.3);
+      this.grounded = false;
+      this.jumpPhase = 0;
+    }
+    if (!deep && !this.under) {                                // shallow: on his feet again
+      this.swimming = false;
+      this.model.rotation.x = 0;
+      p.y = Math.max(p.y, floor);
+      this.grounded = true;
+      return false;
+    }
+    const c = this.controls, held = (a: Parameters<Controls['held']>[0]) => this.enabled && c.held(a, this.keys);
+    const up = held('jump') || (jumped && this.under), down = held('crouch') || this.touchCrouch;
+    if (input.lengthSq() > 1) input.normalize();
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const dir = new THREE.Vector3(input.x * cos + input.y * sin, 0, -input.x * sin + input.y * cos);
+    const fast = held('run') || this.touchRun;
+    const SURF = w.level - 0.56;                              // his root on the surface (the clip is flat: his back at the face)
+    let vy = 0;
+    if (!this.under) {
+      if (jumped && this.enabled) { this.under = true; this.diveT = 0; this.vel.y = -2.2; }
+      p.y += (SURF - p.y) * Math.min(1, dt * 4);
+      this.breath = Math.min(1, this.breath + dt / 3);
+    } else {
+      // the way the camera looks, up or down with it
+      const pc = Math.cos(this.pitch), ps = Math.sin(this.pitch);
+      if (input.y < 0) dir.y = -input.y * ps;
+      dir.x *= input.y < 0 ? pc : 1; dir.z *= input.y < 0 ? pc : 1;
+      this.diveT += dt;
+      vy = this.diveT < 0.7 ? -2.2 : (up ? 1.4 : 0) - (down ? 1.4 : 0);
+      this.breath = Math.max(0, this.breath - dt / this.breathS);
+      if (this.breath <= 0) vy = 1.8;
+    }
+    const speed = (this.under ? 1.5 : 1.25) * (fast ? 1.5 : 1) * this.swimLoad;
+    const k = Math.min(1, dt * 2.5);
+    this.vel.x += (dir.x * speed - this.vel.x) * k;
+    this.vel.z += (dir.z * speed - this.vel.z) * k;
+    this.vel.y += ((dir.y * speed + vy) - this.vel.y) * k;
+    p.x += this.vel.x * dt; p.z += this.vel.z * dt;
+    if (this.under) {
+      p.y += this.vel.y * dt;
+      if (p.y < floor + 0.35) p.y = floor + 0.35;
+      if (this.diveT > 0.7 && p.y > SURF - 0.05 && !down && (vy > 0 || dir.y >= 0)) { this.under = false; p.y = Math.min(p.y, SURF); }
+    }
+    [p.x, p.z] = this.world.resolve(p.x, p.z, RADIUS, p.y);
+    // facing the way he swims; pitched with it under water (head down diving, up surfacing)
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    if (hs > 0.15) {
+      const want = Math.atan2(-this.vel.x, -this.vel.z);
+      const d = Math.atan2(Math.sin(want - this.model.rotation.y), Math.cos(want - this.model.rotation.y));
+      this.model.rotation.y += d * Math.min(1, TURN * 0.5 * dt);
+    }
+    const tilt = this.under ? Math.max(-1.0, Math.min(0.8, Math.atan2(this.vel.y, Math.max(0.3, hs)))) : 0;
+    this.model.rotation.x += (tilt - this.model.rotation.x) * Math.min(1, dt * 3);
+    // the stroke: paced by the speed; slow (keeping afloat) when still
+    if (this.mixer) {
+      const a = this.play(this.actions.swim ? 'swim' : 'idle', 0.3);
+      if (a) a.timeScale = Math.max(0.35, Math.hypot(hs, this.vel.y) / 1.2);
+      this.mixer.update(dt);
+      this.face?.update(dt);
+    }
+    if (this.blob) this.blob.visible = false;
+    if (!this.cinematic) this.updateCamera(p.x, this.under ? p.y + 0.5 : w.level + 0.45, p.z, CAM_DIST + 0.6);
+    return true;
+  }
+
+  /**
    * At a lock, after the clip: the hands put on it (or, at a car's door first, on its handle), the fingers round the
    * tools, and the tools drawn in them. A car's lock goes in four parts (lockTools.ts): try the door, the tools out,
    * at it, open.
@@ -624,7 +719,11 @@ export class Ramu {
     // squeezed against something (a wall behind him, the rail of a narrow gallery): rise as it closes in, to look over
     // his head rather than into the back of it
     const lift = Math.max(0, 1.7 - d) * 0.28;
-    this.camera.position.set(px + bx * d, Math.max(0.3, py + by * d + lift), pz + bz * d);
+    const cx = px + bx * d, cz = pz + bz * d;
+    // not into the ground (the river's banks and bed are below 0); swimming on top, not under the water's face
+    let low = this.world.floorAt(cx, cz, py) + 0.3;
+    if (this.swimming && !this.under && this.water) low = Math.max(low, this.water.level + 0.25);
+    this.camera.position.set(cx, Math.max(low, py + by * d + lift), cz);
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     this.aimFrom.copy(this.camera.position);
   }

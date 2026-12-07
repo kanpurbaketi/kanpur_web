@@ -194,6 +194,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (NIGHT || DUSK) for (const [x, z] of built?.lamps ?? []) lightPool.add(x, 8.5, z, lampColor(x, z), 170, 32);
   const lampPools = NIGHT || DUSK ? new LampPools([...detail.lamps, ...(built?.lamps ?? [])]) : null;
   if (lampPools) scene.add(lampPools.group);
+  if (built?.stadium && (NIGHT || DUSK)) lightPool.sources.push(...built.stadium.lightSources);   // Palika Stadium's floodlights
   if (built?.park) {                                                 // the venue's floods, in the pool with the street lamps (off until the story turns them on)
     lightPool.sources.push(...built.park.venue.lightSources);
     built.park.venue.onLights = () => { lightPool.update(camera.position.x, camera.position.z, true); lightPool.refresh(); };

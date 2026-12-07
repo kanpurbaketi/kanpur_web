@@ -14,6 +14,7 @@ import type { CityOpts, GroundTint } from './city';
 import { buildDualRoads, markOldRows, spreadDualRoads } from './dualRoads';
 import type { ParkSpot } from './props';
 import { PaanShop } from './paanShop';
+import { PalikaStadium } from './palikaStadium';
 import type { MapData, P2 } from './types';
 import { WaterTank } from './waterTank';
 
@@ -46,6 +47,8 @@ export interface SiteBuild {
   tank?: WaterTank;
   paan?: PaanShop;
   park?: BsPark;
+  /** Palika Stadium, up the lane (stage 2, part 3) */
+  stadium?: PalikaStadium;
   /** vehicles to stand at the kerb, locked (Traffic.pin) */
   parking?: ParkSpot[];
   /** street lamps of its own (the median's), for the night's lights */
@@ -58,10 +61,10 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { spreadDualRoads(map); markOldRows(map); dressHarshNagar(map); },
+    dress: (map) => { PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressHarshNagar(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
-    clear: (map) => BsPark.ground(map),
+    clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z); },
     // up on the water tank's roof (stage 2 starts there)
     spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },
     build: (map, ctx) => {
@@ -74,13 +77,15 @@ const SITES: Record<string, Site> = {
       group.add(tank.group);
       if (paan) group.add(paan.group);
       if (park) group.add(park.group);
+      const stadium = new PalikaStadium();
+      group.add(stadium.group);
       // the divided road's median, its walls and parked cars: clear of the park's ground and the story's places
       const spots = [t, map.landmarks.paan_shop, map.landmarks.bs_park_gate].filter((p): p is [number, number] => !!p);
       const roads = buildDualRoads(map, ctx.pillars, BsPark.ground(map), spots);
       group.add(roads.group);
       return {
-        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...roads.walls], floors: [...tank.floors, ...(park?.floors ?? [])],
-        tank, paan, park, parking: roads.parking, lamps: roads.lamps,
+        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
+        tank, paan, park, stadium, parking: roads.parking, lamps: roads.lamps,
       };
     },
   },

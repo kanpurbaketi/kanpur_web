@@ -136,3 +136,25 @@ over. The old slow-motion shot, the glass shards and the stop on the lane are go
 - **The end:** Sharma ji's own Ambassador from the venue (its own dark paint, with the beacon) comes in through the
   broken gate and leaves the same way.
 - **Test starts:** 10 chase, 11 stadium, 12 PA, 13 end. Stage 2 has 12 steps.
+
+## The stadium redone from the user's video and map (2026-12-07)
+The user sent a video of the ground and a satellite map. The stadium moved to where it really is and was rebuilt to
+match:
+- **Where:** the whole walled block between Palika Stadium Lane (under the metro), BS Park Lane and Parasuram Vatika
+  Lane, not the triangle along the lane. The indoor hall stays on its map footprint in the block's west corner.
+  Gate 1 is on Palika Stadium Lane under the viaduct, 92 m past the junction. The chase follows the lane on past the
+  junction to it.
+- **The ground:** a worn grass oval (50 m radius, all the block allows) on bare dirt, with paths, a pitch strip and
+  two football goals. Trees stand along the inside of the walls (cover; their trunks stop bullets).
+- **The pavilion** replaces the stand, on the map's footprint on the ground's west side: a single storey with rooms and
+  a pillared verandah, the "NAGAR NIGAM KANPUR" banner, and five concrete seating steps on the roof behind a railing,
+  reached by an outside stair at its left end. A yellow roller stands in front.
+- **The side gate** on Parasuram Vatika Lane: mosaic-tiled pillars with football and hockey figures, green sheet
+  leaves, spikes.
+- **The hall** is cream with grey bands, yellow V struts on its two faces, AC units and a walkway with a railing on the
+  ground side, and solar panels on the roof.
+- **Walls:** railings on the BS Park and Parasuram sides, murals on the Palika Lane side, plain plaster on the fourth.
+- **Kept but not seen in the video:** the four floodlights (from the news report). No courts were added.
+- **The story:** the Eeco stops in front of the pavilion; the leader drags Sharma ji up the outside stair; the PA holds
+  him on the seating steps; Sharma ji comes down the stair at the end. Daakus are placed 14–95 m from the gate and start
+  facing Vicky.

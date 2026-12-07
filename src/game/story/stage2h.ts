@@ -36,7 +36,8 @@ const TIMER = 20;
 const MEN = 7;
 const SLIDE = new THREE.Vector3(1.3, 0, -0.35);           // outside its sliding door (+x)
 /** the lane (BS Park Lane, OSM 44135093) from the park's gate to the junction past Gate 1 */
-const LANE: [number, number][] = [[156, -272], [217, -323], [254, -354], [286, -382], [349, -434]];
+/** the lane (BS Park Lane, OSM 44135093, and past the junction under the metro Palika Stadium Lane) from the park's gate */
+const LANE: [number, number][] = [[156, -272], [217, -323], [254, -354], [286, -382], [349, -434], [367, -451], [446, -517], [518, -579]];
 
 export interface Getaway {
   omni: THREE.Object3D; leader: Person; toz: THREE.Object3D; combat: Combat;
@@ -59,7 +60,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   const walls = combat.world;
   const start = g.start;
   /** Vicky (and the play camera) turned toward x, z */
-  const look = (x: number, z: number) => { ramu.faceTowards(x, z); ramu.yaw = ramu.facing; };
+  const look = (x: number, z: number, pitch = -0.3) => { ramu.faceTowards(x, z); ramu.yaw = ramu.facing; ramu.pitch = pitch; };
 
   // the ground under people on the stand
   const floor = (x: number, z: number) => {
@@ -72,19 +73,26 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
 
   // ---- the Eeco's line: up the lane on its left, a left turn in through Gate 1, across the ground to the stand
   const v3 = (x: number, z: number) => new THREE.Vector3(x, 0, z);
-  const laneAt = (i: number, k: number) => { const [ax, az] = LANE[i], [bx, bz] = LANE[i + 1]; return v3(ax + (bx - ax) * k, az + (bz - az) * k); };
   const left = (p: THREE.Vector3, q: THREE.Vector3, m: number) => { const f = q.clone().sub(p).normalize(); return p.clone().add(v3(f.z * m, -f.x * m)); };
-  // where the lane comes past the gate: the gate's foot on the last stretch
-  const l0 = v3(...LANE[3]), l1 = v3(...LANE[4]), ld = l1.clone().sub(l0).normalize();
+  // where the lane comes past the gate: the stretch the gate is on, the gate's foot on it
+  let seg = LANE.length - 2;
+  for (let i = 0; i < LANE.length - 1; i++) {
+    const a = v3(...LANE[i]), b = v3(...LANE[i + 1]), d0 = b.clone().sub(a), k = gate.mid.clone().sub(a).dot(d0) / d0.lengthSq();
+    if (k >= 0 && k <= 1) { seg = i; break; }
+  }
+  const l0 = v3(...LANE[seg]), l1 = v3(...LANE[seg + 1]), ld = l1.clone().sub(l0).normalize();
   const foot = l0.clone().addScaledVector(ld, gate.mid.clone().sub(l0).dot(ld));
-  const stop = stadium.standFront(-10, 6);
+  const stop = stadium.standFront(-4, 7);
+  const lanePts: THREE.Vector3[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const p = v3(...LANE[i]), q = v3(...LANE[i + 1]);
+    if (i === seg && foot.distanceTo(p) < 16) continue;            // (too near the turn in)
+    lanePts.push(left(p, q, 1.0));
+    if (q.distanceTo(p) > 60 && i < seg) lanePts.push(left(p.clone().lerp(q, 0.5), q, 1.0));
+  }
   const pts = [
     g.parked.clone(),
-    left(v3(...LANE[0]), v3(...LANE[1]), 1.0),
-    left(laneAt(0, 0.5), v3(...LANE[1]), 1.0),
-    left(v3(...LANE[1]), v3(...LANE[2]), 1.0),
-    left(v3(...LANE[2]), v3(...LANE[3]), 1.0),
-    left(v3(...LANE[3]), l1, 1.0),
+    ...lanePts,
     foot.clone().addScaledVector(ld, -12).add(gate.mid.clone().sub(foot).multiplyScalar(0.25)),
     gate.mid.clone().addScaledVector(gate.inward, -2.5),
     gate.mid.clone().addScaledVector(gate.inward, 5),
@@ -258,11 +266,11 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       sharma.floor = floor; leader.floor = floor;
       sharma.place(door.x, door.z); sharma.position.y = 0; sharma.visible = true; sharma.idle(); sharma.pose = null;
       leader.visible = true; leader.idle(); leader.pose = null; toz.visible = true;
-      const up = stadium.standAt(-10, 6);
+      const up = stadium.stairFoot;
       sharma.faceTowards(up.x, up.z);
       lock = true;
       sharma.walkTo(up.x, up.z, 0.9);
-      d.shot({ pos: stadium.standFront(-2, 7).setY(1.8), look: stadium.standAt(-10, 2).setY(1.6), fov: 48 }, 0);
+      d.shot({ pos: stadium.standFront(2, 8).setY(1.8), look: stadium.stairFoot.clone().lerp(stop, 0.4).setY(1.4), fov: 50 }, 0);
       await d.wait(2.4);
       await d.say('daaku', leader.face, 'khatam_karo');
       await d.wait(0.6);
@@ -281,9 +289,9 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   }
 
   // ==== the fight (beats 36-37): seven daakus at the cover, then their leader
-  const heading = (x: number, z: number) => Math.atan2(inside.x - x, inside.z - z);
+  const heading = (x: number, z: number) => Math.atan2(x - inside.x, z - inside.z);   // (a daaku's heading: he looks along -sin, -cos of it)
   const coverPick = (): [number, number][] => {
-    const near = stadium.cover.filter(([x, z]) => { const dd = Math.hypot(x - inside.x, z - inside.z); return dd > 14 && dd < 80; });
+    const near = stadium.cover.filter(([x, z]) => { const dd = Math.hypot(x - inside.x, z - inside.z); return dd > 14 && dd < 95; });
     const pick: [number, number][] = [near.sort((a, b) => Math.hypot(a[0] - inside.x, a[1] - inside.z) - Math.hypot(b[0] - inside.x, b[1] - inside.z))[Math.floor(near.length / 3)]];
     while (pick.length < MEN && pick.length < near.length) {
       let best = near[0], bd = -1;
@@ -319,7 +327,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       const men = await gangOf(spots.map(([x, z]) => ({ x, z, heading: heading(x, z) })));
       const tick = (dt: number) => {
         if (gangOn) men.update(dt);
-        pressure(t('cc.daakus', { n: MEN - men.left, max: MEN + 1 }), (MEN - men.left) / (MEN + 1));
+        pressure(t('cc.daakus', { n: spots.length - men.left, max: spots.length + 1 }), (spots.length - men.left) / (spots.length + 1));
       };
       d.frame.add(tick);
       if (dev) dev.men = men;
@@ -338,13 +346,16 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       gangOn = true;
       const tick = (dt: number) => {
         if (gangOn) boss.update(dt);
-        pressure(t('cc.daakus', { n: MEN + (boss.left ? 0 : 1), max: MEN + 1 }), (MEN + (boss.left ? 0 : 1)) / (MEN + 1));
+        pressure(t('cc.daakus', { n: spots.length + (boss.left ? 0 : 1), max: spots.length + 1 }), (spots.length + (boss.left ? 0 : 1)) / (spots.length + 1));
       };
       d.frame.add(tick);
       if (dev) dev.boss = boss;
       boss.holdFire = true;
       await d.scene(async () => {
-        d.shot(d.front(boss.leader, { dist: 3.2, side: 0.8, drop: 0.1, fov: 36 }), 0);
+        // from in front of him, toward the gate, a little to the side
+        const bp = boss.at(0, new THREE.Vector3()), to = new THREE.Vector3(inside.x - bp.x, 0, inside.z - bp.z).normalize();
+        const sideV = new THREE.Vector3(-to.z, 0, to.x);
+        d.shot({ pos: bp.clone().addScaledVector(to, 4.0).addScaledVector(sideV, 1.2).setY(1.7), look: bp.clone().setY(1.45), fov: 38 }, 0);
         await d.wait(1.6);
       });
       boss.holdFire = false;
@@ -377,9 +388,9 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   paGun.traverse((o) => { o.castShadow = true; });
   paGun.visible = false;
   world.add(paGun);
-  const PA_S = 6, PA_ROW = 4;
+  const PA_S = 4, PA_ROW = 3;
   const held = stadium.standAt(PA_S, PA_ROW);
-  const meAt = stadium.standFront(PA_S - 3, 7);
+  const meAt = stadium.standFront(PA_S - 3, 13);
   let paLock = false, paDown = false;
   d.frame.add(() => { if (paLock && pa.visible && sharma.visible) headlock(pa, sharma, paGun, world, 0, 0.3); });
   const toPA = () => {
@@ -441,7 +452,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       d.shot(d.front(ramu, { dist: 2.0, side: 0.5, drop: 0.15, fov: 40 }), 0);
       await d.wait(0.8);
     });
-    look(held.x, held.z);
+    look(held.x, held.z, 0.15);
     combat.gun.addTargets(paT);
     combat.gun.addTargets(sharmaT);
     for (;;) {
@@ -469,7 +480,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       await d.until(() => !hooks.knockedOut?.());
       combat.heal();
       toPA();
-      look(held.x, held.z);
+      look(held.x, held.z, 0.15);
     }
     combat.gun.removeTargets(paT);
     combat.gun.removeTargets(sharmaT);
@@ -539,7 +550,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     d.frame.add(holdGift);
 
     // where they meet: in front of the stand, below where he was held
-    const meet = stadium.standFront(PA_S - 1, 3.5);
+    const meet = stadium.standFront(-8, 3.5);
     const toStand = new THREE.Vector3(held.x - meet.x, 0, held.z - meet.z).normalize();
     const across = new THREE.Vector3(-toStand.z, 0, toStand.x);
     const me = meet.clone();
@@ -575,12 +586,14 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       combat.gun.choose('fists');
       ramu.standUp(me.x, me.z, 0);
       ramu.faceTowards(held.x, held.z);
-      // Sharma ji down the steps to him
+      // Sharma ji down the pavilion's stair (off the shot) and across to him
       sharma.floor = floor;
+      const sf = stadium.stairFoot;
+      sharma.place(sf.x, sf.z); sharma.position.y = 0; sharma.idle();
       sharma.walkTo(hisAt.x, hisAt.z, 0.8);
       const mid = () => me.clone().addScaledVector(toStand, 0.48);
       const side = (k: number, y: number) => mid().addScaledVector(across, k).setY(y);
-      d.shot({ pos: me.clone().addScaledVector(toStand, -4).addScaledVector(across, 2.5).setY(1.8), look: held.clone().lerp(me, 0.5).setY(1.4), fov: 46 }, 0);
+      d.shot({ pos: me.clone().addScaledVector(toStand, -4).addScaledVector(across, 2.5).setY(1.8), look: sf.clone().lerp(me, 0.5).setY(1.2), fov: 50 }, 0);
       await walked(sharma, 10);
       sharma.place(hisAt.x, hisAt.z); sharma.position.y = 0;
       sharma.faceTowards(me.x, me.z);

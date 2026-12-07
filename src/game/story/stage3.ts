@@ -37,7 +37,9 @@ const THROW_S = 44;
 const KID_U = -42, KID_V = 58;
 /** he goes under when Srinivas is this near; lost this long after */
 const SINK_NEAR = 9, LOST_S = 25;
-const KID_SCALE = 0.8;
+const KID_SCALE = 1;
+/** how far below the surface his feet are, floating (his head and shoulders out): for his 1.40 m */
+const KID_FLOAT = 0.94;
 /** the Eeco's model: front +z */
 const VAN_SEAT = new THREE.Vector3(1.3, 0, -0.35);
 
@@ -114,12 +116,12 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
     const r = kidA.root;
     if (kidState === 'crying') {
       kidPos.addScaledVector(new THREE.Vector3(ghat.a[0], 0, ghat.a[1]), 0.12 * dt);      // the current takes him downstream
-      r.position.set(kidPos.x, LEVEL - 1.02 * KID_SCALE + Math.sin(performance.now() / 260) * 0.08, kidPos.z);
+      r.position.set(kidPos.x, LEVEL - KID_FLOAT * KID_SCALE + Math.sin(performance.now() / 260) * 0.08, kidPos.z);
       r.rotation.set(0, Math.atan2(-(ramu.position.x - kidPos.x), -(ramu.position.z - kidPos.z)), 0);
       if ((cryT -= dt) <= 0) { cryT = 2.2 + Math.random() * 1.5; splash.at(kidPos.x, LEVEL + 0.05, kidPos.z, 0.5); }
     } else if (kidState === 'sinking') {
       sinkT += dt;
-      r.position.set(kidPos.x, Math.max(LEVEL - 3.6, LEVEL - 1.02 * KID_SCALE - sinkT * 0.5), kidPos.z);
+      r.position.set(kidPos.x, Math.max(LEVEL - 3.6, LEVEL - KID_FLOAT * KID_SCALE - sinkT * 0.5), kidPos.z);
     } else if (kidState === 'back') {
       const b = spine();
       if (!b) return;

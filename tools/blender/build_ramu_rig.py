@@ -42,6 +42,7 @@ CHARS = {
     'bips': ('bips-dancer/bips_rigged.fbx', 'bips_rig.glb', 1.64, 2048),            # stage 2: Bips, the dancer (close up: the kiss)
     'panwadi': ('panwadi/panwadi_rigged.fbx', 'panwadi_rig.glb', 1.66, 1024),        # stage 2: the paanwala behind his counter
     'shreeniwas': ('shreeniwas/shreeniwas_rigged.fbx', 'shreeniwas_rig.glb', 1.72, 2048),   # stage 3: Srinivas, Ramu's father (the player)
+    'schoolboy': ('boy/boy_rigged.fbx', 'schoolboy_rig.glb', 1.40, 1024),   # stage 3: the schoolboy thrown in the Ganga (11, in uniform)
 }
 CHAR = argv[argv.index('--char') + 1] if '--char' in argv else 'ramu'
 PLAYER = CHAR in ('ramu', 'ramu_adult', 'shreeniwas')     # the player: Ramu's own clips, no light copy
@@ -78,7 +79,7 @@ GUARD_ONLY = {'yell'}
 # Rigged standing in an A-pose (arms down, hands turned their own way): the clips are rotations relative to the T-pose
 # rest the other rigs share, so on these the arms and hands came out twisted. Before anything else their bones are posed
 # to the uncle's rest orientations (the same T-pose, the same bone rolls) and that pose made their rest (to_tpose below).
-APOSE = {'kumar', 'anchor', 'buddha', 'anaya', 'daaku_leader', 'daaku_member', 'pa', 'bahubali', 'politician', 'bips', 'shreeniwas'}
+APOSE = {'kumar', 'anchor', 'buddha', 'anaya', 'daaku_leader', 'daaku_member', 'pa', 'bahubali', 'politician', 'bips', 'shreeniwas', 'schoolboy'}
 REF_REST = None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if CHAR in APOSE:

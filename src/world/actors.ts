@@ -39,7 +39,7 @@ const RIGS: Record<RigName, { file: string; height: number; step?: number }> = {
   politician: { file: 'models/politician_rig.glb', height: 1.70 },   // stage 2: Sharma ji, the minister
   bips: { file: 'models/bips_rig.glb', height: 1.64 },          // stage 2: Bips, the dancer
   panwadi: { file: 'models/panwadi_rig.glb', height: 1.66 },    // stage 2: the paanwala on Chandra Gupta Road
-  kid: { file: 'models/ramu_rig.glb', height: 1.52 },            // stage 3: the schoolboy (the teen's body, made smaller, until his own model)
+  kid: { file: 'models/schoolboy_rig.glb', height: 1.40 },       // stage 3: the schoolboy thrown in the Ganga (11, in his school uniform)
 };
 /** how tall a kind of person is, m (as built; Actor.shape may scale them a little) */
 export const rigHeight = (name: RigName): number => RIGS[name].height;

@@ -18,8 +18,9 @@ The user has written the rest of the stage (their points 12–42). It has four m
 
 1. **Is "the minister" Sharma ji,** the local neta whose PA called Vicky? [Yes: one man. The PA, his Bahubali and his
    guards are all Sharma ji's.]
-2. **Bips' look.** [Her own model from the user's image → 3D, as planned for the woman on the roof. Until then a stand-in:
-   `anaya_rig` in a stage costume texture.] Her dance is a stage item number, energetic, never lewd.
+2. **Bips' look.** [Her own model, from the user: `assets/bips-dancer` → `bips_rig` (1.64 m, rigged in an A-pose). It
+   was `anaya_rig` until then. The paanwala likewise wears the user's `assets/panwadi` → `panwadi_rig` (1.66 m), not the
+   uncle's body.] Her dance is a stage item number, energetic, never lewd.
 3. **Clips I'll ask for from Mixamo** (FBX, without skin; fallbacks key-posed in Katpootli):
    - a female stage dance, 2–3 of them (e.g. "Bollywood Dance" / "Samba Dancing" / "Wave Hip Hop Dance");
    - "Surrender" / "Hands Up" (the VIPs at gunpoint);

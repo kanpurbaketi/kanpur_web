@@ -37,7 +37,7 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
 
   // the cast: Bips and her two, Sharma ji, Bahubali and his two, and the fans
   const [[bipsA], bg, [sharmaA], [bahubaliA], guards, fanBoys, fanUncles, fanGirls] = await Promise.all([
-    makeActors('anaya', 1),
+    makeActors('bips', 1),
     makeActors('security', 2, false),
     makeActors('politician', 1),
     makeActors('bahubali', 1),

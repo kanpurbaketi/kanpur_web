@@ -256,9 +256,9 @@ async function arrival(d: Director, ramu: Ramu, park: BsPark): Promise<void> {
   ramu.standUp(g.x, g.z, 0);
 }
 
-/** the paanwala: the uncle's body, behind the counter */
+/** the paanwala (the user's panwadi model), behind the counter */
 async function paanwala(shop: PaanShop, parent: THREE.Object3D): Promise<Person> {
-  const [a] = await makeActors('uncle', 1);
+  const [a] = await makeActors('panwadi', 1);
   const p = new Person(a, shop.keeper.x, shop.keeper.y, shop.keeper.z, shop.keeperFace);
   parent.add(a.root);
   return p;

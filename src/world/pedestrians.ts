@@ -108,6 +108,8 @@ const RIGGED: Record<RigName, { speed: [number, number]; linger: number; tough: 
   pa: { speed: [1.0, 1.3], linger: 0.15, tough: TOUGH },        // (stage 2's own people: src/game/story/stage2b.ts, stage2c.ts)
   bahubali: { speed: [0.9, 1.2], linger: 0.2, tough: 6 },
   politician: { speed: [0.8, 1.0], linger: 0.25, tough: TOUGH },
+  bips: { speed: [1.0, 1.3], linger: 0.2, tough: TOUGH },
+  panwadi: { speed: [0.8, 1.0], linger: 0.3, tough: TOUGH },
 };
 const ACTOR_RANGE = 95;
 const BODY = 0.27;        // a person's radius, m

@@ -44,6 +44,8 @@ export interface StoryHooks {
   combat?(): Combat;
   /** the collision world (walls, the venue's chairs): for people the story moves to keep out of things */
   solid?(): CollisionWorld;
+  /** the traffic kept out of a circle (a road block): none put there, any there taken away */
+  keepTrafficOff?(x: number, z: number, r: number): void;
   /** stage 2's chase: a bike stood at (x, z) facing `heading`, the key in it (null: no traffic, no vehicles) */
   bike?(x: number, z: number, heading: number, kind?: string): StoryBike | null;
   /** the traffic's vehicles near (x, z) (none: no traffic) */

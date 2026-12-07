@@ -575,6 +575,7 @@ export class Traffic {
       if (d < min || d > max) continue;
       if (d < 150 && dx * dirX + dz * dirZ > 0.2 * d) continue; // not where the camera is looking
       if (!n.links.some((l) => this.usable(c, l))) continue;
+      if (this.keepOff.length && this.kept(n.x, n.z, 40)) continue;
       // stage 1's corridor: a handful at a time (they can't drive out, so they stay till Ramu is far away)
       if (n.links.every((l) => l.slow) && this.cars.filter((o) => !o.fresh && o.link.slow).length >= SLOW_MAX) continue;
       // keep clear of vehicles already there
@@ -769,6 +770,12 @@ export class Traffic {
   }
 
   /** (fx, fz): player / camera; (dirX, dirZ): camera look direction; (px, pz): the player to stop for. */
+  /** places the traffic keeps out of (a story's road block): none is put there, any there is taken off (x, z, r) */
+  readonly keepOff: [number, number, number][] = [];
+  private kept(x: number, z: number, pad = 0): boolean {
+    return this.keepOff.some(([kx, kz, r]) => Math.hypot(x - kx, z - kz) < r + pad);
+  }
+
   update(dt: number, fx: number, fz: number, dirX: number, dirZ: number, px = Infinity, pz = Infinity): void {
     this.clock += dt;
     const walkers = this.people?.() ?? null;
@@ -776,7 +783,7 @@ export class Traffic {
       if (c.player) continue;                 // Ramu drives it (drive())
       if (c.pinned && !c.sim) continue;       // parked by its owner, untouched: stands where it is
       if (c.fresh) this.place(c, fx, fz, 25, SPAWN_MAX, 0, 0);
-      else if (Math.hypot(c.x - fx, c.z - fz) > DESPAWN) {
+      else if (Math.hypot(c.x - fx, c.z - fz) > DESPAWN || (this.keepOff.length && !c.pinned && this.kept(c.x, c.z))) {
         c.fresh = true;
         c.parked = c.empty = false;           // back in the traffic, with its people
         c.sim = null;

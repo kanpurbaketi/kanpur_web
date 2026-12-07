@@ -795,6 +795,7 @@ void main() {
         solid: () => world,
         stadium: () => built?.stadium ?? null,
         vehicles: (x: number, z: number, r: number) => traffic?.near(x, z, r) ?? [],
+        keepTrafficOff: (x: number, z: number, r: number) => { traffic?.keepOff.push([x, z, r]); },
         bike: (x: number, z: number, heading: number, kind = 'pulsar') => {
           if (!traffic || !driving) return null;
           const spot = { kind, x, z, heading };

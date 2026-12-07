@@ -10,6 +10,7 @@ import { makeActors } from '../../world/actors';
 import { Bombs, FUSE } from '../../world/bombs';
 import type { Director } from './director';
 import { RoadPath } from './roadPath';
+import { gltfLoader } from '../../world/gltf';
 import type { StoryBike, StoryHooks } from './stage1';
 
 /*
@@ -29,6 +30,8 @@ const VAN_GAP = 28;
 const LANES = [1.8, -1.8, -5.2];
 /** the bombs start once they are this far along the way (on the open road) */
 const S_BOMBS_FROM = 130;
+/** the sickle man stands in the road this far back along the way back (m) */
+const BACK_SICKLE = 700;
 /** a bomb's flight (s) */
 const FLIGHT = 0.9;
 /** the bomber in the van's frame (front +z, its left +x: the sliding door): inside, his upper body at the window */
@@ -144,25 +147,27 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   d.frame.add(seatKid);
 
   // ---- the Eeco behind them, along the way, once they are on the road
-  let s = 0, vanS = -1, vanV = 0, vanOn = false;
+  let way = route, s = 0, vanS = -1, vanV = 0, vanOn = false, vanHold = false, vanTurn = 0;
+  let bombFrom = S_BOMBS_FROM, bombTo = S_BARRIER - 150;
   const vp: [number, number] = [0, 0], vq: [number, number] = [0, 0];
   let vanOff = LANES[0], laneWant = LANES[0];
   const others: { x: number; z: number; heading: number; v: number; halfL: number; halfW: number }[] = [];
   const follow = (dt: number) => {
     const x = bike.on ? bike.x : ramu.position.x, z = bike.on ? bike.z : ramu.position.z;
-    const ns = route.project(x, z, s, 60);
-    const off = Math.abs(route.side(x, z, ns));
+    const ns = way.project(x, z, s, 60);
+    const off = Math.abs(way.side(x, z, ns));
     if (off < 30 && ns > s) s = ns;                        // how far along the way he has come (not back)
     if (!vanOn) {
       if (s < 70 || !kidOn) return;
       vanOn = true; vanS = s - 55; vanV = 14;
       van.visible = true;
     }
+    if (vanHold) return;
     const gap = s - vanS, speed = bike.on ? Math.abs(bike.speed) : 0;
     const want = Math.max(0, Math.min(26, speed + (gap - VAN_GAP) * 0.45));
     vanV += Math.max(-7 * dt, Math.min(4 * dt, want - vanV));
-    route.point(vanS, vp);
-    route.point(vanS + 4, vq);
+    way.point(vanS, vp);
+    way.point(vanS + 4, vq);
     const h = Math.atan2(vq[0] - vp[0], vq[1] - vp[1]);
     const fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
     // through the traffic: its own side of the road (the left) if that is clear ahead, else out round what is in the way
@@ -190,7 +195,8 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     vanS += vanV * dt;
     if (vanS > s - 10) { vanS = s - 10; vanV = Math.min(vanV, speed); }      // never past them
     van.position.set(vp[0] + lx * vanOff, 0, vp[1] + lz * vanOff);
-    van.rotation.set(0, h + (laneWant - vanOff) * 0.06, 0);           // (a heading up turns it left)
+    vanTurn = Math.max(0, vanTurn - dt * 2.4);                         // (turning round to come after them: the half turn left)
+    van.rotation.set(0, h + (laneWant - vanOff) * 0.06 + vanTurn, 0);           // (a heading up turns it left)
   };
   d.frame.add(follow);
 
@@ -227,7 +233,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       bombs.throw(hand, aimAt, FLIGHT);
       if (!bombing) { bombing = true; hooks.note('m.s3.bombs'); }
     }
-    if (!vanOn || !kidOn || !bike.on || s < S_BOMBS_FROM || s > S_BARRIER - 150) return;
+    if (!vanOn || vanHold || !kidOn || !bike.on || s < bombFrom || s > bombTo) return;
     if ((throwT -= dt) > 0) return;
     if (s - vanS > 48 || Math.abs(bike.speed) < 4) { throwT = 0.5; return; }
     throwT = 3.0 + Math.random() * 1.6;
@@ -248,43 +254,141 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     }
   };
 
-  if (import.meta.env.DEV) (window as unknown as { __ride: unknown }).__ride = { bike, route, kid, van, bombs, bomber, get s() { return s; }, get vanS() { return vanS; }, get kidOn() { return kidOn; }, S_BARRAGE, S_NORTH, S_BARRIER };
+  if (import.meta.env.DEV) (window as unknown as { __ride: unknown }).__ride = { bike, route, kid, van, bombs, bomber, get way() { return way; }, get s() { return s; }, get vanS() { return vanS; }, get kidOn() { return kidOn; }, S_BARRAGE, S_NORTH, S_BARRIER };
 
-  const P = (k: number): [number, number] => route.point(k, [0, 0]);
-  // knocked out (the bombs): again from the last place passed, on the scooter's spot by the road, the boy on behind
-  const CHECKS = [0, S_BARRAGE - 40, S_NORTH - 40];
-  for (;;) {
-    let failed = false;
-    const fail = () => (failed ||= !!hooks.knockedOut?.());
-    await d.mission(2, 'm.s3.ride', [
-      { at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => fail() || (bike.on && kidOn && kidW >= 1) },
-      { at: P(S_BARRAGE), hint: 'm.s3.ride.h2', done: () => fail() || (kidOn && s >= S_BARRAGE - 15) },
-      { at: P(S_NORTH), hint: 'm.s3.ride.h3', done: () => fail() || (kidOn && s >= S_NORTH - 15) },
-      { at: P(S_BARRIER - 40), hint: 'm.s3.ride.h4', done: () => fail() || (kidOn && s >= S_BARRIER - 60) },
-    ]);
-    if (!failed) break;
-    hooks.note('fail.s3.bombs');
-    await d.until(() => !hooks.knockedOut?.());
-    await d.wait(0.3);
-    const cp = CHECKS.filter((c) => c <= s).pop() ?? 0;
-    if (cp > 0) {
-      const [x, z] = route.point(cp), h = route.heading(cp), lx = Math.cos(h), lz = -Math.sin(h);
+  /**
+   * One leg of the chase: its waypoints along `way` (s: how far along it each is done), again from the last of `checks`
+   * passed if he is knocked out (the scooter on the road there, the boy on behind, the van 45 m back)
+   */
+  const leg = async (steps: { at: number | (() => [number, number]); hint: string; done?: () => boolean; to?: number }[], checks: number[]): Promise<void> => {
+    for (;;) {
+      let failed = false;
+      const fail = () => (failed ||= !!hooks.knockedOut?.());
+      await d.mission(2, 'm.s3.ride', steps.map((st) => ({
+        at: typeof st.at === 'number' ? way.point(st.at, [0, 0]) : st.at,
+        hint: st.hint,
+        done: () => fail() || (kidOn && (st.done ? st.done() : s >= (st.to ?? 0))),
+      })));
+      if (!failed) return;
+      hooks.note('fail.s3.bombs');
+      await d.until(() => !hooks.knockedOut?.());
+      await d.wait(0.3);
+      const cp = checks.filter((c) => c <= s).pop() ?? checks[0];
       bike.off();
-      bike.put(x + lx * 2, z + lz * 2, h);
-      ramu.standAt(x + lx * 3.2, z + lz * 3.2, 0);
-      ramu.faceTowards(bike.x, bike.z);
-    } else {
-      bike.off();
-      bike.put(sx0, sz0, sh);
-      ramu.standAt(sx0 - Math.cos(sh) * 1.2, sz0 + Math.sin(sh) * 1.2, 0);       // beside it, on its right
+      if (way === route && cp <= 0) {
+        bike.put(sx0, sz0, sh);
+        ramu.standAt(sx0 - Math.cos(sh) * 1.2, sz0 + Math.sin(sh) * 1.2, 0);       // beside it, on its right
+      } else {
+        const [x, z] = way.point(cp), h = way.heading(cp), lx = Math.cos(h), lz = -Math.sin(h);
+        bike.put(x + lx * 2, z + lz * 2, h);
+        ramu.standAt(x + lx * 3.2, z + lz * 3.2, 0);
+        ramu.faceTowards(bike.x, bike.z);
+      }
+      s = cp;
+      kidOn = true; kidW = 1; mountFrom = sideSpot();
+      kid.walkTo(kid.position.x, kid.position.z);
+      vanS = cp - 45; vanV = 0; vanOn = way !== route || cp > 0; vanHold = false; vanTurn = 0;
+      van.visible = vanOn;
+      bombs.clear();
+      throwT = 3; releaseT = -1;
     }
-    s = cp;
-    kidOn = true; kidW = 1; mountFrom = sideSpot();
-    kid.walkTo(kid.position.x, kid.position.z);
-    vanS = cp - 45; vanV = 0; vanOn = cp > 0;
-    van.visible = vanOn;
-    bombs.clear();
-    throwT = 3; releaseT = -1;
+  };
+
+  // ---- the barrier: cars pulled across the road, nose to tail, and no way round them (the fields either side walled)
+  {
+    const [bx, bz] = route.point(S_BARRIER), bh = route.heading(S_BARRIER);
+    const fx = Math.sin(bh), fz = Math.cos(bh), lx = Math.cos(bh), lz = -Math.sin(bh);
+    const cars: [string, number, number, string][] = [                 // model, across, along (m), paint
+      ['bolero', -6.0, 0.6, '#3b3f44'], ['swift', -2.0, -0.4, '#8c1d1d'], ['ambassador', 2.0, 0.5, '#e9e6dc'], ['maruti', 5.9, -0.3, '#2c4a6b'],
+    ];
+    hooks.keepTrafficOff?.(bx, bz, 110);
+    const loads = await Promise.all(cars.map(([m]) => gltfLoader().loadAsync(`models/${m}.glb`)));
+    loads.forEach((g, i) => {
+      const [, a, b, paint] = cars[i], car = g.scene;
+      car.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = true;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (mat.name === 'paint') { m.material = mat.clone(); (m.material as THREE.MeshStandardMaterial).color.set(paint); }
+      });
+      const h = bh + Math.PI / 2 + (i % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.25;
+      car.position.set(bx + lx * a + fx * b, 0.02, bz + lz * a + fz * b);
+      car.rotation.y = h;
+      world.add(car);
+      // its footprint, as a wall
+      const box = new THREE.Box3().setFromObject(car.clone().rotateY(-h));
+      const hl = (box.max.z - box.min.z) / 2, hw = (box.max.x - box.min.x) / 2;
+      const ax = Math.sin(h), az = Math.cos(h), wx = Math.cos(h), wz = -Math.sin(h);
+      const ring: [number, number][] = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [car.position.x + ax * hl * u + wx * hw * v, car.position.z + az * hl * u + wz * hw * v]);
+      solid?.addWall(ring, 1.5, false);
+    });
+    // beyond the cars: the verges and fields, 30 m out either side (a low bund, out of sight in the grass)
+    for (const side of [-1, 1]) {
+      const a0 = side * 7.6, a1 = side * 34;
+      solid?.addWall([[a0, -0.6], [a1, -0.6], [a1, 0.6], [a0, 0.6]].map(([a, b]) => [bx + lx * a + fx * b, bz + lz * a + fz * b] as [number, number]), 1.5, false);
+    }
   }
+
+  // ---- 1: to the barrier
+  if (from <= 3) {
+    await leg([
+      { at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 },
+      { at: S_BARRAGE, hint: 'm.s3.ride.h2', to: S_BARRAGE - 15 },
+      { at: S_NORTH, hint: 'm.s3.ride.h3', to: S_NORTH - 15 },
+      { at: S_BARRIER - 40, hint: 'm.s3.ride.h4', to: S_BARRIER - 70 },
+    ], [0, S_BARRAGE - 40, S_NORTH - 40]);
+  }
+
+  // ---- 2: cars across the road; the van comes up behind them. Round, past it, and back the other way
+  const STOP = S_BARRIER - 14;
+  if (from >= 4) {
+    // (a test start here: on the scooter, the boy behind, stopped before the cars, the van behind)
+    const [x, z] = route.point(STOP - 30);
+    bike.put(x, z, route.heading(STOP - 30));
+    ramu.standAt(x - Math.cos(route.heading(STOP - 30)) * 1.0, z + Math.sin(route.heading(STOP - 30)) * 1.0, 0);
+    kidOn = true; kidW = 1; mountFrom = sideSpot();
+    s = STOP - 30; vanOn = true; vanS = STOP - 75; van.visible = true;
+    await d.mission(2, 'm.s3.ride', [{ at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 }]);
+  }
+  bombFrom = Infinity;
+  await d.scene(async () => {
+    // he brakes hard to a stop short of the cars
+    const s0 = s, v0 = Math.max(6, Math.abs(bike.speed)), T = Math.max(0.8, Math.min(2.2, (2 * (STOP - s0)) / v0));
+    const [cx, cz] = route.point(S_BARRIER + 4), ch = route.heading(S_BARRIER);
+    const [lx0, lz0] = route.point(STOP);
+    d.shot({ pos: new THREE.Vector3(cx + Math.cos(ch) * 3.5, 3.1, cz - Math.sin(ch) * 3.5), look: new THREE.Vector3(lx0, 0.7, lz0), fov: 34 }, 0);
+    await d.tween(T, (k) => {
+      const at = s0 + (STOP - s0) * (1 - (1 - k) * (1 - k));
+      const [x, z] = route.point(at);
+      bike.put(x, z, route.heading(at));
+      s = Math.max(s, at);
+    });
+    await d.say('srinivas', null, 'blocked');
+    // the van pulls up behind them and stops across their lane
+    const vs0 = vanS;
+    d.shot(d.front(ramu, { dist: 3.2, side: -1.4, up: 0.4, drop: 0.3, fov: 46 }), 0);
+    await d.tween(1.6, (k) => { vanS = vs0 + (STOP - 15 - vs0) * (1 - (1 - k) * (1 - k)); vanV = 0; });
+    vanHold = true;
+    await d.say('kid', kid.face, 'behind');
+    await d.say('srinivas', null, 'turn');
+  });
+
+  // the way back: from the cars, over the barrage, to the thana
+  const back = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, L.nawabganj_thana]);
+  if (!back) throw new Error('stage 3: no road back to the thana');
+  way = back;
+  s = back.project(bike.x, bike.z);
+  const vanBack = back.project(van.position.x, van.position.z);
+  await leg([
+    { at: vanBack + 25, hint: 'm.s3.ride.h5', to: vanBack + 10 },
+  ], [vanBack + 60]);
+  // past it: it turns round and comes after them
+  vanS = Math.min(vanBack, s - 14); vanV = 6; vanHold = false; vanTurn = Math.PI;
+  bombFrom = vanBack + 80; bombTo = BACK_SICKLE - 80;
+  await leg([
+    { at: BACK_SICKLE, hint: 'm.s3.ride.h6', to: BACK_SICKLE - 60 },
+  ], [vanBack + 60, (vanBack + BACK_SICKLE) / 2]);
   hooks.step(3);
 }
+

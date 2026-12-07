@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { CollisionWorld } from './player/collide';
-import { ADULT, Ramu, TEEN } from './player/ramu';
+import { ADULT, Ramu, SRINIVAS, TEEN } from './player/ramu';
 import { Gun } from './player/gun';
 import { Daakus } from './game/daakus';
 import { melaPeople, population } from './world/figures';
@@ -96,7 +96,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // ?debug&area=harsh_nagar opens it without the stage, for testing
   const exploreArea = !play && EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.area ?? null : null;
   let AREA = play?.stage.area ?? exploreArea ?? params.get('area') ?? HOME;
-  const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && AREA === 'harsh_nagar');
+  const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
   const site = siteOf(map.area);
@@ -205,6 +205,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     scene.add(built.group);
     for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0 || !!w.bullet, w.camH, w.thin, w.base);
     for (const f of built.floors) world.addFloor(f);
+    if (built.ganga) { const g = built.ganga; world.ground = (x, z) => g.heightAt(x, z); }
   }
   const landmarks = new Landmarks(map);
   scene.add(landmarks.group);
@@ -224,7 +225,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   hintEl.textContent = controls.hint();
   controls.onChange(() => (hintEl.textContent = controls.hint()));
   onLang(() => (hintEl.textContent = controls.hint()));
-  const ramu = new Ramu(camera, world, renderer.domElement, controls, (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);
+  const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);
   scene.add(ramu.root);
   if (params.has('debug')) (window as unknown as { __ramu: Ramu }).__ramu = ramu;   // for test scripts
   // Crowd size comes from the admin portal (admin.html); ?peds=N overrides it for testing.
@@ -635,6 +636,7 @@ void main() {
   renderer.setAnimationLoop(() => {
     const real = Math.min(0.05, clock.getDelta());
     const dt = real * (director?.timeScale ?? 1);   // (a scene's slow motion)
+    built?.update?.(dt);
     if (!fixed && ramu.punches !== punchesSeen) {
       punchesSeen = ramu.punches;
       const t = punchTarget();

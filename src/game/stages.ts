@@ -10,9 +10,9 @@ export interface Stage {
   /** the part of Kanpur it plays in */
   area?: string;
   /** who is played: Ramu as a teenager (stage 1) or grown up (stage 2's Vicky is the grown-up Ramu model) */
-  player?: 'teen' | 'adult';
+  player?: 'teen' | 'adult' | 'srinivas';
   /** the name on the life bar and in the knockout line */
-  lead?: 'ramu' | 'vicky';
+  lead?: 'ramu' | 'vicky' | 'srinivas';
   /** 18: an "18+" tag on its card, and a one-time "I am 18 or older" before it starts (src/ui/shell.ts ageCheck) */
   rating?: 18;
   /** how many missions its introduction lists (stage.<n>.step1..) */
@@ -25,6 +25,8 @@ export const STAGE_COUNT = 10;
 const BUILT: Record<number, Omit<Stage, 'n'>> = {
   1: { built: true, area: 'moti_jheel', player: 'teen', lead: 'ramu', steps: 11 },
   2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 12 },
+  // stage 3: plans/14-stage3-srinivas.md (being built: Atal Ghat and the Ganga barrage, Srinivas the player)
+  3: { built: true, area: 'atal_ghat', player: 'srinivas', lead: 'srinivas', steps: 3 },
 };
 
 export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) => ({ n: i + 1, ...(BUILT[i + 1] ?? { built: false }) }));
@@ -46,4 +48,5 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
   2: [
     { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' }, { from: 5, n: 3, key: 'm.s2.bips' }, { from: 6, n: 4, key: 'm.s2.barrier' }, { from: 7, n: 5, key: 'm.s2.gen2' }, { from: 8, n: 6, key: 'm.s2.save' }, { from: 9, n: 6, key: 'm.s2.arch' }, { from: 10, n: 7, key: 'm.s2.chase' }, { from: 11, n: 8, key: 'm.s2.stadium' }, { from: 12, n: 9, key: 'm.s2.pa' }, { from: 13, n: 9, key: 'm.s2.end' },
   ],
+  3: [{ from: 1, n: 1, key: 'm.s3.kid' }],
 };

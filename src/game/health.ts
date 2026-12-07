@@ -14,8 +14,8 @@ export class Health {
   private flash: HTMLElement;
   private banner: HTMLElement;
 
-  /** `vicky`: stage 2's lead (the bar's name and the knockout line) */
-  constructor(private onKnockedOut: () => void, who: 'ramu' | 'vicky' = 'ramu') {
+  /** `vicky`: stage 2's lead (the bar's name and the knockout line); `srinivas`: stage 3's */
+  constructor(private onKnockedOut: () => void, who: 'ramu' | 'vicky' | 'srinivas' = 'ramu') {
     const root = document.createElement('div');
     root.id = 'life';
     root.innerHTML = '<span class="life-name"></span><div class="life-track"><div class="life-fill"></div></div><span class="life-num"></span>';
@@ -27,7 +27,7 @@ export class Health {
     this.flash.id = 'hurt-flash';
     this.banner = document.createElement('div');
     this.banner.id = 'ko-banner';
-    const words = () => { name.textContent = t(who === 'vicky' ? 'life.vicky' : 'life.name'); this.banner.textContent = t(who === 'vicky' ? 'life.ko.vicky' : 'life.ko'); };
+    const words = () => { name.textContent = t(who === 'ramu' ? 'life.name' : `life.${who}`); this.banner.textContent = t(who === 'ramu' ? 'life.ko' : `life.ko.${who}`); };
     words();
     onLang(words);
     document.body.append(this.flash, this.banner);

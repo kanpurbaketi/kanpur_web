@@ -23,6 +23,8 @@ export interface CityOpts {
   twinViaduct?: boolean;
   /** the share of low shop rows built as an old bazaar arcade: lime-washed brick, round arches, a tin sheet over them */
   arcades?: number;
+  /** ground left open (stage 3: the Ganga, deeper than the ground: src/world/ganga.ts draws its banks and bed) */
+  holes?: P2[][];
 }
 
 const COL = {
@@ -67,7 +69,7 @@ export class City {
   constructor(readonly map: MapData, clear: ((x: number, z: number) => boolean) | null = null, private tint: GroundTint | null = null,
               opts: CityOpts = {}) {
     this.mats.facade = makeFacadeMaterial(map.floor_h);
-    this.buildGround();
+    this.buildGround(opts.holes);
     const tiles = new Map<string, { flat: MeshBuilder; water: MeshBuilder; bld: MeshBuilder }>();
     const tileOf = (x: number, z: number) => {
       const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
@@ -281,11 +283,17 @@ export class City {
     return mesh;
   }
 
-  private buildGround(): void {
+  private buildGround(holes?: P2[][]): void {
     const [x0, z0, x1, z1] = this.map.bounds;
     const W = x1 - x0 + 600, D = z1 - z0 + 600, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     // tinted: a vertex every GROUND_STEP m so the colour can change across the ground; plain: one quad
-    const g = this.tint ? new THREE.PlaneGeometry(W, D, Math.ceil(W / GROUND_STEP), Math.ceil(D / GROUND_STEP)) : new THREE.PlaneGeometry(W, D);
+    // with holes: one shape round them (a shape's y is -z once laid flat), centred like the plane
+    let g: THREE.BufferGeometry;
+    if (holes?.length) {
+      const sh = new THREE.Shape([new THREE.Vector2(-W / 2, -D / 2), new THREE.Vector2(W / 2, -D / 2), new THREE.Vector2(W / 2, D / 2), new THREE.Vector2(-W / 2, D / 2)]);
+      for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x - cx, -(z - cz)))));
+      g = new THREE.ShapeGeometry(sh);
+    } else g = this.tint ? new THREE.PlaneGeometry(W, D, Math.ceil(W / GROUND_STEP), Math.ceil(D / GROUND_STEP)) : new THREE.PlaneGeometry(W, D);
     g.rotateX(-Math.PI / 2);
     const uv = g.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, SURF.dirt, 0);

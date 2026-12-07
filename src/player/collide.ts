@@ -74,8 +74,11 @@ export class CollisionWorld {
   }
 
   /** Height of the highest surface under (x, z) that a walker at foot height y can step onto (0 = the ground). */
+  /** the ground's own height where it is not 0 (stage 3: the Ganga's banks and bed, src/world/ganga.ts) */
+  ground: ((x: number, z: number) => number) | null = null;
+
   floorAt(x: number, z: number, y: number): number {
-    let best = 0;
+    let best = this.ground ? this.ground(x, z) : 0;
     const cell = this.tops.get(this.key(Math.floor(x / CELL), Math.floor(z / CELL)));
     if (cell) for (const t of cell) if (x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && t.h > best && t.h <= y + 0.5) best = t.h;
     for (const f of this.floors) {

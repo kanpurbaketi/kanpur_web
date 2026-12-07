@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { BsPark } from './bsPark';
 import { dressHarshNagar, harshNagarGround } from './harshNagar';
+import { Ganga } from './ganga';
 import type { CityOpts, GroundTint } from './city';
 import { buildChandraGupta, dressChandraGupta } from './chandraGupta';
 import { buildDualRoads, markOldRows, spreadDualRoads } from './dualRoads';
@@ -53,11 +54,18 @@ export interface SiteBuild {
   park?: BsPark;
   /** Palika Stadium, up the lane (stage 2, part 3) */
   stadium?: PalikaStadium;
+  /** the Ganga at Atal Ghat (stage 3): its banks and bed are the ground there (World.ground) */
+  ganga?: Ganga;
+  /** what moves on its own every frame (the river's ripples) */
+  update?(dt: number): void;
   /** vehicles to stand at the kerb, locked (Traffic.pin) */
   parking?: ParkSpot[];
   /** street lamps of its own (the median's), for the night's lights */
   lamps?: [number, number][];
 }
+
+/** stage 3: the river's outlines, taken out of the map's water by dress (the city leaves its ground open there) */
+let gangaRings: P2[][] = [];
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
 
@@ -95,6 +103,20 @@ const SITES: Record<string, Site> = {
         tank, paan, park, stadium, parking: roads.parking, lamps: [...roads.lamps, ...(cg?.lamps ?? [])],
       };
     },
+  },
+};
+
+SITES.atal_ghat = {
+  place: 'place.atal_ghat', crowd: 1, mela: false,
+  dress: (map) => { gangaRings = Ganga.take(map); },
+  get city() { return { holes: gangaRings }; },
+  // on the ghat's promenade, back from the water (the river is east of it)
+  spawn: (map) => { const g = map.landmarks.atal_ghat; return g ? [g[0] - 30, g[1], 0] : null; },
+  build: () => {
+    const ganga = new Ganga(gangaRings);
+    const group = new THREE.Group();
+    group.add(ganga.group);
+    return { group, walls: [], floors: [], ganga, update: (dt) => ganga.update(dt) };
   },
 };
 

@@ -18,6 +18,7 @@ AREAS = os.path.join(ROOT, "tools", "osm", "areas.json")
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
 ]
 
 QUERY = """

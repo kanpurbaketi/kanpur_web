@@ -41,9 +41,10 @@ CHARS = {
     'politician': ('politician/local_politician_rigged.fbx', 'politician_rig.glb', 1.70, 1024),   # stage 2: Sharma ji
     'bips': ('bips-dancer/bips_rigged.fbx', 'bips_rig.glb', 1.64, 2048),            # stage 2: Bips, the dancer (close up: the kiss)
     'panwadi': ('panwadi/panwadi_rigged.fbx', 'panwadi_rig.glb', 1.66, 1024),        # stage 2: the paanwala behind his counter
+    'shreeniwas': ('shreeniwas/shreeniwas_rigged.fbx', 'shreeniwas_rig.glb', 1.72, 2048),   # stage 3: Srinivas, Ramu's father (the player)
 }
 CHAR = argv[argv.index('--char') + 1] if '--char' in argv else 'ramu'
-PLAYER = CHAR in ('ramu', 'ramu_adult')     # the player: Ramu's own clips, no light copy
+PLAYER = CHAR in ('ramu', 'ramu_adult', 'shreeniwas')     # the player: Ramu's own clips, no light copy
 SRC, OUT_NAME, HEIGHT, TEX = CHARS[CHAR]
 SRC = os.path.join(ROOT, 'assets', SRC)
 FPS = 30
@@ -60,7 +61,9 @@ RAMU_ONLY = {'hungry', 'hang_idle', 'hang_start', 'hang_braced', 'hang_drop', 'f
              'pick_try', 'pick_start', 'pick_lock', 'pick_open', 'pick_low', 'car_sit', 'car_in', 'car_out', 'car_bail', 'lurk', 'self_point', 'struck', 'climb_roof', 'roof_crouch', 'roof_leap', 'jump_far', 'fall_back', 'hang_jump', 'fall_balance', 'climb_rail', 'slip_fall',
              # stage 2, Vicky (the grown-up Ramu model): asleep on the tank, the phone, up off the mattress, the shirt, the
              # ladder, the paan, the baksa (tools/katpootli/clips.mjs)
-             'lie_sleep', 'lie_phone', 'lie_talk', 'sit_up', 'sit_talk', 'floor_rise', 'shirt_on', 'ladder', 'eat_pan', 'chew', 'take_box', 'carry_l'}
+             'lie_sleep', 'lie_phone', 'lie_talk', 'sit_up', 'sit_talk', 'floor_rise', 'shirt_on', 'ladder', 'eat_pan', 'chew', 'take_box', 'carry_l',
+             # stage 3, Srinivas: in the Ganga
+             'swim', 'dive'}
 
 # the revolver's clips (Explore world): Ramu's (src/player/gun.ts: one-handed from the hip, two-handed aimed), and the
 # daakus' who shoot back (src/game/daakus.ts: daaku_leader, daaku_member)
@@ -75,7 +78,7 @@ GUARD_ONLY = {'yell'}
 # Rigged standing in an A-pose (arms down, hands turned their own way): the clips are rotations relative to the T-pose
 # rest the other rigs share, so on these the arms and hands came out twisted. Before anything else their bones are posed
 # to the uncle's rest orientations (the same T-pose, the same bone rolls) and that pose made their rest (to_tpose below).
-APOSE = {'kumar', 'anchor', 'buddha', 'anaya', 'daaku_leader', 'daaku_member', 'pa', 'bahubali', 'politician', 'bips'}
+APOSE = {'kumar', 'anchor', 'buddha', 'anaya', 'daaku_leader', 'daaku_member', 'pa', 'bahubali', 'politician', 'bips', 'shreeniwas'}
 REF_REST = None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if CHAR in APOSE:
@@ -770,6 +773,8 @@ CLIP_RULES = (
     (('sitting', 'idle'), 'floor_idle'), (('sitting', 'pose1'), 'floor_cross'), (('sitting', 'pose'), 'floor_knees'),
     # the show-offs on the cars in the maut ka kuan
     # Ramu on the giant wheel (stage 1, part 3); "Hanging Idle" is not the standing idle
+    # Srinivas in the Ganga (stage 3): "Run To Dive" is not the run, "Swimming" is his stroke
+    (('dive',), 'dive'), (('swimming',), 'swim'),
     (('jump', 'freehang'), 'hang_jump'),            # Ramu's leap up to a cabin's edge ("Jump To Freehang"; not his jump)
     (('losing', 'balance'), 'fall_balance'),        # Ramu on the well's rail, arms going round ("Falling From Losing Balance")
     (('climbing',), 'climb_rail'),                  # Ramu up onto the well's inner rail ("Climbing"; its run up cut off in the game)

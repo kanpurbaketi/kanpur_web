@@ -32,6 +32,8 @@ const ARMED_SIDE = 0.75, ARMED_LIFT = 0.12;
 export interface Body { model: string; eye: number }
 export const TEEN: Body = { model: 'models/ramu_rig.glb', eye: EYE };
 export const ADULT: Body = { model: 'models/ramu_adult_rig.glb', eye: 1.55 };
+/** stage 3: Srinivas, Ramu's and Vicky's father (assets/shreeniwas) */
+export const SRINIVAS: Body = { model: 'models/shreeniwas_rig.glb', eye: 1.52 };
 
 /**
  * Ramu on a vehicle (set every frame by the driving): which way it faces, its pose for the rider (body frame, kind, steer,

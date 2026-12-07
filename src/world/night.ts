@@ -12,9 +12,11 @@ import * as THREE from 'three';
 const q = new URLSearchParams(location.search);
 /** stage 2, or its world in Explore world (?explore=2) */
 const STAGE2 = q.get('stage') === '2' || (!q.has('stage') && q.get('explore') === '2');
-export const NIGHT = q.get('time') !== 'day' && !STAGE2;
-/** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
-export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';
+/** stage 3 (Srinivas at Atal Ghat) plays in the morning */
+const STAGE3 = q.get('stage') === '3' || (!q.has('stage') && q.get('explore') === '3');
+export const NIGHT = q.get('time') !== 'day' && !STAGE2 && !STAGE3;
+/** stage 2's early morning (and stage 3's): a low sun from the east, a warm haze (the day's lighting otherwise) */
+export const DAWN = !NIGHT && (STAGE2 || STAGE3) && q.get('time') !== 'day';
 export const nightUniform = { value: NIGHT ? 1 : 0 };
 /** stage 2 goes from day to night inside the stage (part 2): its night-time things are built too, and come up with the
  night's level (setNightLevel) instead of being there or not from the start */

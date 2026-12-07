@@ -6584,5 +6584,47 @@
    ]
   ],
   "note": "Stage 2. bbox = [south, west, north, east], ~1.2 x 1.2 km round the water tank, the paan shop and Brijendra Swaroop Park (pins from the user). Raw data merged from the parts moti_jheel, kidwai_nagar, kidwai_nagar_4, kidwai_nagar_5 (tools/osm/merge_raw.py). Neither the park nor the tank is in OSM: extra_parks draws the park (the open corner where the main road meets the road to the north-east; its gate at the corner), clear keeps the tank's compound free of buildings."
+ },
+ "atal_ghat": {
+  "title": "Atal Ghat and the Ganga Barrage, Kanpur",
+  "bbox": [
+   26.49,
+   80.306,
+   26.526,
+   80.332
+  ],
+  "landmarks": {
+   "atal_ghat": [
+    26.50257,
+    80.31858
+   ],
+   "barrage_south": [
+    26.50772,
+    80.31672
+   ],
+   "barrage_north": [
+    26.5124,
+    80.32066
+   ],
+   "barrier": [
+    26.5215,
+    80.3275
+   ],
+   "nawabganj_thana": [
+    26.4975,
+    80.3168
+   ]
+  },
+  "water_names": [
+   [
+    "Ganga",
+    [
+     26.51,
+     80.319
+    ],
+    1500
+   ]
+  ],
+  "note": "Stage 3 (plans/14-stage3-srinivas.md). bbox = [south, west, north, east]: Nawabganj, Atal Ghat, the Ganga Barrage and the Ring Road (the Sitapur road) north of it to the car barrier by the restaurant (scaled off the user's map). Nawabganj thana is not in OSM: placed on the road south from the ghat, to be confirmed."
  }
 }

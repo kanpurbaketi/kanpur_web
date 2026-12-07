@@ -288,7 +288,7 @@ async function climb(d: Director, p: Person, foot: THREE.Vector3, top: THREE.Vec
 }
 
 /** where a car stops for the gate: on the road outside the arch, its left (the kerb side) to the gate */
-function kerbStop(park: BsPark): { stop: THREE.Vector3; heading: number; along: THREE.Vector3; door: THREE.Vector3 } {
+export function kerbStop(park: BsPark): { stop: THREE.Vector3; heading: number; along: THREE.Vector3; door: THREE.Vector3 } {
   // the road past the gate (Mall Road's service lane): from (156.5, -272.1) to (121.2, -239.6)
   const a = new THREE.Vector2(121.2, -239.6), b = new THREE.Vector2(156.5, -272.1);
   const g = park.at(0, 0), G = new THREE.Vector2(g.x, g.z);

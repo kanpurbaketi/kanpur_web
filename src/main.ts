@@ -781,9 +781,10 @@ void main() {
             if (params.has('debug')) (window as unknown as { __gun: Gun }).__gun = gun;
           }
           document.body.classList.add('armed');
+          if (!bulletCam && director) bulletCam = new BulletCam(scene, director);
           const b = blood;
           return {
-            world, gun,
+            world, gun, bulletCam: bulletCam!,
             shotBy: (dmg: number) => {
               const was = health.value;
               health.hurt(dmg);

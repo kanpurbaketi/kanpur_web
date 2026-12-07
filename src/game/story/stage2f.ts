@@ -13,6 +13,7 @@ import type { Director } from './director';
 import { playSfx } from './sfx';
 import type { StoryHooks } from './stage1';
 import type { Cast, Show } from './stage2d';
+import { stage2g } from './stage2g';
 
 /*
  Stage 2, part 2, beats 28-31 (plans/12-stage2-part2.md): the daakus take the show.
@@ -25,7 +26,7 @@ import type { Cast, Show } from './stage2d';
    mission 6    the man on Bips first (he keeps his place, and shoots back); down, she runs to Vicky and keeps behind
                 him. The rest of them (src/game/daakus.ts: they see him, come for him, shoot) in any order. A bullet
                 of his in Bips, or laid out by theirs: failed, again from the tear, the gun in his hand
- Test start 8: at the generator room, the lights back, just before the shot.
+ Test start 8: at the generator room, the lights back, just before the shot. Then stage2g.ts (the gate, the Omni).
 */
 
 type L = (x: number, f: number, y?: number) => THREE.Vector3;
@@ -42,7 +43,8 @@ const GANG: [number, number, boolean, boolean][] = [
   [-5.2, 29.4, false, false], [5.6, 26.2, false, false], [-2.6, 21.4, false, false], [8.3, 33.4, false, false],
 ];
 
-export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, show: Show): Promise<void> {
+export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, show: Show, start = 0): Promise<void> {
+  const skip = start >= 9;          // the gate's test start: the venue's gang already dead, Bips behind him
   const L: L = (x, f, y = 0) => park.at(f, x, y);
   const v = park.venue;
   const combat = hooks.combat!();
@@ -109,9 +111,26 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   combat.gun.addTargets(hostages);
   if (import.meta.env.DEV) (window as unknown as { __gang: unknown }).__gang = { get daakus() { return daakus; }, bips, hostages };
 
+  let freed = false, bipsShot = false;
+  hostages.onShot = (i) => { if (hostages.people[i] === bips) bipsShot = true; };
+  const follow = (dt: number) => {
+    if (!freed || !bips.visible) return;
+    const r = ramu.position, fx = -Math.sin(ramu.facing), fz = -Math.cos(ramu.facing);
+    // behind him and off to his left (out of the camera's way over his right shoulder)
+    const gx = r.x - fx * 1.5 + fz * 0.9, gz = r.z - fz * 1.5 - fx * 0.9, dd = Math.hypot(gx - bips.position.x, gz - bips.position.z);
+    if (dd > 1.0) bips.walkTo(gx, gz, dd > 4 ? 3.6 : 2.0);
+    else if (!bips.walking) bips.faceTowards(r.x, r.z);
+    const [x, z] = combat.world.resolve(bips.position.x, bips.position.z, 0.28, bips.position.y);
+    bips.position.x = x; bips.position.z = z;
+    void dt;
+  };
+  d.frame.add(follow);
+
+  const tearIt = () => { v.tear(); combat.world.removeWall(park.walls[v.tearWall].ring); };
   // ---- the shot: a guard through the kanat
   const me = L(ME[0], ME[1]);
-  await d.scene(async () => {
+  if (skip) tearIt();
+  else await d.scene(async () => {
     ramu.standUp(me.x, me.z, 0);
     ramu.faceTowards(L(-20, 42.5).x, L(-20, 42.5).z);
     d.shot({ pos: L(-22.9, 38.4, 1.6), look: L(-22.0, 44.2, 1.0), fov: 55 }, 0);
@@ -127,9 +146,9 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     let torn = false;
     await d.tween(0.5, (k) => {
       flier.position.set(a.x + (b.x - a.x) * k, Math.sin(k * Math.PI) * 0.35, a.z + (b.z - a.z) * k);
-      if (!torn && k > 0.3) { torn = true; v.tear(); combat.world.removeWall(park.walls[v.tearWall].ring); }
+      if (!torn && k > 0.3) { torn = true; tearIt(); }
     });
-    if (!torn) { v.tear(); combat.world.removeWall(park.walls[v.tearWall].ring); }
+    if (!torn) tearIt();
     void playSfx('thud', 1);
     ramu.flinch();
     const pis = L(PISTOL[0], PISTOL[1], 0.03);
@@ -144,20 +163,20 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   // mission 6: the gun, the tear
   const near = (p: THREE.Vector3, r: number) => () => Math.hypot(ramu.position.x - p.x, ramu.position.z - p.z) < r;
   const pis = L(PISTOL[0], PISTOL[1]);
-  let armed = false;
+  let armed = skip;
   d.prompt = { key: 'act.s2.pistol', when: () => !armed && near(pis, 1.3)(), act: () => {
     armed = true; revScene.visible = false; ramu.gesture?.('pick_low');
     combat.gun.choose('revolver');
   } };
   const tear = L(TEAR_IN[0], TEAR_IN[1]);
-  await d.mission(6, 'm.s2.save', [
+  if (!skip) await d.mission(6, 'm.s2.save', [
     { at: [pis.x, pis.z], hint: 'm.s2.save.h1', done: () => armed },
     { at: [tear.x, tear.z], hint: 'm.s2.save.h2', done: near(tear, 1.4) },
   ]);
   d.prompt = null;
 
   // ---- through the tear
-  await d.scene(async () => {
+  if (!skip) await d.scene(async () => {
     ramu.standUp(tear.x, tear.z, 0);
     ramu.faceTowards(L(-16, 41).x, L(-16, 41).z);
     runners.forEach((p, i) => {
@@ -183,21 +202,19 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   // ---- the gunfight
   const B = 0;                                              // the man on Bips
   const total = GANG.length;
-  let freed = false, bipsShot = false;
-  hostages.onShot = (i) => { if (hostages.people[i] === bips) bipsShot = true; };
-  const follow = (dt: number) => {
-    if (!freed || !bips.visible) return;
-    const r = ramu.position, fx = -Math.sin(ramu.facing), fz = -Math.cos(ramu.facing);
-    // behind him and off to his left (out of the camera's way over his right shoulder)
-    const gx = r.x - fx * 1.5 + fz * 0.9, gz = r.z - fz * 1.5 - fx * 0.9, dd = Math.hypot(gx - bips.position.x, gz - bips.position.z);
-    if (dd > 1.0) bips.walkTo(gx, gz, dd > 4 ? 3.6 : 2.0);
-    else if (!bips.walking) bips.faceTowards(r.x, r.z);
-    const [x, z] = combat.world.resolve(bips.position.x, bips.position.z, 0.28, bips.position.y);
-    bips.position.x = x; bips.position.z = z;
-    void dt;
-  };
-  d.frame.add(follow);
-  for (;;) {
+  if (skip) {
+    gangOn = false;
+    world.remove(daakus.group);
+    combat.gun.removeTargets(daakus);
+    combat.gun.choose('revolver');
+    up.delete(bips);
+    const r = L(-1.4, 14.5), b = L(-2.4, 15.6);
+    ramu.standUp(r.x, r.z, 0);
+    ramu.faceTowards(L(0, 2).x, L(0, 2).z);
+    at(bips, -2.4, 15.6); bips.place(b.x, b.z);
+    freed = true;
+  }
+  while (!skip) {
     daakus.holdFire = false;
     let failed: string | null = null;
     const left = () => { let n = 0; for (let i = 0; i < total; i++) if (!daakus.isOut(i)) n++; return n; };
@@ -247,5 +264,6 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   up.delete(anchor);
   anchor.idle();
   hooks.step(7);
-  await hooks.done('story.s2.part2e', true);
+  if (!skip) hooks.note('story.s2.part2e');
+  await stage2g(d, ramu, park, world, hooks, c, { leader, toz: tozScene, hostages, combat });
 }

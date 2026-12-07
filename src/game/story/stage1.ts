@@ -1,3 +1,4 @@
+import type { BulletCam } from './explore';
 import type { CollisionWorld } from '../../player/collide';
 import type { Gun } from '../../player/gun';
 import type { Ramu } from '../../player/ramu';
@@ -49,6 +50,8 @@ export interface Combat {
   shotBy(dmg: number): void;
   /** the life bar full again */
   heal(): void;
+  /** the camera that follows a bullet in slow motion (src/game/story/explore.ts) */
+  bulletCam: BulletCam;
 }
 
 const CART_R = 4.5;

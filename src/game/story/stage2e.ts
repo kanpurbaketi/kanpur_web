@@ -47,7 +47,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
     // the gunfight's test start: the lights back, Vicky at the generator room
     const me = L(-23.0, 41.0);
     ramu.standUp(me.x, me.z, 0);
-    return stage2f(d, ramu, park, world, hooks, c, show);
+    return stage2f(d, ramu, park, world, hooks, c, show, start);
   }
   const v = park.venue;
   const { bahubali } = c;

@@ -161,6 +161,8 @@ export class Ramu {
   get aimHeld(): boolean { return this.armed && this.enabled && !this.ride && (this.controls.held('aim', this.keys) || this.touchAim); }
 
   /** facing where the camera looks: aiming, or just after a shot */
+  /** the gun down now (a cutscene): no more facing the last shot's aim */
+  lowerGun(): void { this.aimHold = 0; }
   get aimingPose(): boolean { return this.armed && !this.ride && !this.pose && (this.aimHeld || this.aimHold > 0); }
 
   /** the camera's yaw and pitch (radians): where the crosshair points */

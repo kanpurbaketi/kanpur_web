@@ -98,6 +98,8 @@ export class BulletCam {
   private len = 0;
   private land: () => void = () => {};
   private release = true;
+  /** m above the line it flew, the camera once it lands (from above, by default; level, looking in through a window) */
+  private landUp = 0.9;
   private bullet: THREE.Group;
   /** the rounds, their real size (tools/blender/build_props.py build_bullets): Ramu's revolver fires the 9 mm, the
    daakus' guns the big rifle round. Until they load (or if they do not), the drawn one below stands in */
@@ -154,8 +156,9 @@ export class BulletCam {
    * false: the camera and the black bars are left as they are at the end (a cutscene follows on). `round`: which one
    * flies (Ramu's revolver: 'pistol'; the daakus' guns: 'rifle')
    */
-  start(muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void, release = true, round: Round = 'pistol'): boolean {
+  start(muzzle: THREE.Vector3, end: THREE.Vector3, land: () => void, release = true, round: Round = 'pistol', landUp = 0.9): boolean {
     if (this.on) return false;
+    this.landUp = landUp;
     this.round = round;
     this.show();
     this.release = release;
@@ -208,10 +211,10 @@ export class BulletCam {
     const end = this.from.clone().addScaledVector(this.dir, this.len);
     const k = THREE.MathUtils.smoothstep(run / this.len, 0.3, 0.75);
     const back = this.landed ? 2.4 : THREE.MathUtils.lerp(0.12 * this.near, 0.6, k);
-    const side = this.landed ? 0.6 : THREE.MathUtils.lerp(0.3 * this.near, 0.22, k);
+    const side = this.landed ? (this.landUp < 0.5 ? 0.05 : 0.6) : THREE.MathUtils.lerp(0.3 * this.near, 0.22, k);
     const pos = (this.landed ? end.clone() : head.clone())
-      .addScaledVector(this.dir, -back).addScaledVector(this.side, side).add(new THREE.Vector3(0, this.landed ? 0.9 : 0.05, 0));   // (landed: from above, over the well's banner)
-    const look = this.landed ? end.clone().setY(end.y - 0.3) : head.clone().addScaledVector(this.dir, THREE.MathUtils.lerp(0.01, 2, k));   // on the round itself at first (its real size: small)
+      .addScaledVector(this.dir, -back).addScaledVector(this.side, side).add(new THREE.Vector3(0, this.landed ? this.landUp : 0.05, 0));   // (landed: from above, over the well's banner)
+    const look = this.landed ? end.clone().setY(end.y - 0.3 * this.landUp / 0.9) : head.clone().addScaledVector(this.dir, THREE.MathUtils.lerp(0.01, 2, k));   // on the round itself at first (its real size: small)
     this.d.shot({ pos, look, fov: this.landed ? 38 : 32 }, 0);
   }
 }

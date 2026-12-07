@@ -82,3 +82,50 @@ export class Hostages implements Targets {
   chestOf(i: number, out: THREE.Vector3): THREE.Vector3 { const P = this.people[i].position; return out.set(P.x, P.y + 1.3, P.z); }
   scare(): void {}
 }
+
+const _n = new THREE.Vector3(), _b = new THREE.Vector3();
+
+/**
+ `holder` with `held` in a headlock, walking with him: just behind him and as he faces, his left arm round the neck (the
+ hand at the far side of the throat), the right fist's gun (`gun`, a child of `world`) at the temple. After both updates.
+*/
+export function headlock(holder: Person, held: Person, gun: THREE.Object3D, world: THREE.Object3D, moving: number): void {
+  _f.set(-Math.sin(held.facing), 0, -Math.cos(held.facing));
+  _r.crossVectors(_f, UP);
+  holder.position.set(held.position.x - _f.x * 0.36, held.position.y, held.position.z - _f.z * 0.36);
+  holder.actor.root.rotation.y = held.facing;
+  holder.driven = moving > 0.05 ? moving : null;
+  if (!held.headPosition(_h)) return;
+  holder.actor.root.updateMatrixWorld(true);
+  const r = rider(holder);
+  // the throat: under the chin, a little forward; the elbow out to the left, down
+  _n.copy(_h).addScaledVector(UP, -0.17).addScaledVector(_f, 0.06).addScaledVector(_r, 0.05);
+  const arm = findBone(holder.actor.root, 'LeftArm');
+  if (arm) {
+    arm.getWorldPosition(_s);
+    _pole.copy(_s).addScaledVector(_r, -0.5).addScaledVector(UP, -0.3);
+    r.reach('Left', _n, _pole, 1);
+    r.handTo('Left', _r, _f.clone().negate(), 0.8);
+  }
+  // the gun at his right temple
+  _b.copy(_h).addScaledVector(_r, 0.09);
+  const rarm = findBone(holder.actor.root, 'RightArm');
+  if (rarm) {
+    rarm.getWorldPosition(_s);
+    _t.copy(_h).addScaledVector(_r, 0.32).addScaledVector(_f, -0.05).addScaledVector(UP, 0.02);
+    _pole.copy(_s).addScaledVector(_r, 0.5).addScaledVector(UP, -0.3);
+    r.reach('Right', _t, _pole, 1);
+  }
+  holder.actor.root.updateMatrixWorld(true);
+  gunAt(holder, gun, world, _b);
+}
+
+/** a man in a seat slumped over (shot): his spine and neck bent forward, `k` of the way (0..1); after his update */
+export function slump(p: Person, k: number): void {
+  if (k <= 0) return;
+  for (const [name, a] of [['Spine', 0.35], ['Spine1', 0.35], ['Spine2', 0.25], ['Neck', 0.4], ['Head', 0.35]] as const) {
+    const b = findBone(p.actor.root, name);
+    if (b) b.rotateX(a * k);
+  }
+  p.actor.root.updateMatrixWorld(true);
+}

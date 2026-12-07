@@ -398,6 +398,170 @@ def maruti():
 
 
 # =====================================================================================
+# Maruti Omni (the 1990s van): 3.37 m x 1.40 m x 1.64 m, wheelbase 1.84 m, 12" wheels; a short sloping nose, a flat
+# roof, a sliding door on the left (the kerb side), a top-hinged rear hatch with its own glass. The rear glass is its
+# own object (rear_glass) so the game can shatter it; the driver sits on the right (-X).
+def omni():
+    car = Car()
+    L = 1.685
+    ys = np.linspace(-L, L, 80)
+    top_pts = [(-1.685, 0.70), (-1.66, 0.86), (-1.60, 0.95), (-1.50, 1.00), (-1.40, 1.12), (-1.22, 1.40), (-1.08, 1.58),
+               (-0.95, 1.635), (1.55, 1.64), (1.65, 1.60), (1.685, 1.50)]
+    wid_pts = [(-1.685, 0.64), (-1.55, 0.69), (-1.3, 0.70), (1.5, 0.70), (1.685, 0.685)]
+    zt = profile(top_pts, ys)
+    wd = profile(wid_pts, ys)
+    rings = []
+    for y, z1, w in zip(ys, zt, wd):
+        e = endround(y, L, 0.06)
+        z0 = 0.24 + 0.05 * (1 - e)
+        rings.append(squircle(y, max(0.02, w * e), z0, max(z0 + 0.04, z1 * (0.75 + 0.25 * e)), m=48, n=4.2, tume=0.07))
+    shell = loft(rings)
+    bmesh.ops.recalc_face_normals(shell, faces=shell.faces)
+    me = bpy.data.meshes.new('body')
+    shell.to_mesh(me)
+    shell.free()
+    body = bpy.data.objects.new('body', me)
+    bpy.context.scene.collection.objects.link(body)
+    for mname in ('paint', 'interior'):
+        me.materials.append(MATS[mname])
+    for pgn in me.polygons:
+        pgn.use_smooth = True
+    sd = body.modifiers.new('skin', 'SOLIDIFY')
+    sd.thickness, sd.offset, sd.material_offset = 0.018, -1.0, 1
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_apply(modifier=sd.name)
+
+    def box_cut(x0, x1, y0, y1, z0, z1):
+        t = bmesh.new()
+        bmesh.ops.create_cube(t, size=1)
+        bmesh.ops.scale(t, vec=(x1 - x0, y1 - y0, z1 - z0), verts=t.verts)
+        bmesh.ops.translate(t, vec=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), verts=t.verts)
+        return t
+
+    def cutter(name, parts):
+        bm = bmesh.new()
+        for t in parts:
+            m2 = bpy.data.meshes.new('t')
+            t.to_mesh(m2)
+            t.free()
+            bm.from_mesh(m2)
+            bpy.data.meshes.remove(m2)
+        cm = bpy.data.meshes.new(name)
+        bm.to_mesh(cm)
+        bm.free()
+        ob = bpy.data.objects.new(name, cm)
+        bpy.context.scene.collection.objects.link(ob)
+        return ob
+
+    def side_glass():
+        out = []
+        for sx in (-1, 1):
+            x0, x1 = sorted((sx * 0.56, sx * 0.85))
+            out += [box_cut(x0, x1, -1.02, -0.36, 1.08, 1.52),       # the front door's
+                    box_cut(x0, x1, -0.22, 0.66, 1.08, 1.52),        # the sliding door's (and its twin on the right)
+                    box_cut(x0, x1, 0.78, 1.50, 1.08, 1.52)]         # the rear quarter
+        out.append(box_cut(-0.53, 0.53, -1.80, -1.08, 1.10, 1.56))   # windscreen (clear of the side cutters)
+        return out
+
+    def rear_cut():
+        return [box_cut(-0.53, 0.53, 1.56, 1.80, 1.06, 1.50)]
+
+    windows = cutter('win', side_glass())
+    rear = cutter('rear', rear_cut())
+    every = cutter('every', side_glass() + rear_cut())
+    glass = body.copy(); glass.data = body.data.copy(); glass.name = 'glass'
+    rear_glass = body.copy(); rear_glass.data = body.data.copy(); rear_glass.name = 'rear_glass'
+    for ob in (glass, rear_glass):
+        bpy.context.scene.collection.objects.link(ob)
+    for ob, op, cut in ((body, 'DIFFERENCE', every), (glass, 'INTERSECT', windows), (rear_glass, 'INTERSECT', rear)):
+        md = ob.modifiers.new('win', 'BOOLEAN')
+        md.operation, md.object, md.solver = op, cut, 'EXACT'
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.modifier_apply(modifier=md.name)
+    for ob in (glass, rear_glass):
+        ob.data.materials.clear()
+        ob.data.materials.append(MATS['glass'])
+        for pgn in ob.data.polygons:
+            pgn.material_index = 0
+    for ob in (windows, rear, every):
+        bpy.data.objects.remove(ob, do_unlink=True)
+
+    # ---- bumpers, grille, lamps, plates
+    car.box('plastic', -0.70, 0.70, -1.76, -1.62, 0.28, 0.46, bevel=0.04, seg=3)
+    car.box('plastic', -0.70, 0.70, 1.62, 1.75, 0.28, 0.46, bevel=0.04, seg=3)
+    car.box('trim', -0.36, 0.36, -1.70, -1.672, 0.56, 0.72, bevel=0.008)                     # grille
+    for k in range(5):
+        car.box('chrome', -0.34, 0.34, -1.705, -1.698, 0.575 + k * 0.03, 0.583 + k * 0.03)
+    for s in (-1, 1):
+        car.box('chrome', s * 0.40, s * 0.60, -1.69, -1.66, 0.57, 0.73, bevel=0.012)            # headlamp housings
+        car.box('lamp_head', s * 0.41, s * 0.59, -1.70, -1.68, 0.585, 0.715, bevel=0.012)
+        car.box('lamp_amber', s * 0.62, s * 0.68, -1.64, -1.60, 0.58, 0.66, bevel=0.01)
+        car.box('lamp_tail', s * 0.55, s * 0.68, 1.62, 1.69, 0.62, 0.96, bevel=0.012)          # tall rear lamps
+        car.box('lamp_amber', s * 0.55, s * 0.68, 1.62, 1.688, 0.50, 0.60, bevel=0.008)
+    car.box('plate', -0.17, 0.17, -1.775, -1.762, 0.31, 0.41)
+    car.box('plate', -0.17, 0.17, 1.752, 1.765, 0.58, 0.68)
+    car.box('chrome', -0.05, 0.05, 1.69, 1.71, 1.00, 1.02, bevel=0.004)                       # hatch handle
+    car.box('dark', -0.62, 0.62, 1.683, 1.69, 0.47, 0.475)
+    # ---- the sides: door shut lines, the sliding door's rail, handles, mirrors
+    for s in (-1, 1):
+        for y in (-1.06, -0.30) + ((0.72,) if s > 0 else ()):
+            car.box('dark', s * 0.694, s * 0.704, y - 0.004, y + 0.004, 0.34, 1.05)
+        if s > 0:
+            car.box('trim', 0.694, 0.710, -0.30, 1.40, 0.98, 1.0)                              # the slide's rail
+            car.box('chrome', 0.70, 0.725, 0.50, 0.62, 0.92, 0.95, bevel=0.004)
+        car.box('chrome', s * 0.70, s * 0.725, -0.48, -0.36, 0.98, 1.01, bevel=0.004)
+        car.box('plastic', s * 0.70, s * 0.80, -1.02, -0.92, 1.14, 1.26, bevel=0.025, seg=3)   # mirror
+        car.rod('plastic', (s * 0.66, -1.0, 1.10), (s * 0.74, -0.98, 1.16), 0.012)
+    car.box('plastic', -0.70, 0.70, -1.12, 1.45, 0.25, 0.32)                                  # the sill
+    # ---- inside: two front seats, a bench behind, the dashboard, the wheel on the right
+    for x in (-0.33, 0.33):
+        car.box('seat', x - 0.21, x + 0.21, -0.55, -0.12, 0.50, 0.62, bevel=0.03, seg=3)
+        car.box('seat', x - 0.21, x + 0.21, -0.12, -0.02, 0.62, 1.20, bevel=0.03, seg=3)
+    car.box('seat', -0.60, 0.60, 0.55, 1.0, 0.50, 0.62, bevel=0.03, seg=3)
+    car.box('seat', -0.60, 0.60, 1.0, 1.1, 0.62, 1.12, bevel=0.03, seg=3)
+    car.box('interior', -0.62, 0.62, -1.20, -0.95, 0.80, 1.02, bevel=0.04, seg=3)              # dashboard
+    t = bmesh.new()
+    bmesh.ops.create_circle(t, cap_ends=False, segments=24, radius=0.19)
+    car.add('rubber', t, Matrix.Translation((-0.33, -0.86, 1.08)) @ Matrix.Rotation(0.9, 4, 'X'))
+    car.rod('rubber', (-0.33, -0.86, 1.08), (-0.33, -1.02, 0.94), 0.018)
+    car.box('interior', -0.66, 0.66, -1.62, 1.62, 0.26, 0.30)                                  # the floor
+
+    # ---- wheels: 145/70 R12, pressed steel
+    def wheel(x, y):
+        sgn = 1 if x > 0 else -1
+        z = 0.254
+        tire = [(0.153, 0.068), (0.185, 0.074), (0.222, 0.068), (0.243, 0.052), (0.251, 0.034), (0.2535, 0.012), (0.2535, -0.012), (0.251, -0.034), (0.243, -0.052), (0.222, -0.068), (0.185, -0.074), (0.153, -0.068)]
+        car.lathe('rubber', [(r, a * sgn) for r, a in tire], (x, y, z), segs=28)
+        rim = [(0.0, 0.050), (0.060, 0.050), (0.085, 0.040), (0.150, 0.060), (0.156, 0.072), (0.150, 0.064), (0.140, 0.0)]
+        car.lathe('steel', [(r, a * sgn) for r, a in rim], (x, y, z), segs=36)
+        car.lathe('chrome', [(0.0, 0.066 * sgn), (0.04, 0.060 * sgn), (0.048, 0.048 * sgn)], (x, y, z), segs=20)
+        car.cyl('trim', (x - sgn * 0.02, y, z), 0.04, 0.05, 'X', 12)
+    for x, y in ((-0.60, -0.95), (0.60, -0.95), (-0.60, 0.89), (0.60, 0.89)):
+        wheel(x, y)
+        car.cyl('dark', (x * 0.84, y, 0.27), 0.31, 0.02, 'X', 24)
+    car.rod('chrome', (0.40, 1.50, 0.23), (0.40, 1.74, 0.23), 0.025, 10)
+
+    objs = car.objects(smooth_mats={'paint', 'rubber', 'glass', 'steel', 'interior', 'seat'})
+    for ay in (-0.95, 0.89):
+        for sx in (-1, 1):
+            cut = bpy.data.objects.new('cut', bpy.data.meshes.new('cut'))
+            bm = bmesh.new()
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=36, radius1=0.31, radius2=0.31, depth=0.34)
+            bm.to_mesh(cut.data)
+            bm.free()
+            cut.rotation_euler = (0, math.pi / 2, 0)
+            cut.location = (sx * 0.64, ay, 0.27)
+            bpy.context.scene.collection.objects.link(cut)
+            md = body.modifiers.new('arch', 'BOOLEAN')
+            md.operation, md.object, md.solver = 'DIFFERENCE', cut, 'EXACT'
+            bpy.context.view_layer.objects.active = body
+            bpy.ops.object.modifier_apply(modifier=md.name)
+            bpy.data.objects.remove(cut, do_unlink=True)
+    body.name = 'paint_body'
+    return objs + [body, glass, rear_glass]
+
+
+# =====================================================================================
 def clear():
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
@@ -445,7 +609,7 @@ def preview(name, objs):
 
 os.makedirs(OUT, exist_ok=True)
 make_materials()
-BUILDS = {'maruti': maruti}
+BUILDS = {'maruti': maruti, 'omni': omni}
 for name in (WANT or list(BUILDS)):
     clear()
     objs = BUILDS[name]()

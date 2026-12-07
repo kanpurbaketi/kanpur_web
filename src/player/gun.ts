@@ -133,6 +133,10 @@ const ICON: Record<Weapon, string> = {
 
 export class Gun {
   weapon: Weapon = 'fists';
+  /** rounds left (null: they never run out, as in Explore); at 0 the trigger clicks on nothing */
+  private rounds: number | null = null;
+  get ammo(): number | null { return this.rounds; }
+  set ammo(n: number | null) { this.rounds = n; this.drawHud(); }
   private model: THREE.Object3D | null = null;
   private readonly holder = new THREE.Group();
   private cool = 0;
@@ -161,6 +165,8 @@ export class Gun {
   /** the turn of the chest that lays the barrel along the shot (eased) */
   private corr = new THREE.Quaternion();
   private spine: THREE.Object3D | null = null;
+  /** the upper body's bones: the clip's pose this frame (`base`) and what the aim left in them (`wrote`) */
+  private upper: { bone: THREE.Object3D; base: THREE.Quaternion; wrote: THREE.Quaternion }[] | null = null;
   private fingers: { bone: THREE.Bone; q: THREE.Quaternion }[] | null = null;
   private wasDrawn = false;
   /** what the shots have done (tests read it) */
@@ -241,7 +247,7 @@ export class Gun {
 
   private drawHud(): void {
     this.hud.innerHTML = `${ICON[this.weapon]}<span>${t(this.weapon === 'fists' ? 'weapon.fists' : 'weapon.revolver')}</span>` +
-      (this.weapon === 'revolver' ? `<em>${t('weapon.ammo')}</em>` : '');
+      (this.weapon === 'revolver' ? `<em>${this.rounds ?? t('weapon.ammo')}</em>` : '');
     this.hud.dataset.w = this.weapon;
   }
 
@@ -269,6 +275,14 @@ export class Gun {
     }
     if (this.fingers && (drawn || this.wasDrawn)) for (const f of this.fingers) f.bone.quaternion.copy(f.q);
     this.wasDrawn = drawn;
+    // The mixer writes a bone only when its value differs from the one it last wrote, so a clip that holds the arm still
+    // (his idle) would leave it where the aim last put it, after the aim is over. A bone the mixer left alone this frame
+    // (still as the aim wrote it) goes back to the clip's pose, as it was before the aim's last write.
+    if (sk && !this.upper) {
+      this.upper = [];
+      sk.traverse((o) => { if (UPPER.test(o.name)) this.upper!.push({ bone: o, base: o.quaternion.clone(), wrote: new THREE.Quaternion(NaN, 0, 0, 0) }); });
+    }
+    if (this.upper) for (const u of this.upper) { if (u.bone.quaternion.equals(u.wrote)) u.bone.quaternion.copy(u.base); u.base.copy(u.bone.quaternion); }
     if (!drawn || !sk) { r.takeShots(); return; }
     if (!this.bones) {
       const arm = findBone(sk, 'RightArm'), fore = findBone(sk, 'RightForeArm'), hand = findBone(sk, 'RightHand');
@@ -329,6 +343,7 @@ export class Gun {
     }
     if (this.aimW <= 0.01) this.corr.identity();
     rig?.grip('Right', 1);
+    if (this.upper) for (const u of this.upper) u.wrote.copy(u.bone.quaternion);
     sk.updateMatrixWorld(true);
 
     // the gun in the fist: aimed, along the shot; carried, as the hand holds it
@@ -344,7 +359,10 @@ export class Gun {
 
     // shots
     const n = r.takeShots();
-    if (n > 0 && this.cool <= 0) this.fire(o, dir);
+    if (n > 0 && this.cool <= 0) {
+      if (this.rounds === 0) { void playSfx('cock', 0.5); this.cool = COOLDOWN; }
+      else { this.fire(o, dir); if (this.rounds !== null) { this.rounds--; this.drawHud(); } }
+    }
   }
 
   /** where a shot's line starts: on the camera's line, level with Ramu (nothing between him and the camera is hit) */

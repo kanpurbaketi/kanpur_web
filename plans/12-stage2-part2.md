@@ -267,6 +267,19 @@ a switch:
    the stage keeping their places). Bips, freed, keeps behind him and to his left. A bullet in Bips or Vicky shot down:
    failed, again from the tear. Test start 8. Ammo is not counted yet (step 9's three bullets).
 9. **The Omni** and the gate (beats 32–34): its model, the hostage walk, slow motion, three bullets, the glass.
+   *Built (2026-12-07):* `src/game/story/stage2g.ts`. The Omni is `models/omni.glb` (`build_vehicles.py omni`: a lofted
+   shell with the windows cut out, the rear glass its own mesh, painted off-white in the game). At the arch the leader
+   holds Sharma ji in a headlock (`headlock` in `src/game/hostages.ts`: arm IK round the throat, the toz at his temple;
+   Sharma ji's hands up by IK) and walks him to the Omni's sliding door. Three daakus cover them (`Daakus.placed`);
+   mission 6 goes on, "Stop the leader at the gate", with a count. A bullet in Sharma ji, or Vicky shot down: failed,
+   again from the gate. Then the leader pushes Sharma ji in, takes the wheel (parented to the Omni, `sitting_talking`)
+   and drives off along the kerb; slow motion at 0.15, the revolver loaded with three rounds (`Gun.ammo`, shown on the
+   HUD; empty, the trigger clicks). A shot within 0.15 m of his head through the back: the bullet cam (looking in through
+   the rear window once it lands: `BulletCam.start(..., landUp)`), the glass shatters (70 shards, falling to the road),
+   he slumps (`slump`), the Omni rolls to a stop. Three misses or 42 m away: "The Omni got away", again from the Omni
+   pulling away (not from the gate). Sharma ji climbs out: "Hey Bhagwan... I am alive." Test start 9. No engine sound yet.
+   Also fixed: after aiming, a clip that holds the arm still (his idle) left it raised, because the mixer only writes a
+   bone whose value changed; the gun now puts back the clip's pose on bones the mixer skipped.
 10. **The end** (beat 35), Mission passed; fail and retry checkpoints for every mission.
 11. **Tuning:** shots, timings, both languages, phone layout, frame rate with the full venue crowd.
 

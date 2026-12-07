@@ -1,0 +1,121 @@
+# Stage 2, part 3: the chase to Palika Stadium
+
+## Context
+Part 2 is built (`plans/12-stage2-part2.md`). It ends at the gate:
+- Vicky kills the three daakus covering the arch, and the leader drives off with Sharma ji in the Eeco.
+- In slow motion, Vicky has three rounds to put a head shot through the rear glass.
+- Behind the stopped Eeco, Sharma ji gives Vicky his Beretta, and Bips kisses him and walks off.
+
+The user has rewritten the end (2026-12-07, their points 1–9). This plan replaces the slow-motion shot and the old end:
+1. After the venue gunfight, Bips kisses Vicky and goes to hide behind the stage.
+2. Vicky goes out to save Sharma ji. The daakus start the Eeco. A bike is parked nearby: Vicky rides it after the Eeco,
+   up the lane toward Palika Stadium.
+3. The Eeco breaks Palika Stadium's gate and drives in.
+4. Vicky follows it inside.
+5. **Mission:** the daakus there open fire. Vicky kills them all; then their leader comes, and Vicky kills him.
+6. On the stadium's stand, Sharma ji's PA holds a gun on Sharma ji. Vicky has to shoot the PA.
+7. Sharma ji gives Vicky his gun and leaves in his car. Mission passed.
+8. Palika Stadium is to the left of the venue when you come out of its gate.
+9. The stadium is built from the web and from the user's ten street photos.
+
+## Where it is
+The Harsh Nagar map (`public/data/harsh_nagar/map.json`) has no stadium. OpenStreetMap has nothing tagged for it
+either: an Overpass query for `leisure=stadium|pitch|sports_centre` and the name "Palika" found nothing near the park.
+From the user's photos, the map's footprints and the web, the layout is:
+- **BS Park Lane** (OSM way 44135093) runs from the park's gate north-east, beside the metro's viaduct (the Orange Line
+  rails). Coming out of the gate, left is up this lane. The user's photos 1–5 are taken along it: the viaduct on the
+  right, and on the left a big open sand ground behind a low wall painted with murals and topped with black railings.
+- **Gate 1** is about 290 m up the lane, at the junction under the viaduct (photos 6–7, 9). It has two steel bar
+  gates with yellow V struts, a "GATE 1" board and curved stone-clad planters. The round civic logo sign is replaced with
+  a made-up sunburst.
+- **The indoor hall** is the map's 3,100 m² footprint at about (356, −503), 12.8 m high (photos 6, 7, 10):
+  - a grey concrete ground floor with the gold "कानपुर नगर निगम" board;
+  - an upper floor clad in steel, with yellow V struts across its face;
+  - a white arc rising over the entrance;
+  - a railed balcony walk.
+  Web sources name "Palika Stadium and Brijendra Swaroop Park" together, and say the indoor sports complex is on the
+  Palika Stadium campus.
+- **The outdoor ground** is the open triangle north-west of the lane, between the lane and the road to the north (OSM way
+  44135092). A news report on the renovation describes "a 120-metre radius with a three pitch center square" and "four
+  level-1 floodlights". The space fits an outfield of about 60 m radius, not 120 m. On it:
+  - a dusty grass oval, a boundary rope and a centre square of three pitches;
+  - a concrete stand (pavilion) on its east side: terraces, a steel roof on columns, a railing along the front;
+  - four floodlight masts, lit (it is night);
+  - a sight screen.
+- **Inside Gate 1**: a row of parked motorcycles under the viaduct, a green diesel generator and the guard's chair and
+  table.
+
+The map's small buildings inside the compound are taken out of the city build (as `isNagarNigam` does in stage 1).
+
+## The script, beat by beat
+| # | Beat | In the game |
+|---|------|-------------|
+| 31b | **The kiss** | After the venue gunfight (mission 6's first half), Bips runs to Vicky, kisses his cheek (the old end's lean-in) and says she will hide. She runs behind the stage and is gone. Vicky: *"Ab netaji."* |
+| 32 | **The gate** | As now: the leader walks Sharma ji out in a headlock, and three men cover the arch. Vicky kills the three. Bips no longer follows him. |
+| 33 | **The Eeco goes** | The leader shoves Sharma ji in and drives off up the lane. No slow motion. Vicky: *"Bike!"* A bike (a pulsar) stands at the kerb by the arch, unlocked. **Mission 7: "Follow the Eeco"**; E gets on the bike. |
+| 34 | **The chase** | The Eeco drives a fixed line up BS Park Lane to Gate 1, about 290 m. Its speed eases off when Vicky falls behind and picks up when he is close, so the chase stays tight without being a race. A distance bar shows the gap. **Failed** if he is more than 70 m behind for 4 s, or if he leaves the lane's corridor; restart at the bike. |
+| 35 | **Gate 1** | **Cutscene:** the Eeco rams the gate. Both leaves burst off their posts (a tween, then they lie on the ground), sparks, a crash. It drives in across the ground and stops by the stand. The leader drags Sharma ji out and up into the stand. |
+| 36 | **Inside** | Vicky rides in through the broken gate (the cutscene ends with him at it, on the bike). **Mission 8: "Clear Palika Stadium"**. Seven daakus open fire from cover: behind the parked bikes, the generator, the sight screen, the stand's walls and the Eeco. This is the venue gunfight's AI (`Daakus.placed` with cover spots), with a count. Vicky shot down: failed, again from the gate on foot. |
+| 37 | **The leader** | When the seven are down, the leader comes down from the stand, shooting. He takes 4 body hits or one head shot. Down: *"Khel khatam."* |
+| 38 | **The PA** | **Cutscene:** up on the stand, Sharma ji's PA holds him in a headlock with a pistol at his temple (`headlock` from `hostages.ts`, the PA's own rig `pa`). PA: *"Sharma ji ki kursi ab meri hai, Bicky. Bandook neeche."* Sharma ji: *"Tum?! Itne saal..."* Then control comes back: **"Shoot the PA. Not Sharma ji!"** A 20 s timer. A bullet in Sharma ji, or the timer running out (the PA fires): failed, again from the start of this beat. A head shot or two body hits on the PA wins. |
+| 39 | **The end** | Sharma ji comes down the stand's steps to Vicky. He gives Vicky his Beretta (the old end's give and take scene, moved here): *"Aaj se tum hamare aadmi ho."* His white SUV (the escort's car) drives in through the broken gate. He gets in, and it leaves. **Mission passed:** "Sharma ji is safe, and Vicky is his man now". |
+
+Every cutscene can be skipped and lands in the same end state, as before.
+
+### Lines (English and Hindi, in `src/i18n.ts`)
+Drafts, for the user to edit:
+- **Bips:** "Thank you, Bicky. I'll hide behind the stage. Go, save Sharma ji!" / "थैंक यू बिक्की। मैं स्टेज के पीछे छुप जाती हूँ। जाओ, शर्मा जी को बचाओ!"
+- **Vicky:** "Now for netaji." / "अब नेताजी।"
+- **Vicky:** "A bike!" / "बाइक!"
+- **Vicky** (at the broken gate): "Palika Stadium..." / "पालिका स्टेडियम..."
+- **The leader:** "Finish him!" / "ख़त्म करो इसे!"
+- **Vicky** (the leader down): "Game over." / "खेल ख़त्म।"
+- **The PA:** "Sharma ji's chair is mine now, Bicky. Gun down." / "शर्मा जी की कुर्सी अब मेरी है, बिक्की। बंदूक नीचे।"
+- **Sharma ji:** "You?! All these years..." / "तुम?! इतने साल..."
+- **Sharma ji:** the old end's gift line.
+- **Sharma ji** (getting in): "Come and see me tomorrow." / "कल मिलने आना।"
+
+## Building blocks
+1. **`src/world/palikaStadium.ts`** (new), built by the harsh_nagar site (`sites.ts`), procedural like
+   `nagarNigam.ts` and `bsPark.ts`:
+   - the compound wall with its murals and railings;
+   - Gate 1, with its two leaves as separate meshes for the story to knock down, and an open gap once they are down;
+   - the hall;
+   - the ground, the stand (walkable terraces as floors, its walls as cover), the floodlights (lights at night), the
+     sight screen;
+   - the bikes and generator inside, with their walls (cover that stops bullets).
+   It exposes, for the story: the gate (the leaves and the line through it), points in the ground, the stand's top
+   step, the cover spots, and the way in.
+2. **The map:** the site's `dress` takes the small map buildings inside the compound out of the city build.
+3. **The Eeco's line:** a polyline from the arch's kerb up the lane to Gate 1, then across the ground to the stand.
+   The Eeco moves along it with a speed set from Vicky's gap (rubber band), turning to its tangent, and its wheels turn.
+4. **The bike:** a `pulsar` pinned at the kerb by the arch (`Traffic.pin`), unlocked for the story. Riding uses the
+   existing `Driving` code. While the chase is on, the street traffic is held back from the lane so the chase can't be
+   blocked.
+5. **The stadium fight:** `Daakus.placed` with the stadium's cover spots (stage2f's code moved into a helper both use),
+   then the leader as a second wave (`leader: true`, 4 hits).
+6. **The PA on the stand:** his rig `pa`, `headlock(pa, sharma, pistol)`, `Hostages` for the bullet in Sharma ji,
+   and the PA as a target (`Targets` like the Eeco's driver).
+7. **Sharma ji's car:** the escort's SUV in `stage2c.ts`, driven along a short line through the gate and out.
+8. **Test starts:** 9 the gate (as now), 10 the chase (on the bike at the kerb), 11 inside the stadium, 12 the PA,
+   13 the end. Stage 2's step count goes from 9 to 12.
+
+## Build order (a commit after each)
+1. This plan.
+2. The stadium: the wall, Gate 1, the hall, the ground, the stand, the floodlights. Screenshots against the user's
+   photos.
+3. The kiss after the venue fight, and Bips hiding behind the stage. The gate scene without the slow motion.
+4. The bike and the chase up the lane; Gate 1 broken; the Eeco in.
+5. The stadium gunfight and the leader.
+6. The PA on the stand, and the end with Sharma ji's car. The old end (the slow-motion shot) removed.
+7. Tuning: both languages, frame rate inside the stadium with the floodlights, phone layout.
+
+## Verification
+- `npx tsc --noEmit` and `npm run build` pass.
+- Playwright runs from each test start (9–13):
+  - screenshots of every shot;
+  - the chase won and lost (too far behind);
+  - the stadium fight's count, the leader, the PA won and lost (Sharma ji hit, time out);
+  - skipping each cutscene lands in the same state.
+- The stadium against the photos: the lane with the wall and its murals, Gate 1 under the viaduct, the hall's arc.
+- Frame rate on the ground at night, with four floodlights, close to the venue's.

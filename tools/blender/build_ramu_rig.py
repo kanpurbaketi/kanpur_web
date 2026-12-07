@@ -762,6 +762,33 @@ make_action('idle', 90, idle)
 make_action('walk', 30, walk)
 make_action('run', 15, run)
 make_action('jump', 36, jump)
+
+
+def mahadev(t):
+    """Srinivas at the river's edge (stage 3): "Har Har Mahadev!" - up on his left leg, the right knee drawn high, both arms
+    flung straight up, fists, chest out, the face to the sky. Eases in over the first half and holds."""
+    k = min(1.0, t / 0.5)
+    k = k * k * (3 - 2 * k)
+    rot_multi('LeftArm', [(FWD, -72 + 150 * k), (SIDE, -12 * k)])
+    rot_multi('RightArm', [(FWD, 72 - 150 * k), (SIDE, -12 * k)])
+    rot_multi('LeftShoulder', [(FWD, 14 * k)])
+    rot_multi('RightShoulder', [(FWD, -14 * k)])
+    rot('LeftForeArm', SIDE, -10 * k)
+    rot('RightForeArm', SIDE, -10 * k)
+    rot('RightUpLeg', SIDE, -85 * k)
+    rot('RightLeg', SIDE, 95 * k)
+    rot('RightFoot', SIDE, 25 * k)
+    rot('LeftLeg', SIDE, 6 * k)
+    rot('Spine1', SIDE, -6 * k)
+    rot('Spine2', SIDE, -6 * k)
+    rot('Neck', SIDE, -10 * k)
+    rot('Head', SIDE, -16 * k)
+    hips_offset(0.0, 0.0, -0.02 * k)
+    finger_curl(0.4 + 0.5 * k)
+
+
+if CHAR == 'shreeniwas':
+    make_action('mahadev', 36, mahadev, loop=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 arm.animation_data.action = bpy.data.actions['idle']
 

@@ -15,7 +15,7 @@ import { NIGHT } from './night';
  Pedestrians moves them (see Pedestrians.addRigged): an Actor only knows how to stand somewhere and play a clip.
 */
 
-export type RigName = 'uncle' | 'security' | 'security_thin' | 'goon' | 'girl' | 'boy' | 'aunty' | 'burqa' | 'kumar' | 'anchor' | 'buddha' | 'anaya' | 'daaku_leader' | 'daaku_member' | 'pa' | 'bahubali' | 'politician' | 'bips' | 'panwadi';
+export type RigName = 'uncle' | 'security' | 'security_thin' | 'goon' | 'girl' | 'boy' | 'aunty' | 'burqa' | 'kumar' | 'anchor' | 'buddha' | 'anaya' | 'daaku_leader' | 'daaku_member' | 'pa' | 'bahubali' | 'politician' | 'bips' | 'panwadi' | 'kid';
 
 /** height in metres (as built), used to match the walk clip's stride to the ground speed */
 /** `step`: how much of the walk clip's stride they take (a sari allows short steps only) */
@@ -39,6 +39,7 @@ const RIGS: Record<RigName, { file: string; height: number; step?: number }> = {
   politician: { file: 'models/politician_rig.glb', height: 1.70 },   // stage 2: Sharma ji, the minister
   bips: { file: 'models/bips_rig.glb', height: 1.64 },          // stage 2: Bips, the dancer
   panwadi: { file: 'models/panwadi_rig.glb', height: 1.66 },    // stage 2: the paanwala on Chandra Gupta Road
+  kid: { file: 'models/ramu_rig.glb', height: 1.52 },            // stage 3: the schoolboy (the teen's body, made smaller, until his own model)
 };
 /** how tall a kind of person is, m (as built; Actor.shape may scale them a little) */
 export const rigHeight = (name: RigName): number => RIGS[name].height;
@@ -63,6 +64,7 @@ const LOOKS: Record<RigName, string[]> = {
   politician: [''],
   bips: [''],
   panwadi: [''],
+  kid: [''],
 };
 /** nearer than this (metres from the camera) a person wears the full body; further, the light one */
 const LOD_NEAR = 24;
@@ -75,7 +77,7 @@ const _at = new THREE.Vector3();
 const WALK_SPEED = 1.35, RUN_SPEED = 5.0, CLIP_HEIGHT = 1.52;
 
 /** clips that play through once and hold their last pose */
-export const ONCE = new Set(['punch', 'kick', 'hit', 'hit2', 'block', 'shove', 'fall', 'fall2', 'fall_sweep', 'get_up', 'jump', 'rifle_fire',
+export const ONCE = new Set(['mahadev', 'punch', 'kick', 'hit', 'hit2', 'block', 'shove', 'fall', 'fall2', 'fall_sweep', 'get_up', 'jump', 'rifle_fire',
   'stomach', 'stomach_hit', 'push', 'push_one', 'pockets', 'head_no', 'angry_point', 'disappointed', 'throw', 'offer',
   'hang_start', 'hang_braced', 'hang_drop',
   'ticket_check', 'shove_aside', 'pick_up', 'give', 'take', 'car_bail', 'mic_give', 'mic_take', 'rise', 'self_point', 'struck', 'pick_try', 'pick_start', 'pick_open', 'climb_roof', 'roof_leap', 'jump_far']);   // made in Katpootli (assets/anims/kp_*.fbx)   // Ramu on the giant wheel (stage 1, part 3)   // the last row: stage 1's scenes
@@ -120,7 +122,7 @@ function hipsAt(clip: THREE.AnimationClip | undefined, end: boolean): THREE.Vect
 interface Source { scene: THREE.Object3D; clips: THREE.AnimationClip[]; lie: THREE.Vector3; material: THREE.MeshStandardMaterial }
 const cache = new Map<string, Promise<Source>>();     // by file: the goon is the uncle's model
 const lookCache = new Map<string, Promise<THREE.MeshStandardMaterial>>();
-const nextLook: Record<RigName, number> = { uncle: 0, security: 0, security_thin: 0, goon: 0, girl: 0, boy: 0, aunty: 0, burqa: 0, kumar: 0, anchor: 0, buddha: 0, anaya: 0, daaku_leader: 0, daaku_member: 0, pa: 0, bahubali: 0, politician: 0, bips: 0, panwadi: 0 };
+const nextLook: Record<RigName, number> = { uncle: 0, security: 0, security_thin: 0, goon: 0, girl: 0, boy: 0, aunty: 0, burqa: 0, kumar: 0, anchor: 0, buddha: 0, anaya: 0, daaku_leader: 0, daaku_member: 0, pa: 0, bahubali: 0, politician: 0, bips: 0, panwadi: 0, kid: 0 };
 
 const lookTextures = new Map<string, Promise<THREE.Texture>>();
 /** a look's texture, loaded once (the rigged people and the still figures share it) */

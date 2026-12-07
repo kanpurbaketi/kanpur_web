@@ -47,6 +47,7 @@ import { ageCheck, goFree, guardBack, introCard, loadingFailed, loadingScreen, p
 import { Director } from './game/story/director';
 import { stage1 } from './game/story/stage1';
 import { stage2 } from './game/story/stage2';
+import { stage3 } from './game/story/stage3';
 import { siteOf } from './world/sites';
 import { LEVEL as GANGA_LEVEL } from './world/ganga';
 import { stage1Part2 } from './game/story/stage1b';
@@ -317,7 +318,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   document.body.append(chip.root);
   // the stage's story (src/game/story/): its cutscenes, lines and missions
   // (Explore world has one too: its mission's ambush and the bullet cam, src/game/story/explore.ts)
-  const director = play && (play.stage.n === 1 || play.stage.n === 2) ? new Director(camera, ramu, play.stage.n) : EXPLORE && !play ? new Director(camera, ramu, 0) : null;
+  const director = play && play.stage.n <= 3 ? new Director(camera, ramu, play.stage.n) : EXPLORE && !play ? new Director(camera, ramu, 0) : null;
   director?.cam.attach(scene);                           // its key light for faces at night (dark until a shot)
   hud.onOpen = () => menu.openMap();                     // a click on the minimap: the big map, with the mission's way marked
   if (director && params.has('debug')) (window as unknown as { __director: Director }).__director = director;
@@ -845,6 +846,7 @@ void main() {
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
+      if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, hooks, TEST_FROM); return; }
       if (play.stage.n === 2) { void stage2(director, ramu, map, built?.tank ?? null, built?.paan ?? null, built?.park ?? null, hooks, TEST_FROM); return; }
       const part = import.meta.env.DEV && params.has('debug') && mela ? params.get('part') : null;
       if (part === '2') void stage1Part2(director, ramu, mela!, hooks, Number(params.get('from')) || 4);   // (&from=5: at the seat's mission)

@@ -278,6 +278,20 @@ export class Ramu {
     this.standAt(x, z, y);
   }
 
+  /** in the water at (x, z) on its surface, swimming (stage 3: a scene's dive lands him there), out of any held pose */
+  swimAt(x: number, z: number, ry: number): void {
+    if (!this.water) return;
+    this.pose = null;
+    this.gestureT = 0;
+    this.root.position.set(x, this.water.level - 0.56, z);
+    this.model.rotation.set(0, ry, 0);
+    this.vel.set(0, 0, 0);
+    this.swimming = true;
+    this.under = false;
+    this.grounded = false;
+    this.breath = 1;
+  }
+
   /** turn to face a point (the punch finds its man) */
   faceTowards(x: number, z: number): void {
     this.model.rotation.y = Math.atan2(-(x - this.root.position.x), -(z - this.root.position.z));
@@ -622,7 +636,7 @@ export class Ramu {
       this.breath = Math.max(0, this.breath - dt / this.breathS);
       if (this.breath <= 0) vy = 1.8;
     }
-    const speed = (this.under ? 1.5 : 1.25) * (fast ? 1.5 : 1) * this.swimLoad;
+    const speed = (this.under ? 2.2 : 2.0) * (fast ? 1.4 : 1) * this.swimLoad;
     const k = Math.min(1, dt * 2.5);
     this.vel.x += (dir.x * speed - this.vel.x) * k;
     this.vel.z += (dir.z * speed - this.vel.z) * k;

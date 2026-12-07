@@ -21,8 +21,10 @@ import type { Cast } from './stage2d';
    the chase    the leader drives off with Sharma ji in the Eeco. A bike (a pulsar) stands at the kerb: Vicky rides
                 after it. The Eeco keeps a fixed line up the lane to Gate 1; its speed eases off when he falls behind and
                 picks up when he is close. More than GAP_MAX m behind for GAP_SECS s: failed, again from the bike
-   Gate 1       the Eeco rams the gate: both leaves burst off their posts and fall. It drives across the ground and stops
-                by the stand; the leader drags Sharma ji out and up into the stand. Vicky at the broken gate, on foot
+   Gate 1       on BS Park Lane at the junction, straight ahead up the lane. The Eeco rams it: both leaves burst off
+                their posts and fall. It drives along the forecourt past the hall, across the ground and stops by the
+                stand (the cut to the stand skips it on past the hall); the leader drags Sharma ji out and up into the
+                stand. Vicky at the broken gate, on foot
    the fight    seven daakus at the stadium's cover (Daakus.placed, as in the venue), then their leader
    the PA       up on the stand, Sharma ji's PA holds him in a headlock, a revolver at his temple. TIMER s to shoot the
                 PA: a bullet in Sharma ji, or the time running out, failed
@@ -71,38 +73,35 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   /** a walk that cannot hang a scene: done when they get there, after `secs`, or skipped */
   const walked = (p: Person, secs: number) => { const t0 = performance.now(); return d.until(() => !p.walking || d.skipped || performance.now() - t0 > secs * 1000); };
 
-  // ---- the Eeco's line: up the lane on its left, a left turn in through Gate 1, across the ground to the stand
+  // ---- the Eeco's line: up the lane on its left, straight on in through Gate 1 (on BS Park Lane at the junction, the
+  // lane's way ahead), along the forecourt past the hall, across the ground to the stand
   const v3 = (x: number, z: number) => new THREE.Vector3(x, 0, z);
   const left = (p: THREE.Vector3, q: THREE.Vector3, m: number) => { const f = q.clone().sub(p).normalize(); return p.clone().add(v3(f.z * m, -f.x * m)); };
-  // where the lane comes past the gate: the stretch the gate is on, the gate's foot on it
-  let seg = LANE.length - 2;
-  for (let i = 0; i < LANE.length - 1; i++) {
-    const a = v3(...LANE[i]), b = v3(...LANE[i + 1]), d0 = b.clone().sub(a), k = gate.mid.clone().sub(a).dot(d0) / d0.lengthSq();
-    if (k >= 0 && k <= 1) { seg = i; break; }
-  }
-  const l0 = v3(...LANE[seg]), l1 = v3(...LANE[seg + 1]), ld = l1.clone().sub(l0).normalize();
-  const foot = l0.clone().addScaledVector(ld, gate.mid.clone().sub(l0).dot(ld));
+  /** along BS Park Lane past the gate (toward the junction) */
+  const ld = gate.along.clone();
   const stop = stadium.standFront(-4, 7);
   const lanePts: THREE.Vector3[] = [];
-  for (let i = 0; i <= seg; i++) {
+  for (let i = 0; i < LANE.length - 1; i++) {
     const p = v3(...LANE[i]), q = v3(...LANE[i + 1]);
-    if (i === seg && foot.distanceTo(p) < 16) continue;            // (too near the turn in)
+    if (gate.mid.clone().sub(p).dot(gate.inward) < 16) break;     // (from there it heads for the gate)
     lanePts.push(left(p, q, 1.0));
-    if (q.distanceTo(p) > 60 && i < seg) lanePts.push(left(p.clone().lerp(q, 0.5), q, 1.0));
+    if (q.distanceTo(p) > 60) lanePts.push(left(p.clone().lerp(q, 0.5), q, 1.0));
   }
   const pts = [
     g.parked.clone(),
     ...lanePts,
-    foot.clone().addScaledVector(ld, -12).add(gate.mid.clone().sub(foot).multiplyScalar(0.25)),
+    gate.mid.clone().addScaledVector(gate.inward, -10),
     gate.mid.clone().addScaledVector(gate.inward, -2.5),
-    gate.mid.clone().addScaledVector(gate.inward, 5),
-    gate.mid.clone().addScaledVector(gate.inward, 18).lerp(stop, 0.35),
+    ...stadium.drive.map((p) => p.clone()),
     stop.clone().add(stadium.middle.clone().sub(stop).setY(0).normalize().multiplyScalar(4)).lerp(stop, 0.5),
     stop.clone(),
   ];
   const line = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const total = line.getLength();
-  const atGate = (() => { let best = 0, bd = 1e9; for (let i = 0; i <= 400; i++) { const q = line.getPointAt(i / 400); const dd = q.distanceTo(gate.mid); if (dd < bd) { bd = dd; best = i / 400; } } return best * total; })();
+  const nearest = (to: THREE.Vector3) => { let best = 0, bd = 1e9; for (let i = 0; i <= 400; i++) { const q = line.getPointAt(i / 400); const dd = q.distanceTo(to); if (dd < bd) { bd = dd; best = i / 400; } } return best * total; };
+  const atGate = nearest(gate.mid);
+  /** past the hall's end (the cut to the stand skips the forecourt and most of the ground) */
+  const pastHall = nearest(stadium.drive[3]);
   let s = 0;
   const _p = new THREE.Vector3(), _t = new THREE.Vector3();
   const putOmni = (at: number) => {
@@ -233,7 +232,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     await d.scene(async () => {
       if (bike?.on) bike.off();
       ramu.standUp(outside.x - ld.x * 6, outside.z - ld.z * 6, 0);       // (out of the shots till he comes up to the gate)
-      const cam = gate.mid.clone().addScaledVector(gate.inward, 11).addScaledVector(gate.along, 6);
+      const cam = gate.mid.clone().addScaledVector(gate.inward, 9.5).addScaledVector(gate.along, -6.5);
       d.shot({ pos: cam.setY(2.0), look: gate.mid.clone().setY(1.1), fov: 50 }, 0);
       let hit = false, v = 11;
       const go = (dt: number) => {
@@ -254,6 +253,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       await d.wait(1.6);
       // across the ground to the stand: from the stand's front
       const hd = stop.clone().addScaledVector(gate.inward, 0);
+      if (s < Math.max(pastHall, total - 45)) putOmni(Math.max(pastHall, total - 45));
       d.shot({ pos: stadium.standFront(4, 2).setY(2.6), look: hd.setY(1.0), fov: 46 }, 0);
       await d.until(() => s >= total || d.skipped);
       d.frame.delete(go);
@@ -291,7 +291,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   // ==== the fight (beats 36-37): seven daakus at the cover, then their leader
   const heading = (x: number, z: number) => Math.atan2(x - inside.x, z - inside.z);   // (a daaku's heading: he looks along -sin, -cos of it)
   const coverPick = (): [number, number][] => {
-    const near = stadium.cover.filter(([x, z]) => { const dd = Math.hypot(x - inside.x, z - inside.z); return dd > 14 && dd < 95; });
+    const near = stadium.cover.filter(([x, z]) => { const dd = Math.hypot(x - inside.x, z - inside.z); return dd > 14 && dd < 95 && stadium.seen(inside.x, inside.z, x, z); });
     const pick: [number, number][] = [near.sort((a, b) => Math.hypot(a[0] - inside.x, a[1] - inside.z) - Math.hypot(b[0] - inside.x, b[1] - inside.z))[Math.floor(near.length / 3)]];
     while (pick.length < MEN && pick.length < near.length) {
       let best = near[0], bd = -1;
@@ -557,22 +557,24 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     const hisAt = me.clone().addScaledVector(toStand, 0.95);
     // the car's way in and out: through the gate, round to them, and back out up the lane
     const carStop = me.clone().addScaledVector(toStand, -5).addScaledVector(across, 1.5);
-    const fromGate = carStop.clone().sub(gate.mid).setY(0).normalize();
+    // (round the hall: the forecourt's way, as the Eeco came)
+    const drive = stadium.drive, last = drive[drive.length - 1];
+    const fromGate = carStop.clone().sub(last).setY(0).normalize();
     const inLine = new THREE.CatmullRomCurve3([
       gate.mid.clone().addScaledVector(gate.inward, -7).addScaledVector(ld, -14),
       gate.mid.clone().addScaledVector(gate.inward, -2),
-      gate.mid.clone().addScaledVector(gate.inward, 6),
-      carStop.clone().addScaledVector(fromGate, -14),
+      ...drive.map((p) => p.clone()),
+      carStop.clone().addScaledVector(fromGate, -8),
       carStop.clone(),
     ], false, 'centripetal');
     const outLine = new THREE.CatmullRomCurve3([
       carStop.clone(),
       carStop.clone().addScaledVector(fromGate, 8).addScaledVector(across, 3),
       carStop.clone().addScaledVector(across, 12),
-      gate.mid.clone().addScaledVector(gate.inward, 10),
+      ...drive.slice(1).reverse().map((p) => p.clone()),
       gate.mid.clone(),
-      gate.mid.clone().addScaledVector(gate.inward, -6).addScaledVector(ld, 8),
-      foot.clone().addScaledVector(ld, 40),
+      gate.mid.clone().addScaledVector(gate.inward, -6).addScaledVector(ld, -4),
+      gate.mid.clone().addScaledVector(gate.inward, -9.9).addScaledVector(ld, -40),
     ], false, 'centripetal');
     const carOn = (cv: THREE.CatmullRomCurve3, k: number) => {
       const u = Math.max(0, Math.min(1, k));

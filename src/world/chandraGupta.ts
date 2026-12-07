@@ -843,7 +843,7 @@ const NEAR = 42;
  * One kind's parked vehicles, instanced twice: the full model (vehicleModels.loadPBR, as the traffic's) for those within
  * NEAR m of the camera, its far model for the rest; sorted between the two before each frame's main render.
  */
-async function parkedKind(group: THREE.Group, kind: string, mats: THREE.Matrix4[]): Promise<void> {
+export async function parkedKind(group: THREE.Group, kind: string, mats: THREE.Matrix4[]): Promise<void> {
   let near: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [], far: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
   try {
     near = (await loadPBR(kind)).map((p) => ({ geo: p.geo, mat: p.mat }));

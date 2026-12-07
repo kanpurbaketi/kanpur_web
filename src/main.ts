@@ -162,7 +162,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(city.group);
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied = makeOccupancy(map);
-  const detail = new StreetDetail(map, occupied);
+  const detail = new StreetDetail(map, occupied, site.keepOff?.());
   scene.add(detail.group);
   const litter = new Litter(map, occupied, desktop);
   scene.add(litter.group);

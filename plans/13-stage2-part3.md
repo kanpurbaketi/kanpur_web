@@ -158,3 +158,26 @@ match:
 - **The story:** the Eeco stops in front of the pavilion; the leader drags Sharma ji up the outside stair; the PA holds
   him on the seating steps; Sharma ji comes down the stair at the end. Daakus are placed 14–95 m from the gate and start
   facing Vicky.
+
+## BS Park Lane's side from the user's map and street photos
+
+The user marked the two gates on a map and sent street photos of BS Park Lane along the stadium:
+- **The gates:** both are on BS Park Lane. Gate 1 is at the junction under the metro, straight ahead coming up the lane
+  from the park; Gate 2 is about 60 m on up BS Park Lane. Each stands set back between curved stone planters, with
+  blue-grey spear bars, yellow V struts and a brown "GATE n" board on a post. Gate 1 is the one the Eeco rams; Gate 2
+  stands open. The old Gate 1 on Palika Stadium Lane is gone (that wall is all murals now).
+- **The fence:** a plinth faced in thin strips of stone, blue-grey spear railings, a yellow zigzag along them. Shrubs
+  inside it; a red fire main past Gate 2.
+- **By Gate 1:** a made-up municipal emblem on a post in the planter, and the grey gate office just inside the fence
+  with the gold "कानपुर नगर निगम" board, a blue notice board and a water tank on the roof.
+- **The forecourt:** paved, between the fence and the hall, with cars parked nose in along the hall, a row of
+  motorcycles, the generator and the guard's table.
+- **The hall's side to the lane:** glass below, two walkways with red bands and grey zigzag sunshades, yellow struts in
+  big V's up to the eaves, two white hoops over the roof, and a red name board at the far end. The name is made up
+  ("PSH, Palika Sports Hall"), as are the feather flags along the fence.
+- **Outside:** poles with wires and a transformer on the strip by the fence. Across the lane, a cream wall with black
+  railings, then a plain white wall with a school's admission poster and an astrologer's painted ad (made-up names), and
+  big trees with whitewashed trunks along the dirt footpath. City street trees keep off both.
+- **The story:** the Eeco comes straight up the lane into Gate 1, then along the forecourt past the hall and across the
+  ground to the pavilion. The cut to the pavilion skips it on past the hall. Sharma ji's Ambassador takes the same way in
+  and out. Daakus start only at cover that can be seen from the gate (not behind the hall).

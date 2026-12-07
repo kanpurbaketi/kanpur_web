@@ -31,7 +31,7 @@ export class StreetDetail {
   readonly lamps: [number, number][] = [];
   drawCalls = 0;
 
-  constructor(map: MapData, occupied: (x: number, z: number) => boolean) {
+  constructor(map: MapData, occupied: (x: number, z: number) => boolean, keepOff?: (x: number, z: number, what: 'tree' | 'pole') => boolean) {
     const kerb = new MeshBuilder();
     const poles: [number, number, number][] = [];   // x, z, rot
     const lamps: [number, number, number][] = [];
@@ -99,7 +99,7 @@ export class StreetDetail {
         const line = offsetLines(r.pts, hw + (hasWalk ? 1.6 : 0.6))[side];
         let prev: [number, number] | null = null;
         walkAlong(line, major ? 38 : 32, (x, z) => {
-          if (occupied(x, z) || nearReal(poles, x, z, 12) || onRoad(x, z)) {
+          if (occupied(x, z) || nearReal(poles, x, z, 12) || onRoad(x, z) || keepOff?.(x, z, 'pole')) {
             prev = null;
             return;
           }
@@ -123,7 +123,7 @@ export class StreetDetail {
         if (s === 0 && r.median) continue;
         const line = offsetLines(r.pts, hw + (hasWalk ? 1.6 : 1.2))[s];
         walkAlong(line, every, (x, z) => {
-          if (hash2(x * 3.1, z) < 0.55 && !occupied(x, z) && !occupiedNear(occupied, x, z, 1.8) && !onRoad(x, z) && !nearStory(x, z)) {
+          if (hash2(x * 3.1, z) < 0.55 && !occupied(x, z) && !occupiedNear(occupied, x, z, 1.8) && !onRoad(x, z) && !nearStory(x, z) && !keepOff?.(x, z, 'tree')) {
             trees.push([x, z, hash2(x, z)]);
           }
         }, every * hash2(r.id, s + 11));

@@ -35,6 +35,8 @@ export interface Site {
   ground?(map: MapData): GroundTint | null;
   /** ground kept clear of the city's trees (a site's own things stand there), true: clear; none: trees everywhere */
   clear?(map: MapData): ((x: number, z: number) => boolean) | null;
+  /** where the street detail plants no street trees (`tree`) or poles (`pole`) */
+  keepOff?(): (x: number, z: number, what: 'tree' | 'pole') => boolean;
   /** how the city is drawn here (src/world/city.ts CityOpts) */
   city?: CityOpts;
   /** the site's own structures (stage 2: the water tank), built once the map is in; `pillars`: the metro's piers */
@@ -67,6 +69,7 @@ const SITES: Record<string, Site> = {
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
     clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z); },
+    keepOff: () => PalikaStadium.keepOff(),
     // up on the water tank's roof (stage 2 starts there)
     spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },
     build: (map, ctx) => {

@@ -25,8 +25,9 @@ import type { Cast } from './stage2d';
                 their posts and fall. It drives along the forecourt past the hall, across the ground and stops by the
                 stand (the cut to the stand skips it on past the hall); the leader drags Sharma ji out and up into the
                 stand. Vicky at the broken gate, on foot
-   the fight    seven daakus at the stadium's cover (Daakus.placed, as in the venue): the roller, the goals, the hall's
-                corners, the washroom, the pavilion's ends and the parked Eeco. Then their leader: Vicky's bullet that
+   the fight    eleven daakus at the stadium's cover (Daakus.placed, as in the venue): the roller, the goals, the hall's
+                corners, the washroom, the pavilion's ends and the parked Eeco. They hunt him (Daakus.hunt): close in
+                from cover to nearer cover, every third straight at him, and shoot from as far as 75 m. Then their leader: Vicky's bullet that
                 kills him is followed in slow motion (the bullet cam)
    the PA       up on the stand's front walkway, Sharma ji's PA holds him in a headlock. He shoves him along it to the
                 parapet and fires at his back: slow motion (SLOW), and Vicky has to hit that bullet with his own before
@@ -40,7 +41,7 @@ import type { Cast } from './stage2d';
 
 const GAP_MAX = 70, GAP_SECS = 4;
 const HANG = 30;
-const MEN = 7;
+const MEN = 11;
 const SLIDE = new THREE.Vector3(1.3, 0, -0.35);           // outside its sliding door (+x)
 /** the lane (BS Park Lane, OSM 44135093) from the park's gate to the junction past Gate 1 */
 /** the lane (BS Park Lane, OSM 44135093, and past the junction under the metro Palika Stadium Lane) from the park's gate */
@@ -196,12 +197,14 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     walls.addWall(eecoRing, 1.9, true, 0);
     eecoCover.push(at(0, 1.9), at(0, -1.9), at(-2.9, 0.4));
   };
-  const toInside = () => {
+  /** the pulsar he chased on (null: none, or he is past the chase) */
+  let storyBike: StoryBike | null = null;
+  const toInside = (riding = false) => {
     parkEeco();
     gateDown();
     g.seat(false);
     offStage();
-    ramu.standUp(inside.x, inside.z, 0);
+    if (!riding) ramu.standUp(inside.x, inside.z, 0);
     look(stadium.middle.x, stadium.middle.z);
     combat.gun.choose('revolver');
   };
@@ -211,6 +214,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     const kerbH = g.heading, kf = v3(Math.sin(kerbH), Math.cos(kerbH));
     const bikeAt = g.parked.clone().addScaledVector(kf, -11.5);
     const bike: StoryBike | null = hooks.bike?.(bikeAt.x, bikeAt.z, kerbH) ?? null;
+    storyBike = bike;
     const myStart = bikeAt.clone().add(v3(-kf.z * 1.4, kf.x * 1.4));     // beside it, on the road's side
     putOmni(0);
     g.seat(true);
@@ -269,9 +273,11 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     // ---- Gate 1 (beat 35): rammed, the Eeco in, the leader and Sharma ji out and up into the stand
     const outside = gate.mid.clone().addScaledVector(gate.inward, -6).addScaledVector(ld, -3);
     const bikeH = Math.atan2(gate.inward.x, gate.inward.z);
+    // still on the bike (if he came on it): it stops back down the lane out of the shots, then in at the broken gate
+    const riding = !!bike?.on;
     await d.scene(async () => {
-      if (bike?.on) bike.off();
-      ramu.standUp(outside.x - ld.x * 6, outside.z - ld.z * 6, 0);       // (out of the shots till he comes up to the gate)
+      if (riding) bike!.put(outside.x - ld.x * 6, outside.z - ld.z * 6, Math.atan2(ld.x, ld.z));
+      else ramu.standUp(outside.x - ld.x * 6, outside.z - ld.z * 6, 0);       // (out of the shots till he comes up to the gate)
       const cam = gate.mid.clone().addScaledVector(gate.inward, 9.5).addScaledVector(gate.along, -6.5);
       d.shot({ pos: cam.setY(2.0), look: gate.mid.clone().setY(1.1), fov: 50 }, 0);
       let hit = false, v = 11;
@@ -316,34 +322,49 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       await d.wait(0.6);
       // Vicky at the broken gate
       offStage();
-      ramu.standUp(inside.x, inside.z, 0);
-      ramu.faceTowards(stadium.middle.x, stadium.middle.z);
+      if (riding && bike!.on) bike!.put(inside.x, inside.z, Math.atan2(stadium.middle.x - inside.x, stadium.middle.z - inside.z));
+      else {
+        ramu.standUp(inside.x, inside.z, 0);
+        ramu.faceTowards(stadium.middle.x, stadium.middle.z);
+      }
+      await d.wait(0.1);
       d.shot(d.front(ramu, { dist: 2.4, side: 0.7, drop: 0.1, fov: 44 }), 0);
       await d.say('vicky', ramu.face, 'palika');
     });
-    if (bike) bike.off(gate.mid.x - gate.inward.x * 4 + ld.x * 4, gate.mid.z - gate.inward.z * 4 + ld.z * 4, bikeH);
-    toInside();
+    const onIt = !!bike?.on;
+    if (bike && !onIt) bike.off(gate.mid.x - gate.inward.x * 4 + ld.x * 4, gate.mid.z - gate.inward.z * 4 + ld.z * 4, bikeH);
+    toInside(onIt);
     hooks.step(9);
   } else {
     toInside();
   }
 
-  // ==== the fight (beats 36-37): seven daakus at the cover, then their leader
+  // ==== the fight (beats 36-37): eleven daakus at the cover, then their leader
   const heading = (x: number, z: number) => Math.atan2(x - inside.x, z - inside.z);   // (a daaku's heading: he looks along -sin, -cos of it)
   // (in the ground: behind the roller, the goals, the pavilion's and the hall's sides, the washroom, the floodlights'
   // bases, the Eeco; spread out, one behind the Eeco first)
   const coverPick = (): [number, number][] => {
-    const near: [number, number][] = [...eecoCover, ...stadium.fightCover].filter(([x, z]) => Math.hypot(x - inside.x, z - inside.z) > 25);
+    const near: [number, number][] = [...eecoCover, ...stadium.fightCover].filter(([x, z]) => { const r = Math.hypot(x - inside.x, z - inside.z); return r > 25 && r < 90; });
     const pick: [number, number][] = [near[0]];
     while (pick.length < MEN && pick.length < near.length) {
       let best = near[0], bd = -1;
       for (const q of near) { const m = Math.min(...pick.map((p) => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (m > bd) { bd = m; best = q; } }
       pick.push(best);
     }
+    // (more men than places: the rest out on the open ground, beyond the oval's middle)
+    for (let k = 0; pick.length < MEN; k++) {
+      const a = k * 2.4, m = stadium.middle;
+      pick.push([m.x + Math.sin(a) * 14, m.z + Math.cos(a) * 14]);
+    }
     return pick;
   };
   const gangOf = async (places: { x: number; z: number; heading: number; leader?: boolean }[]) => {
     const gg = await Daakus.placed(walls, ramu, places);
+    // out to kill him: they know where he is, close in from cover (a few straight at him), shoot from far off
+    gg.hunt = true; gg.sightRange = 110; gg.shootRange = 75;
+    // (the way round the hall to the gate: off its corners, and the forecourt's drive, as the Eeco came)
+    const ways = [inside.clone(), ...stadium.drive.map((p) => p.clone()), ...stadium.ways];
+    gg.route = routeBy(ways);
     gg.cover = [...stadium.cover, ...eecoCover].map(([x, z]) => [x, z] as [number, number]);
     world.add(gg.group);
     combat.gun.addTargets(gg);
@@ -351,11 +372,47 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     gg.onHurt = (dmg) => combat.shotBy(dmg);
     return gg;
   };
+  /**
+   * The way to a place round what is in the way: the shortest over `ways` (points seen from one another are joined),
+   * from the first of them in sight. Null: in sight already (straight there)
+   */
+  const open = (a: THREE.Vector3, b: THREE.Vector3) => walls.fireLine(a.x, 1.0, a.z, b.x, 1.0, b.z) >= 0.98;
+  function routeBy(ways: THREE.Vector3[]): (from: THREE.Vector3, to: THREE.Vector3) => THREE.Vector3 | null {
+    const n = ways.length, link: number[][] = ways.map(() => []);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (open(ways[i], ways[j])) { link[i].push(j); link[j].push(i); }
+    // (to the place: each way point's distance there, kept a little while: the place is Vicky, who moves)
+    let cache = { x: NaN, z: NaN, t: 0, dist: [] as number[] };
+    const toward = (to: THREE.Vector3): number[] => {
+      const now = performance.now();
+      if (Math.hypot(cache.x - to.x, cache.z - to.z) < 1.5 && now - cache.t < 250) return cache.dist;
+      const dist = ways.map((w) => (open(w, to) ? w.distanceTo(to) : Infinity)), done = new Array(n).fill(false);
+      for (;;) {
+        let k = -1;
+        for (let i = 0; i < n; i++) if (!done[i] && dist[i] < Infinity && (k < 0 || dist[i] < dist[k])) k = i;
+        if (k < 0) break;
+        done[k] = true;
+        for (const j of link[k]) dist[j] = Math.min(dist[j], dist[k] + ways[k].distanceTo(ways[j]));
+      }
+      cache = { x: to.x, z: to.z, t: now, dist };
+      return dist;
+    };
+    return (from, to) => {
+      if (open(from, to)) return null;
+      const dist = toward(to);
+      let best: THREE.Vector3 | null = null, bc = Infinity;
+      ways.forEach((w, i) => {
+        const c = Math.hypot(from.x - w.x, from.z - w.z) + dist[i];
+        if (c < bc && Math.hypot(from.x - w.x, from.z - w.z) > 0.8 && open(from, w)) { bc = c; best = w; }
+      });
+      return best;
+    };
+  }
   const drop = (gg: Daakus) => { world.remove(gg.group); combat.gun.removeTargets(gg); };
   const again = async () => {
     await d.until(() => !hooks.knockedOut?.());
     await d.wait(1.0);
     combat.heal();
+    if (storyBike?.on) storyBike.off();
     ramu.standUp(inside.x, inside.z, 0);
     look(stadium.middle.x, stadium.middle.z);
     combat.gun.choose('revolver');
@@ -364,9 +421,9 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   if (start <= 11) {
     const spots = coverPick();
     let gangOn = true;
-    // the seven
+    // the eleven
     for (;;) {
-      const men = await gangOf(spots.map(([x, z]) => ({ x, z, heading: heading(x, z) })));
+      const men = await gangOf(spots.map(([x, z], i) => ({ x, z, heading: heading(x, z), rush: i % 3 === 2 })));
       const tick = (dt: number) => {
         if (gangOn) men.update(dt);
         pressure(t('cc.daakus', { n: spots.length - men.left, max: spots.length + 1 }), (spots.length - men.left) / (spots.length + 1));
@@ -620,6 +677,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
 
   /** the start of it all: the headlock on the walkway, Vicky below in front, his revolver out */
   const toPA = () => {
+    if (storyBike?.on) storyBike.off();
     offStage();
     hang.on = false; flight.on = false; flight.met = false; flight.reached = false; pb.visible = false;
     fightS.on = false; aimAt = null; d.timeScale = 1;

@@ -791,6 +791,7 @@ void main() {
               return out;
             },
             get heading() { return v.heading; },
+            put(px: number, pz: number, ph: number) { v.x = px; v.z = pz; v.heading = ph; v.v = 0; v.steer = 0; },
             ...(params.has('debug') ? { v } : {}),
           };
         },

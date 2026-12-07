@@ -211,6 +211,7 @@ export class Ramu {
 
   /** put him standing at (x, z) (a cutscene places him), still; `y`: about where his feet are (on the stage: its top) */
   standAt(x: number, z: number, y = 0): void {
+    this.model.rotation.set(0, this.model.rotation.y, 0);      // upright (a bike he was taken off leant him over)
     this.root.position.set(x, this.world.floorAt(x, z, y + 0.5), z);
     this.vel.set(0, 0, 0);
   }
@@ -324,6 +325,9 @@ export class Ramu {
   get braking(): boolean {
     return this.enabled && this.controls.held('jump', this.keys);
   }
+
+  /** stood straight (off a bike that leant him over) */
+  upright(): void { this.model.rotation.set(0, this.model.rotation.y, 0); }
 
   /** Got off a vehicle at (x, z): on his feet there. */
   stepDown(x: number, z: number): void {

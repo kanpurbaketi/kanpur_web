@@ -73,6 +73,8 @@ interface Daaku {
   leader: boolean; onStage: boolean;
   /** keeps his place (a story's: the man holding a hostage): turns and shoots, never goes after him */
   stay: boolean;
+  /** (a hunting gang's) takes no cover: runs at him and shoots where he can see him */
+  rush: boolean;
   alert: number;                  // s left of being after Ramu
   seen: [number, number];         // where he was last seen or heard
   sees: boolean; lookT: number;   // can see him (checked every so often)
@@ -131,6 +133,14 @@ export class Daakus implements Targets {
   route: ((from: THREE.Vector3, to: THREE.Vector3) => THREE.Vector3 | null) | null = null;
   /** nobody sees Ramu (a hostage taken: the gang's eyes on her, not on the crowd) till this is false */
   blind = false;
+  /** how far a man sees Ramu from and shoots from (a story's gang on open ground: further) */
+  sightRange = SIGHT;
+  shootRange = SHOOT_RANGE;
+  /**
+   * Out to kill him (a story's last fight): they always know where he is, come at him from cover to nearer cover (or
+   * straight at him: `rush`), and shoot from as far as they see him
+   */
+  hunt = false;
   private gunScene: THREE.Object3D | null = null;
 
   private constructor(private world: CollisionWorld, private ramu: Ramu) {}
@@ -171,7 +181,7 @@ export class Daakus implements Targets {
    * A story's gang (stage 2's venue): men at the places given (`y`: up on something, the stage; `stay`: keeps his place),
    * awake from the start, no ambush and no waves. Their index in `men` is their index in `places`.
    */
-  static async placed(world: CollisionWorld, ramu: Ramu, places: { x: number; z: number; heading: number; y?: number; stay?: boolean; leader?: boolean }[]): Promise<Daakus> {
+  static async placed(world: CollisionWorld, ramu: Ramu, places: { x: number; z: number; heading: number; y?: number; stay?: boolean; leader?: boolean; rush?: boolean }[]): Promise<Daakus> {
     const g = new Daakus(world, ramu);
     const nBoss = places.filter((p) => p.leader).length;
     const [men, boss, gunScene] = await Promise.all([makeActors(DAAKU_RIG, places.length - nBoss), nBoss ? makeActors(LEADER_RIG, nBoss) : Promise.resolve([]),
@@ -184,6 +194,7 @@ export class Daakus implements Targets {
       const d = g.man(p.leader ? boss[bi++] : men[mi++], p.x, p.z, p.heading, !!p.leader, false, 1);
       if (p.y !== undefined) d.y = p.y;
       d.stay = !!p.stay;
+      d.rush = !!p.rush;
       g.men.push(d);
     }
     return g;
@@ -214,7 +225,7 @@ export class Daakus implements Targets {
       hand: findBone(body, 'RightHand'), index: findBone(body, 'RightHandIndex1'), arm: findBone(body, 'RightArm'),
       spine: findBone(body, 'Spine1') ?? findBone(body, 'Spine'), head: findBone(body, 'Head'), top: findBone(body, 'HeadTop_End'),
       left: findBone(body, 'LeftHand'), leftTip: findBone(body, 'LeftHandMiddle1'),
-      x, y, z, heading, post: [x, z], postHeading: heading, leader, onStage, stay: false,
+      x, y, z, heading, post: [x, z], postHeading: heading, leader, onStage, stay: false, rush: false,
       alert: 0, seen: [x, z], sees: false, lookT: Math.random() * 0.3, fireT: 1 + Math.random() * 2, aimW: 0, flinch: 0,
       hits: 0, out: false, fwd: false, sweep: false, kvx: 0, kvz: 0, key: 0, shots: 0, aimFace: null, edits: [],
       wave, hunter: wave > 1, ringA: 0, stuckT: 0, gone: false, detour: [x, z], detourT: 0, side: 1,
@@ -337,9 +348,14 @@ export class Daakus implements Targets {
       // can he see Ramu? (every so often: a ray from his eyes to Ramu's chest)
       if ((d.lookT -= dt) <= 0) {
         d.lookT = 0.25 + Math.random() * 0.1;
-        const sight = d.onStage ? (this.awake ? STAGE_RANGE : 0) : d.hunter ? HUNT_SIGHT : SIGHT;   // (the stage's three see nobody before the ambush)
+        const sight = d.onStage ? (this.awake ? STAGE_RANGE : 0) : d.hunter ? HUNT_SIGHT : this.sightRange;   // (the stage's three see nobody before the ambush)
         d.sees = !this.blind && d3 < sight && this.clear(d.x, d.y + 1.55, d.z, R.x, chestY, R.z) && !this.ramu.knockedOut;
         if (d.sees) { d.alert = ALERT; d.seen = [R.x, R.z]; }
+      }
+      if (this.hunt && !this.blind && !this.ramu.knockedOut) {                       // (they know where he is)
+        d.alert = ALERT;
+        if (d.rush && d.detourT > 0) { d.detourT -= dt; d.seen = d.detour; }        // (a rusher held up: a step aside first)
+        else if (!d.sees) d.seen = [R.x, R.z];
       }
       if (d.alert > 0) d.alert = Math.max(this.cover.length && !this.blind ? 0.5 : 0, d.alert - dt);   // (in a fight among cover: they know he is about)
       if (d.hunter) {                                                   // (a wave: they know where he is)
@@ -350,9 +366,9 @@ export class Daakus implements Targets {
       d.flinch = Math.max(0, d.flinch - dt);
 
       let speed = 0, aiming = false, face = d.heading;
-      const covering = this.cover.length > 0 && d.alert > 0 && !d.onStage && !d.stay && !d.hunter;
+      const covering = this.cover.length > 0 && d.alert > 0 && !d.onStage && !d.stay && !d.hunter && !d.rush;
       if (covering) ({ speed, aiming, face } = this.takeCover(d, dt, d3));
-      else if (d.alert > 0 && d.sees && d3 < (d.onStage ? STAGE_RANGE : d.hunter ? HUNT_RANGE : SHOOT_RANGE)) {
+      else if (d.alert > 0 && d.sees && d3 < (d.onStage ? STAGE_RANGE : d.hunter ? HUNT_RANGE : d.rush ? Math.min(this.shootRange, 26) : this.shootRange)) {
         // he can see him, near enough: stand, face him, shoot
         aiming = true;
         face = d.aimW > 0.5 && d.aimFace !== null ? d.aimFace : Math.atan2(-dx, -dz) + Math.PI;   // (a heading h faces -sin h, -cos h)
@@ -371,7 +387,7 @@ export class Daakus implements Targets {
           let nx = d.x + (tx / l) * s, nz = d.z + (tz / l) * s;
           [nx, nz] = this.world.resolve(nx, nz, 0.3, d.y);
           // a hunter held up (a stall, a ride's fence in the way): round the well a little, another way there
-          if (d.hunter && s > 0.01) {
+          if ((d.hunter || (this.hunt && d.rush)) && s > 0.01) {
             d.stuckT = Math.hypot(nx - d.x, nz - d.z) < s * 0.3 ? d.stuckT + dt : Math.max(0, d.stuckT - dt);
             if (d.stuckT > 0.8) {
               // a few metres aside (square to the way he was going, back a little), then on again; round the ring too
@@ -514,6 +530,8 @@ export class Daakus implements Targets {
         d.y = this.world.floorAt(d.x, d.z, d.y + 0.6);
         return { speed: sp, aiming: false, face: l > 0.05 ? Math.atan2(-tx, -tz) + Math.PI : toR };
       }
+      // (hunting and no sight of him from here: straight on to the next place)
+      if (this.hunt && !d.sees) { this.pickCover(d); return { speed: 0, aiming: false, face: toR }; }
       d.covPhase = 'duck'; d.covT = 0.7 + Math.random() * 1.1;
     }
     d.covT -= dt;
@@ -527,7 +545,7 @@ export class Daakus implements Targets {
       else { d.covPhase = 'duck'; d.covT = 0.9 + Math.random() * 1.4; }
       return { speed: 0, aiming: false, face: toR };
     }
-    if (!d.sees || d3 > SHOOT_RANGE) return { speed: 0, aiming: false, face: toR };
+    if (!d.sees || d3 > this.shootRange) return { speed: 0, aiming: false, face: toR };
     const face = d.aimW > 0.5 && d.aimFace !== null ? d.aimFace : toR;
     if (!this.holdFire && (d.fireT -= dt) <= 0 && d.flinch <= 0 && Math.abs(wrap(face - d.heading)) < 0.35 && d.aimW > 0.8) {
       this.fire(d, d3);
@@ -542,12 +560,20 @@ export class Daakus implements Targets {
     let best: [number, number] | null = null, bs = -1e9;
     for (const c of this.cover) {
       const dd = Math.hypot(c[0] - d.x, c[1] - d.z), dr = Math.hypot(c[0] - seen[0], c[1] - seen[1]);
-      if (dd < 1.2 || dd > 10 || dr < 4.5) continue;
+      if (dd < 1.2 || dd > (this.hunt ? 20 : 10) || dr < (this.hunt ? 7 : 4.5)) continue;
+      if (this.hunt && dr > Math.hypot(d.x - seen[0], d.z - seen[1]) - (d.sees ? -2 : 5)) continue;   // (hunting: nearer him; out of sight of him, much nearer)
       if (this.men.some((o) => o !== d && !o.out && !o.gone && o.cov && Math.hypot(o.cov[0] - c[0], o.cov[1] - c[1]) < 1.3)) continue;
       // something low between (down: covered) and nothing tall (up: he can see over it)
       const low = this.world.fireLine(R.x, R.y + 1.25, R.z, c[0], d.y + 0.55, c[1]) < 0.97;
-      const score = (low ? 6 : 0) - Math.abs(dr - 11) * 0.5 - dd * 0.25 + Math.random() * 2.5;
+      const score = (low ? 6 : 0) - Math.abs(dr - (this.hunt ? 13 : 11)) * 0.5 - dd * 0.25 + Math.random() * 2.5;
       if (score > bs) { bs = score; best = c; }
+    }
+    // (hunting, nowhere nearer to hide: a run of a few metres straight at him)
+    const far = Math.hypot(seen[0] - d.x, seen[1] - d.z);
+    if (!best && this.hunt && far > 14) {
+      const via = this.route?.(_from.set(d.x, d.y, d.z), _goal.set(seen[0], d.y, seen[1]));
+      const tx = (via ? via.x : seen[0]) - d.x, tz = (via ? via.z : seen[1]) - d.z, l = Math.hypot(tx, tz) || 1, k = Math.min(10, l, far - 12) / l;
+      best = [d.x + tx * k, d.z + tz * k];
     }
     d.cov = best ?? [d.x, d.z];
     d.covPhase = 'go'; d.covT = 7; d.covN = 0;

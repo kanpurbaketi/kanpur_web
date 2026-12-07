@@ -60,6 +60,8 @@ export interface StoryBike {
   reset(): void;
   /** Vicky off it (it stays, parked: where it is, or at x, z, heading if given): where he steps down, or null if he was not on it */
   off(x?: number, z?: number, heading?: number): [number, number] | null;
+  /** it (and Vicky, if he is on it) moved to x, z, turned to heading, standing still */
+  put(x: number, z: number, heading: number): void;
 }
 
 export interface Combat {

@@ -207,3 +207,11 @@ The user asked for these changes after playing it:
      parapet.
 - **The end** as before, except that Sharma ji walks round Vicky to the car instead of through him.
 
+
+## Rework 4: the daakus hunt him, and he arrives on the bike
+- **Twelve daakus:** eleven men and then their leader. They hunt Vicky (`Daakus.hunt`): they always know where he
+  is, see him from 110 m and shoot from 75 m (hits are rarer far off). They move from cover to cover, each place
+  nearer him; every third man runs straight at him and shoots from 26 m. Their way round the hall is the shortest
+  path over points off its corners and the forecourt's drive. A man held up steps aside and goes on.
+- **On the bike:** Vicky rides in at the broken gate and stays on the bike ("E — get off"). He is taken off it only
+  for the PA's scene or a retry. Taken off a bike, he always stands upright again (he used to stay leaning).

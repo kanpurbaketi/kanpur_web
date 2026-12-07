@@ -208,6 +208,8 @@ export class PalikaStadium {
   /** where a gang in the ground hides to start with: behind the roller, the goals, the buildings' sides, the washroom,
    the floodlights' bases */
   readonly fightCover: P2[] = [];
+  /** points to go round the hall by (just off its corners), for the story's daakus finding their way to the gate */
+  readonly ways: THREE.Vector3[] = [];
   /** the ground's middle (world, ground) */
   readonly middle = new THREE.Vector3(OVAL[0], 0, OVAL[1]);
   /** the foot of the pavilion's stair (ground), where it goes up to the roof */
@@ -1354,6 +1356,8 @@ export class PalikaStadium {
     const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
     for (const p of pts) {
       const ox = p[0] - cx, oz = p[1] - cz, l = Math.hypot(ox, oz), x = p[0] + ox / l * 1.4, z = p[1] + oz / l * 1.4;
+      const wx = p[0] + ox / l * 2.6, wz = p[1] + oz / l * 2.6;
+      if (this.inside(wx, wz, 0.8)) this.ways.push(new THREE.Vector3(wx, 0, wz));
       if (!this.inside(x, z, 1) || this.inForecourt(x, z)) continue;
       this.cover.push([x, z]); this.fightCover.push([x, z]);
     }

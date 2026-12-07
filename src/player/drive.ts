@@ -150,6 +150,7 @@ export class Driving {
     this.car = null;
     this.leaving = false;
     this.ramu.ride = null;
+    this.ramu.upright();
   }
 
   /** picking a lock (null when he is not) for tests / the HUD: seconds done and needed */

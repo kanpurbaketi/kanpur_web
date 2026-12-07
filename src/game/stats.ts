@@ -21,7 +21,7 @@ export const injured = (s: Partial<Score>) => (s.runOver ?? 0) + (s.beaten ?? 0)
 
 /** what each kind of vehicle costs new (₹); a wreck (damage 100) costs half of it to mend */
 const PRICE: Record<string, number> = {
-  cycle: 7000, rickshaw: 18000, pulsar: 110000, enfield: 210000, autorickshaw: 280000, tirri: 160000, maruti: 250000,
+  cycle: 7000, rickshaw: 18000, pulsar: 110000, scooter: 40000, enfield: 210000, autorickshaw: 280000, tirri: 160000, maruti: 250000,
   swift: 650000, ambassador: 450000, bolero: 950000, bus: 2500000, truck: 1800000,
 };
 const LAMP_RS = 2500;

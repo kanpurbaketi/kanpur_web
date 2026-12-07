@@ -30,11 +30,12 @@ const PRESETS: Record<string, Preset> = {
   auto: { lo: 22, hi: 82, wave: 'square', sub: 0.5, cut: 520, vol: 0.13, noise: 0.06 },
   bike: { lo: 26, hi: 150, wave: 'square', sub: 0.5, cut: 700, vol: 0.12, noise: 0.04 },
   thump: { lo: 14, hi: 70, wave: 'square', sub: 0.5, cut: 380, vol: 0.17, noise: 0.05 },
+  scoot: { lo: 38, hi: 190, wave: 'sawtooth', sub: 0.5, cut: 900, vol: 0.09, noise: 0.07 },     // a two-stroke's rasp
   whine: { lo: 240, hi: 900, wave: 'sine', sub: 1.5, cut: 3000, vol: 0.035, noise: 0 },
 };
 const ENGINE: Record<string, string | null> = {
   swift: 'car', maruti: 'car', maruti_red: 'car', maruti_green: 'car', ambassador: 'car', bolero: 'diesel',
-  bus: 'diesel', bus_green: 'diesel', truck: 'diesel', autorickshaw: 'auto', pulsar: 'bike', enfield: 'thump', enfield_black: 'thump', tirri: 'whine',
+  bus: 'diesel', bus_green: 'diesel', truck: 'diesel', autorickshaw: 'auto', pulsar: 'bike', enfield: 'thump', enfield_black: 'thump', scooter: 'scoot', tirri: 'whine',
   cycle: null, rickshaw: null,
 };
 /** horn: frequencies (Hz), wave, loudness; 'bell' rings instead */
@@ -45,6 +46,7 @@ const HORNS: Record<string, { f: number[]; wave: OscillatorType; vol: number } |
   bike: { f: [480, 600], wave: 'square', vol: 0.06 },
   thump: { f: [440, 554], wave: 'square', vol: 0.07 },
   whine: { f: [700], wave: 'square', vol: 0.05 },
+  scoot: { f: [520, 640], wave: 'square', vol: 0.06 },
 };
 
 export class VehicleAudio {

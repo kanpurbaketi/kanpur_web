@@ -64,6 +64,9 @@ VEHICLES = {
                           erase=[(-0.2, 0.2, -0.01, 0.2, -0.25, 0.06)],     # its stand, down
                           colour={'.*': (0.025, 0.025, 0.027)}),
     'pulsar': dict(src='pulsar-135-ls-2/source/pulsar 135 ls 2.blend', length=2.0, yaw=180, tris=9000, tex=1024, glass=r'^glass'),
+    # an old Bajaj-style scooter, a photo scan (one mesh, ~0.9M faces): its maker's name is not on it in the game
+    'scooter': dict(src='scooter-chetak-old/inner/model.glb', length=1.77, yaw=180, pitch=-1.9, tris=16000, tex=2048, normal=True, align=True, loose=40,
+                    cut=0.03, erase=[(-0.45, 0.45, -0.01, 0.075, -0.4, 0.33)]),      # the scan's ground; the block under its stand
     'cycle': dict(src='cycle-bike-lowpoly/source/cycle.fbx', length=1.85, tris=4000, tex=1024, maps={'.*': dict(base='cycle.png')}),
     'truck': dict(src='tata-truck/source/tripo_refine_5aa22d95-f484-4906-90c2-1aa75a99fa38.glb', length=5.6, yaw=-90, tris=10000, tex=2048),
     'rickshaw': dict(src='rickshaw/source/Rickshaw.fbx', length=2.5, tris=14000, tex=2048, normal=True, yaw=-90,

@@ -35,6 +35,7 @@ const WHEEL_KIND: Record<string, WheelKind | null> = {
   bus: 'heavy', bus_green: 'heavy', truck: 'heavy',
   // the scripted Maruti 800s keep their own pressed-steel wheels (cut out by split_wheels.py)
   maruti: null, maruti_red: null, maruti_green: null,
+  scooter: null,      // its own wheels (cut out of the scan by split_wheels.py)
 };
 interface Template { near: PBRPart[]; far: PBRPart[]; tw: number }
 const templates = new Map<string, Promise<Template>>();

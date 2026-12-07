@@ -11,6 +11,8 @@ import { Daakus } from '../daakus';
 import type { Director } from './director';
 import { playSfx } from './sfx';
 import type { StoryHooks } from './stage1';
+import { ride } from './stage3b';
+import type { MapData } from '../../world/types';
 
 /*
  Stage 3 (plans/14-stage3-srinivas.md): Srinivas at Atal Ghat. Built so far:
@@ -23,7 +25,8 @@ import type { StoryHooks } from './stage1';
                  dives (Space) and grabs him (E) before he is lost (25 s), the boy on his back, and swims him back to the
                  steps. Failed: the boy lost, or Srinivas shot down: again from the foot of the steps.
  The kid is the teen Ramu's body made smaller (actors.ts `kid`) until he has his own model.
- Test starts (?debug&stage=3&from=): 1 the opening; 2 mission 1, in the water at the foot of the steps.
+   mission 2     to the police on his scooter, the boy behind him (stage3b.ts)
+ Test starts (?debug&stage=3&from=): 1 the opening; 2 mission 1, in the water at the foot of the steps; 3 mission 2.
 */
 
 /** the Eeco on the barrage: how far along it stops (from its south end), the carriageway nearer the ghat */
@@ -38,7 +41,7 @@ const KID_SCALE = 0.8;
 /** the Eeco's model: front +z */
 const VAN_SEAT = new THREE.Vector3(1.3, 0, -0.35);
 
-export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: Barrage, ganga: Ganga, hooks: StoryHooks, from = 0): Promise<void> {
+export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: Barrage, ganga: Ganga, map: MapData, hooks: StoryHooks, from = 0): Promise<void> {
   const world = ghat.group.parent!;
   const splash = new Splashes();
   world.add(splash.group);
@@ -158,7 +161,7 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
   // ---- mission 1: the boy
   const steps = { top: G(5, -1), foot: G(5, 13) };
   const atSteps = () => { const [u, v] = ghat.local(ramu.position.x, ramu.position.z); return u > -10 && u < 20 && v < 12 && !ramu.swimming; };
-  for (;;) {
+  for (; from <= 2;) {
     if (!ramu.swimming) ramu.swimAt(steps.foot.x, steps.foot.z, Math.atan2(-(kidPos.x - steps.foot.x), -(kidPos.z - steps.foot.z)));
     friends.forEach((f) => { f.idle(); });
     friends.forEach((f, i) => { const p = G(-2 + i * 4, -1.6); f.place(p.x, p.z); f.position.y = 0; f.faceTowards(kidPos.x, kidPos.z); });
@@ -202,8 +205,14 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
   }
   menOn = false; men.holdFire = true;
   ramu.swimLoad = 1;
-  hooks.step(2);
-  hooks.note('m.s3.kid.done');
+  if (from <= 2) {
+    hooks.step(2);
+    hooks.note('m.s3.kid.done');
+    await d.wait(1.5);
+  } else kidState = 'out';
+
+  // ---- mission 2: to the police on the scooter (stage3b.ts)
+  await ride(d, ramu, { ghat, barrage, map, kid, van, men, menVisible }, hooks, from);
 }
 
 interface OpeningCast {

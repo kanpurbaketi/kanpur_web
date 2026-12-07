@@ -794,9 +794,9 @@ void main() {
         knockedOut: () => health.knockedOut,
         solid: () => world,
         stadium: () => built?.stadium ?? null,
-        bike: (x: number, z: number, heading: number) => {
+        bike: (x: number, z: number, heading: number, kind = 'pulsar') => {
           if (!traffic || !driving) return null;
-          const spot = { kind: 'pulsar', x, z, heading };
+          const spot = { kind, x, z, heading };
           const v = traffic.standFor(spot);
           if (!v) return null;
           return {
@@ -808,11 +808,13 @@ void main() {
             off(px?: number, pz?: number, ph?: number) {
               let out: [number, number] | null = null;
               if (driving.car === v) { out = traffic.leave(v); driving.drop(); }
-              traffic.standFor({ kind: 'pulsar', x: px ?? v.x, z: pz ?? v.z, heading: ph ?? v.heading }, v);
+              traffic.standFor({ kind, x: px ?? v.x, z: pz ?? v.z, heading: ph ?? v.heading }, v);
               return out;
             },
             get heading() { return v.heading; },
             put(px: number, pz: number, ph: number) { v.x = px; v.z = pz; v.heading = ph; v.v = 0; v.steer = 0; },
+            frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
+            kind,
             ...(params.has('debug') ? { v } : {}),
           };
         },
@@ -846,7 +848,7 @@ void main() {
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
-      if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, hooks, TEST_FROM); return; }
+      if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, map, hooks, TEST_FROM); return; }
       if (play.stage.n === 2) { void stage2(director, ramu, map, built?.tank ?? null, built?.paan ?? null, built?.park ?? null, hooks, TEST_FROM); return; }
       const part = import.meta.env.DEV && params.has('debug') && mela ? params.get('part') : null;
       if (part === '2') void stage1Part2(director, ramu, mela!, hooks, Number(params.get('from')) || 4);   // (&from=5: at the seat's mission)

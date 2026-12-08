@@ -72,6 +72,9 @@ const C = {
   // ---- at the wheel: sitting (Mixamo chair sitting for the legs), the arms forward to the wheel, a small sway
   car_sit: { len: 3, import: { file: 'Sitting Talking.fbx', part: 'lower' }, keys: [
     [0, WHEEL], [1.5, M(body(-3, 1, -2, 4))], [3, WHEEL]] },
+  // (car_in and car_out are no longer made from these keys: assets/anims/kp_car_in.fbx and kp_car_out.fbx are the user's
+  // Mixamo "Entering Car" / "Exiting Car", imported in Katpootli, mirrored (a right-hand drive: in on the car's right) and
+  // exported 0-4.6 s and 0-3.25 s; running these two again would put the old ones back)
   // ---- into the driver's seat from beside the door (he faces the way the car does; the game slides his hips across):
   // a hand up to the door's frame, the near leg in, head ducked, down onto the seat, the other leg in, hands to the wheel
   car_in: { len: 1.4, keys: [

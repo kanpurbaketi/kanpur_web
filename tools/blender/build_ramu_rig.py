@@ -54,7 +54,13 @@ BODY_LIFT = 0.92       # <1 lightens everything a little
 ANIMS = os.path.join(ROOT, 'assets', 'anims')   # Mixamo FBX clips, shared by every character (see import_mixamo_clips)
 KEEP_ROOT = {'fall', 'fall2', 'get_up', 'fall_sweep'}
 # clips in the folder that nothing plays yet (every clip baked goes into every character's file): left out until used
-UNUSED = {'kp_fall_reach'}    # clips that keep their travel: a man knocked out ends up lying where the fall takes him
+UNUSED = {'kp_fall_reach',    # clips that keep their travel: a man knocked out ends up lying where the fall takes him
+          # the Mixamo originals of kp_car_in / kp_car_out (mirrored in Katpootli for a right-hand drive: he gets in on the
+          # car's right), and one not used yet
+          'entering car', 'exiting car', 'treading water'}
+# clips whose body turns as they go (from facing the door to facing the road): the whole clip turned about the vertical so
+# that it ends facing ahead, the way the game has him (the car's way)
+FACE_AHEAD_AT_END = {'car_in'}
 # clips only Ramu plays (stage 1, part 3: hanging from the giant wheel, flying off it, the leap from the well): not baked into the others
 # clips whose left arm the FBX leaves in the T-pose: that arm comes from the idle instead
 LEFT_ARM_FROM_IDLE = {'hungry'}
@@ -957,7 +963,21 @@ def import_mixamo_clips():
             ds = [hips_rest @ (m['Hips'].translation * ratio) for m in samples]
             drift = max(max(d.x for d in ds) - min(d.x for d in ds), max(d.y for d in ds) - min(d.y for d in ds))
         keep = name in KEEP_ROOT
+        # turned so the last frame faces ahead (-y in the armature): the yaw of the hips' last rotation, taken off every frame
+        turn = Matrix.Identity(3)
+        if name in FACE_AHEAD_AT_END and samples:
+            hr3 = hips_rest
+            last = hr3 @ samples[-1]['Hips'].to_3x3() @ hr3.inverted()
+            fw = last @ Vector((0, -1, 0))
+            yaw = math.atan2(fw.x, -fw.y)
+            turn = Matrix.Rotation(-yaw, 3, 'Z')
+            print(f'RIG clip {name}: turned {math.degrees(-yaw):.0f} deg to end facing ahead')
         for i, m in enumerate(samples):
+            if name in FACE_AHEAD_AT_END:
+                h = m['Hips']
+                rot = hips_rest.inverted() @ turn @ hips_rest @ h.to_3x3()
+                m = dict(m)
+                m['Hips'] = Matrix.Translation(hips_rest.inverted() @ turn @ hips_rest @ h.translation) @ rot.to_4x4()
             pose_rest()                             # bones the clip does not have (fingers, on a lighter rig) stay at rest
             left_idle = name in LEFT_ARM_FROM_IDLE
             if left_idle:

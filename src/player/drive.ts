@@ -8,8 +8,8 @@ import { Pedestrians } from '../world/pedestrians';
 
 /** how far from a vehicle's body Ramu can be to get on it, m */
 const REACH = 2.4;
-/** seconds to get on, and off (a two-wheeler); into and out of a car's seat takes longer (its clips: car_in, car_out) */
-const MOUNT = 0.75, DISMOUNT = 0.55, MOUNT_CAR = 1.4, DISMOUNT_CAR = 1.2;
+/** seconds to get on, and off (a two-wheeler); into and out of a car's seat takes longer (its clips: car_in, car_out, from Mixamo's Entering / Exiting Car mirrored: 4.6 s and 3.25 s, played a little quicker) */
+const MOUNT = 0.75, DISMOUNT = 0.55, MOUNT_CAR = 3.0, DISMOUNT_CAR = 2.4;
 /** faster than this (m/s), getting out is jumping out: he leaps clear and rolls, and the vehicle rolls on without him */
 const BAIL_SPEED = 3.5;
 /** seconds to pick a parked vehicle's lock: a car, a two-wheeler with an engine; a cycle has none worth the name */

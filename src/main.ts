@@ -791,6 +791,8 @@ void main() {
         done: finish,
         note: (key: string) => toast(tk(key), 5),
         hurt: (n: number) => mugged(n),
+        passed: (subKey: string) => passedCard(t('stage.passed'), tk(subKey), 5),
+        heal: () => health.heal(1000),
         knockedOut: () => health.knockedOut,
         solid: () => world,
         stadium: () => built?.stadium ?? null,
@@ -821,6 +823,7 @@ void main() {
             },
             frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
             knock(side: number, keep: number) { const b = v.sim; if (!b) return; b.vy += side; b.yaw += side * 0.35; b.vx *= keep; },
+            air(lift: number, tilt: number) { v.lift = lift; v.tilt = tilt; },
             kind,
             ...(params.has('debug') ? { v } : {}),
           };
@@ -855,7 +858,7 @@ void main() {
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
-      if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, map, hooks, TEST_FROM); return; }
+      if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, map, hooks, TEST_FROM, built.thana ?? null); return; }
       if (play.stage.n === 2) { void stage2(director, ramu, map, built?.tank ?? null, built?.paan ?? null, built?.park ?? null, hooks, TEST_FROM); return; }
       const part = import.meta.env.DEV && params.has('debug') && mela ? params.get('part') : null;
       if (part === '2') void stage1Part2(director, ramu, mela!, hooks, Number(params.get('from')) || 4);   // (&from=5: at the seat's mission)

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Ramu } from '../../player/ramu';
 import { Rider, type RidePose } from '../../player/rider';
 import type { AtalGhat } from '../../world/atalGhat';
+import type { KohnaThana } from '../../world/kohnaThana';
 import type { Barrage } from '../../world/barrage';
 import type { MapData } from '../../world/types';
 import { DAAKU_RIG, type Daakus } from '../daakus';
@@ -35,8 +36,16 @@ const VAN_GAP = 28;
 const LANES = [1.8, -1.8, -5.2];
 /** the bombs start once they are this far along the way (on the open road) */
 const S_BOMBS_FROM = 130;
-/** the sickle man stands in the road this far back along the way back (m) */
-const BACK_SICKLE = 700;
+/** the cars across the road stand this far on from the barrage's north end (m) */
+const BARRIER_PAST = 70;
+/** the sickle man stands in the road this far on from the barrage's south end, on the way back (m) */
+const SICKLE_PAST = 250;
+/** the second barrier (the planks: the jump) this far short of the thana, along the way back (m) */
+const RAMP_SHORT = 650;
+/** the planks: how long, how high their top end, how wide (m); the cars this far on from their top end */
+const RAMP_L = 3.4, RAMP_H = 0.95, RAMP_W = 1.3, RAMP_CARS = 6.5;
+/** the jump: where it comes down (m on from the planks' top), how high over the road at the top of it (m) */
+const JUMP_TO = 17, JUMP_UP = 2.6;
 /** a bomb's flight (s) */
 const FLIGHT = 0.9;
 /** the bomber in the van's frame (front +z, its left +x: the sliding door): inside, his upper body at the window */
@@ -51,6 +60,7 @@ const HAND_UP = new THREE.Vector3(0.85, 1.45, 0.15);
 export interface RideCast {
   ghat: AtalGhat; barrage: Barrage; map: MapData;
   kid: Person; van: THREE.Object3D; men: Daakus; menVisible(v: boolean): void;
+  thana: KohnaThana | null;
 }
 
 
@@ -64,7 +74,9 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   const route = RoadPath.find(map.roads, [[sx0, sz0], L.barrage_south, L.barrage_north, L.barrier]);
   if (!route) throw new Error('stage 3: no road from the ghat to the barrier');
   const sAt = (p: [number, number]) => route.project(p[0], p[1]);
-  const S_BARRAGE = sAt(L.barrage_south), S_NORTH = sAt(L.barrage_north), S_BARRIER = sAt(L.barrier);
+  const S_BARRAGE = sAt(L.barrage_south), S_NORTH = sAt(L.barrage_north);
+  // the cars across the road: just off the barrage's north end
+  const S_BARRIER = Math.min(sAt(L.barrier), S_NORTH + BARRIER_PAST);
 
   // ---- where everyone is: by the steps (a test start here, or after mission 1)
   const top = G(5, -1.5);
@@ -102,9 +114,9 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     return [bike.x + lx * 0.75 - fx * 0.55, bike.z + lz * 0.75 - fz * 0.55];
   };
   // he keeps with Srinivas (running to catch up), and goes to the pillion once Srinivas is at the scooter
-  let escortT = 0;
+  let escortT = 0, escortOff = false;
   const escort = (dt: number) => {
-    if (kidOn || (escortT -= dt) > 0) return;
+    if (kidOn || escortOff || (escortT -= dt) > 0) return;
     escortT = 0.4;
     const atBike = bike.on || Math.hypot(ramu.position.x - bike.x, ramu.position.z - bike.z) < 4;
     let tx: number, tz: number;
@@ -152,7 +164,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   d.frame.add(seatKid);
 
   // ---- the Eeco behind them, along the way, once they are on the road
-  let way = route, s = 0, vanS = -1, vanV = 0, vanOn = false, vanHold = false, vanTurn = 0;
+  let way = route, s = 0, vanS = -1, vanV = 0, vanOn = false, vanHold = false, vanTurn = 0, vanGone = false;
   let bombFrom = S_BOMBS_FROM, bombTo = S_BARRIER - 150;
   const vp: [number, number] = [0, 0], vq: [number, number] = [0, 0];
   let vanOff = LANES[0], laneWant = LANES[0];
@@ -163,7 +175,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     const off = Math.abs(way.side(x, z, ns));
     if (off < 30 && ns > s) s = ns;                        // how far along the way he has come (not back)
     if (!vanOn) {
-      if (s < 70 || !kidOn) return;
+      if (s < 70 || !kidOn || vanGone) return;            // (gone: off the road for good, after the sickle man)
       vanOn = true; vanS = s - 55; vanV = 14;
       van.visible = true;
     }
@@ -262,7 +274,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     }
   };
 
-  if (import.meta.env.DEV) (window as unknown as { __ride: unknown }).__ride = { bike, route, kid, van, bombs, bomber, get way() { return way; }, get s() { return s; }, get vanS() { return vanS; }, get kidOn() { return kidOn; }, S_BARRAGE, S_NORTH, S_BARRIER };
+  if (import.meta.env.DEV) (window as unknown as { __ride: unknown }).__ride = { bike, route, kid, van, bombs, bomber, thana: c.thana, get back() { return way; }, get way() { return way; }, get s() { return s; }, get vanS() { return vanS; }, get kidOn() { return kidOn; }, S_BARRAGE, S_NORTH, S_BARRIER };
 
   /**
    * One leg of the chase: its waypoints along `way` (s: how far along it each is done), again from the last of `checks`
@@ -343,16 +355,29 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     await leg([
       { at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 },
       { at: S_BARRAGE, hint: 'm.s3.ride.h2', to: S_BARRAGE - 15 },
-      { at: S_NORTH, hint: 'm.s3.ride.h3', to: S_NORTH - 15 },
-      { at: S_BARRIER - 40, hint: 'm.s3.ride.h4', to: S_BARRIER - 70 },
-    ], [0, S_BARRAGE - 40, S_NORTH - 40]);
+      { at: S_BARRIER - 20, hint: 'm.s3.ride.h3', to: S_BARRIER - 40 },
+    ], [0, S_BARRAGE - 40]);
   }
 
   // ---- 2: cars across the road; the van comes up behind them. Round, past it, and back the other way
   const STOP = S_BARRIER - 14;
   // the way back: from the cars, over the barrage, to the thana
-  const back = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, L.kohna_thana]);
-  if (!back) throw new Error('stage 3: no road back to the thana');
+  const backFound = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, L.kohna_thana]);
+  if (!backFound) throw new Error('stage 3: no road back to the thana');
+  const back: RoadPath = backFound;
+  const BACK_SICKLE = back.project(L.barrage_south[0], L.barrage_south[1]) + SICKLE_PAST;
+  const S_RAMP = back.length - RAMP_SHORT;
+  /** (test starts) on the scooter on the way back, `at` m along it, the boy behind, the van gone */
+  const startBack = async (at: number) => {
+    way = back;
+    const [x, z] = back.point(at), h = back.heading(at);
+    bike.put(x, z, h);
+    ramu.standAt(x - Math.cos(h) * 1.0, z + Math.sin(h) * 1.0, 0);
+    kidOn = true; kidW = 1; mountFrom = sideSpot();
+    s = at; vanOn = false; van.visible = false; vanHold = true; vanGone = true;
+    bombFrom = Infinity;
+    await d.mission(2, 'm.s3.ride', [{ at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 }]);
+  };
   if (from <= 4) {
   if (from === 4) {
     // (a test start here: on the scooter, the boy behind, stopped before the cars, the van behind)
@@ -398,7 +423,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   await leg([
     { at: BACK_SICKLE, hint: 'm.s3.ride.h6', to: BACK_SICKLE - 60 },
   ], [vanBack + 60, (vanBack + BACK_SICKLE) / 2]);
-  } else {
+  } else if (from === 5) {
     // (a test start: on the way back, on the scooter, 90 m short of the sickle man, the van behind)
     way = back;
     const at = BACK_SICKLE - 90, [x, z] = back.point(at), h = back.heading(at);
@@ -414,8 +439,18 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   }
 
   // ---- 3: the sickle man
-  await sickleMan();
-  hooks.step(3);
+  if (from <= 5) {
+    await sickleMan();
+    hooks.step(3);
+  }
+
+  // ---- 4: cars across the road again, planks against a pile of bricks in front of them: over them, flying
+  if (from === 6) await startBack(S_RAMP - 160);
+  if (from <= 6) await rampJump();
+
+  // ---- 5: Thana Kohna: the boy left with the police; mission passed (the reward, the bandage)
+  if (from === 7) await startBack(back.length - 160);
+  await atThana();
 
   /**
    * A masked man runs out into the road ahead, a sickle up. Srinivas stops, gets down (the boy stays on), catches the arm
@@ -685,8 +720,293 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     kidStay = false;
     if (grab > 0) grab = 0;
     // (skipped: everything where the scene leaves it)
-    vanOn = false; vanHold = true; bombFrom = Infinity;
+    vanOn = false; vanHold = true; vanGone = true; bombFrom = Infinity;
     goon.gesture('fall', 'fall', 999);
   }
-}
 
+  /**
+   * Beat 7.8: the second barrier. Short of the thana the road is shut again: three cars across it, two of the masked men
+   * behind them with pistols, and in front, by the road's left, planks against a pile of bricks (a house going up). Fast
+   * up the planks: the scooter flies over the cars (slow motion, the men looking up as it goes over them) and comes down
+   * the far side. Too slow, or not on the planks: nothing (the cars stop him); back up and go again.
+   */
+  async function rampJump(): Promise<void> {
+    const bk = bike!;
+    const top = S_RAMP, foot = S_RAMP - RAMP_L, carsAt = S_RAMP + RAMP_CARS;
+    const h = back.heading(top), fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
+    const RAMP_SIDE = 1.5;                                   // the planks' middle: in the left lane (+ is the way's left)
+    const at = (k: number, side = 0): THREE.Vector3 => { const [x, z] = back.point(k); return new THREE.Vector3(x + lx * side, 0, z + lz * side); };
+    hooks.keepTrafficOff?.(at(top).x, at(top).z, 90);
+    // ---- the planks on the bricks
+    {
+      const g = new THREE.Group();
+      const f = at(foot, RAMP_SIDE);
+      g.position.set(f.x, 0, f.z);
+      g.rotation.y = h;
+      const pitch = Math.atan2(RAMP_H, RAMP_L), len = Math.hypot(RAMP_L, RAMP_H);
+      const wood = new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 0.95 });
+      for (const dx of [-0.42, 0, 0.42]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, len + 0.3), wood);
+        p.position.set(dx + (Math.random() - 0.5) * 0.03, RAMP_H / 2 + 0.03, RAMP_L / 2);
+        p.rotation.x = -pitch;
+        p.castShadow = p.receiveShadow = true;
+        g.add(p);
+      }
+      const brick = new THREE.MeshStandardMaterial({ color: '#9b4c33', roughness: 0.9 });
+      for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.23, RAMP_H / 4 - 0.01, 0.6 + (i % 2) * 0.1), brick);
+        b.position.set(-0.6 + i * 0.24 + (row % 2) * 0.05, row * RAMP_H / 4 + RAMP_H / 8, RAMP_L + 0.25);
+        b.castShadow = true;
+        g.add(b);
+      }
+      // more of the pile beside it, loose
+      for (let i = 0; i < 14; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.075, 0.11), brick);
+        b.position.set(1.0 + Math.random() * 1.2, 0.04 + Math.floor(i / 6) * 0.075, RAMP_L - 0.5 + Math.random() * 1.4);
+        b.rotation.y = Math.random() * 0.4;
+        g.add(b);
+      }
+      world.add(g);
+    }
+    // ---- the cars across the road, the verges walled; the two men behind them, pistols out
+    const cars: [string, number, number, string][] = [['ambassador', -5.2, 0.3, '#e7e4da'], ['swift', -1.0, -0.2, '#5a5f66'], ['bolero', 3.6, 0.4, '#262a2e']];
+    const loads = await Promise.all(cars.map(([m]) => gltfLoader().loadAsync(`models/${m}.glb`).catch(() => gltfLoader().loadAsync('models/maruti.glb'))));
+    loads.forEach((g, i) => {
+      const [, a, b, paint] = cars[i], car = g.scene;
+      car.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = true;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (mat.name === 'paint') { m.material = mat.clone(); (m.material as THREE.MeshStandardMaterial).color.set(paint); }
+      });
+      const ch = h + Math.PI / 2 + (i % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.2;
+      const p = at(carsAt + b, a);
+      car.position.set(p.x, 0.02, p.z);
+      car.rotation.y = ch;
+      world.add(car);
+      const box = new THREE.Box3().setFromObject(car.clone().rotateY(-ch));
+      const hl = (box.max.z - box.min.z) / 2, hw = (box.max.x - box.min.x) / 2;
+      const ax = Math.sin(ch), az = Math.cos(ch), wx = Math.cos(ch), wz = -Math.sin(ch);
+      solid?.addWall([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [car.position.x + ax * hl * u + wx * hw * v, car.position.z + az * hl * u + wz * hw * v] as [number, number]), 1.5, false);
+    });
+    for (const side of [-1, 1]) {
+      const a0 = side * 7.6, a1 = side * 30;
+      solid?.addWall([[a0, -0.6], [a1, -0.6], [a1, 0.6], [a0, 0.6]].map(([a, b]) => { const p = at(carsAt, 0); return [p.x + lx * a + fx * b, p.z + lz * a + fz * b] as [number, number]; }), 1.5, false);
+    }
+    const gunmen = await makeActors(DAAKU_RIG, 2);
+    const pistolSrc = (await gltfLoader().loadAsync('models/beretta.glb')).scene;
+    const men = gunmen.map((a, i) => {
+      world.add(a.root);
+      const p = new Person(a, 0, 0, 0, 0);
+      p.talkClip = null;
+      const spot = at(carsAt + 2.6, i ? -3.0 : 1.8);
+      p.place(spot.x, spot.z);
+      const toward = at(foot - 20, 0);
+      p.faceTowards(toward.x, toward.z);
+      p.hold('gun_point');
+      const pistol = pistolSrc.clone(true);
+      pistol.traverse((o) => { o.castShadow = true; });
+      world.add(pistol);
+      return { p, rig: new Rider(a.root.children[0]), hand: findBone(a.root, 'RightHand'), index: findBone(a.root, 'RightHandIndex1'),
+        guard: new ClipGuard(a.root, /(RightHand\w*)$/), pistol, look: 0 };
+    });
+    const mP = new THREE.Matrix4(), qw = new THREE.Quaternion();
+    let looking = false;
+    const pose = (dt: number) => {
+      for (const m of men) {
+        // (looking: their faces after the scooter as it goes over)
+        if (looking) m.p.faceTowards(bk.x, bk.z);
+        m.p.update(dt);
+        m.guard.begin();
+        m.p.actor.root.updateMatrixWorld(true);
+        m.rig.grip('Right', 1);
+        const f = m.hand ? gunInFist(m.rig, m.hand, m.index) : null;
+        if (f) {
+          mP.makeBasis(new THREE.Vector3().crossVectors(f.up, f.fwd), f.up, f.fwd);
+          m.pistol.position.copy(world.worldToLocal(f.fist.clone()));
+          m.pistol.quaternion.copy(world.getWorldQuaternion(qw).invert().multiply(new THREE.Quaternion().setFromRotationMatrix(mP)));
+        }
+        m.guard.end();
+      }
+    };
+    d.frame.add(pose);
+
+    // ---- riding up: the road shut again (a look at it from the scooter), then the jump when he takes the planks fast
+    await leg([{ at: top - 140, hint: 'm.s3.ride.h7', to: top - 140 }], [top - 300]);
+    await d.scene(async () => {
+      const [x0, z0] = [bk.x, bk.z], h0 = bk.heading, s0 = s;
+      d.shot({ pos: new THREE.Vector3(x0 - fx * 3.5 + lx * 1.2, 2.0, z0 - fz * 3.5 + lz * 1.2), look: at(carsAt, 0).setY(1.0), fov: 30 }, 0);
+      await d.tween(1.2, (k) => {
+        const a = s0 + 12 * (1 - (1 - k) * (1 - k));
+        const [x, z] = back.point(a);
+        bk.put(x, z, back.heading(a));
+        s = Math.max(s, a);
+      });
+      void x0; void z0; void h0;
+      await d.say('srinivas', null, 'phir');
+      d.shot({ pos: at(foot - 4, RAMP_SIDE + 2.6).setY(1.0), look: at(top, RAMP_SIDE).setY(0.6), fov: 38 }, 0);
+      await d.say('kid', kid.face, 'takhte');
+      d.shot(d.front(ramu, { dist: 2.6, side: 0.8, drop: 0.2, fov: 42 }), 0);
+      await d.say('srinivas', null, 'udna');
+    });
+
+    // the planks: on them, going fast enough, straight at the cars
+    let jumped = false, slowT = 0;
+    const watch = (dt: number) => {
+      if (jumped || !bk.on || !kidOn) return;
+      const a = back.project(bk.x, bk.z, top, 30), side = back.side(bk.x, bk.z, a);
+      if (a < foot - 0.3 || a > top + 0.5 || Math.abs(side - RAMP_SIDE) > RAMP_W / 2 + 0.35) return;
+      if (Math.cos(bk.heading - h) < 0.9) return;
+      if (bk.speed > 7.5) { jumped = true; return; }
+      if ((slowT -= dt) <= 0) { slowT = 4; hooks.note('m.s3.ride.slow'); }
+    };
+    d.frame.add(watch);
+    await leg([{ at: () => [at(foot, RAMP_SIDE).x, at(foot, RAMP_SIDE).z], hint: 'm.s3.ride.h8', done: () => jumped }], [top - 140]);
+    d.frame.delete(watch);
+
+    // ---- the jump (slow motion): up the planks' last of it, over the cars, down the far side
+    const v = Math.max(9, Math.min(16, Math.abs(bk.speed)));
+    const land = top + JUMP_TO, pitch = Math.atan2(RAMP_H, RAMP_L);
+    const flyAt = (k: number) => {
+      const a = top + (land - top) * k;
+      const lift = RAMP_H * (1 - k) + 4 * JUMP_UP * k * (1 - k);
+      const [x, z] = back.point(a);
+      bk.put(x + lx * RAMP_SIDE, z + lz * RAMP_SIDE, h);
+      bk.air?.(lift, pitch * (1 - k) - 0.22 * k * k);
+      s = Math.max(s, a);
+    };
+    await d.scene(async () => {
+      const a0 = Math.max(foot, back.project(bk.x, bk.z, top, 30));
+      const side = at((top + land) / 2, RAMP_SIDE - 15).setY(2.4);
+      d.shot({ pos: side, look: at((top + land) / 2, RAMP_SIDE).setY(2.0), fov: 50 }, 0);
+      // up the rest of the planks
+      await d.tween(Math.max(0.05, (top - a0) / v), (k) => {
+        const a = a0 + (top - a0) * k, [x, z] = back.point(a);
+        bk.put(x + lx * RAMP_SIDE, z + lz * RAMP_SIDE, h);
+        bk.air?.(RAMP_H * (a - foot) / RAMP_L, pitch);
+      });
+      d.timeScale = 0.28;
+      looking = true;
+      await d.tween((land - top) / v * 0.55, (k) => flyAt(k * 0.55));
+      // over the cars: from under them, the men looking up as it goes over
+      d.shot({ pos: at(carsAt + 3.5, RAMP_SIDE - 3.2).setY(0.9), look: at(carsAt, RAMP_SIDE).setY(3.0), fov: 62 }, 0);
+      await d.tween((land - top) / v * 0.45, (k) => flyAt(0.55 + k * 0.45));
+      d.timeScale = 1;
+      // down: a bump, a wobble, braking
+      bk.air?.(0, -0.06);
+      void playSfx('thud', 0.9);
+      // (on them where they stop: ahead of it, to the right, looking back at them coming to it)
+      d.shot({ pos: at(land + 15, -3.2).setY(1.5), look: at(land + 8, 0.4).setY(1.0), fov: 40 }, 0);
+      await d.tween(1.0, (k) => {
+        const a = land + 9 * (1 - (1 - k) * (1 - k)), [x, z] = back.point(a);
+        bk.put(x + lx * RAMP_SIDE * (1 - k), z + lz * RAMP_SIDE * (1 - k), back.heading(a));
+        bk.air?.(Math.max(0, Math.sin(k * Math.PI * 2) * 0.06 * (1 - k)), -0.06 * (1 - k));
+        s = Math.max(s, a);
+      });
+      looking = false;
+      await d.say('kid', kid.face, 'udd');
+      await d.say('srinivas', null, 'bas');
+    });
+    // (skipped: down on the far side, stopped)
+    d.timeScale = 1;
+    looking = false;
+    bk.air?.(0, 0);
+    if (s < land) { const [x, z] = back.point(land + 9); bk.put(x, z, back.heading(land + 9)); s = land + 9; }
+    for (const m of men) m.p.faceTowards(bk.x, bk.z);
+    hooks.step(4);
+  }
+
+  /**
+   * Beats 7.9-7.12: Thana Kohna. Up to the gate; Srinivas and the boy go in to the duty desk on the verandah, the
+   * constable there hears it, takes the boy; the reward (Rs 5,000) and a bandage for Srinivas. Mission passed.
+   */
+  async function atThana(): Promise<void> {
+    const bk = bike!;
+    const th = c.thana;
+    const end = back.point(back.length);
+    const gateXZ: [number, number] = th ? th.spots.gate : end;
+    hooks.keepTrafficOff?.(gateXZ[0], gateXZ[1], 70);
+    await leg([{ at: () => gateXZ, hint: 'm.s3.ride.h9', done: () => Math.hypot(bk.x - gateXZ[0], bk.z - gateXZ[1]) < 16 }], [back.length - 400]);
+    if (!th) { hooks.step(5); await hooks.passed?.('m.s3.ride.passed'); hooks.heal?.(); return; }
+    const [cop] = await makeActors('security', 1, false, ['police_khaki']);       // the guard's body in khaki
+    world.add(cop.root);
+    const constable = new Person(cop, 0, 0, 0, 0);
+    const [cx, cz, cf] = th.spots.constable;
+    constable.place(cx, cz);
+    constable.facing = cf;
+    constable.idle();
+    d.frame.add((dt) => constable.update(dt));
+    const P = (p: [number, number]) => new THREE.Vector3(p[0], 0, p[1]);
+    escortOff = true;                                      // (the boy goes where the scene sends him now)
+    await d.scene(async () => {
+      // he pulls up at the gate
+      const [sx, sz, sf] = th.spots.stop;
+      const hh = Math.cos(bk.heading - sf) >= 0 ? sf : sf + Math.PI;
+      const x0 = bk.x, z0 = bk.z, h0 = bk.heading;
+      d.shot({ pos: P(th.at(-9, 3.4)).setY(1.6), look: P(th.at(0, 7)).setY(2.6), fov: 44 }, 0);
+      await d.tween(1.3, (k) => {
+        const e = 1 - (1 - k) * (1 - k);
+        bk.put(x0 + (sx - x0) * e, z0 + (sz - z0) * e, h0 + Math.atan2(Math.sin(hh - h0), Math.cos(hh - h0)) * e);
+      });
+      // off, the boy too
+      const [ox, oz] = bk.off() ?? [bk.x + Math.cos(bk.heading) * 1.0, bk.z - Math.sin(bk.heading) * 1.0];
+      ramu.standAt(ox, oz, 0);
+      kidStay = false; kidOn = false;
+      kid.actor.root.quaternion.identity();
+      const [kx, kz] = sideSpot();
+      kid.place(kx, kz);
+      kid.position.y = 0;
+      kid.idle();
+      await d.wait(0.4);
+      // in through the gate to the desk: Srinivas ahead, the boy beside him
+      const [vx, vz] = th.spots.visitor, gate = th.spots.gate, inside = th.spots.inside;
+      const path: [number, number][] = [[ox, oz], gate, inside, [vx, vz]];
+      void inside;
+      d.shot({ pos: P(th.at(3.5, 13)).setY(2.0), look: P(gate).setY(1.2), fov: 48 }, 0);
+      const kidPath = path.map(([x, z]) => [x + 0.7, z + 0.4] as [number, number]);
+      kid.walkTo(kidPath[1][0], kidPath[1][1], 1.3);
+      const walkTo = async (ax: number, az: number, bx: number, bz: number) => {
+        const len = Math.hypot(bx - ax, bz - az), ry = Math.atan2(-(bx - ax), -(bz - az));
+        await d.tween(len / 1.35, (k) => ramu.sitAt(ax + (bx - ax) * k, 0, az + (bz - az) * k, ry, 'walk'));
+      };
+      await walkTo(ox, oz, gate[0], gate[1]);
+      // (a cut: the two of them most of the way across the yard, coming up to the verandah)
+      const [nx, nz] = th.at(-3.2, 17.5);
+      d.shot({ pos: P(th.at(-8.5, 20.5)).setY(1.8), look: P(th.at(-3.6, 19)).setY(1.1), fov: 46 }, 0);
+      kid.place(nx + 0.8, nz + 0.2);
+      kid.walkTo(kidPath[3][0], kidPath[3][1], 1.25);
+      await walkTo(nx, nz, vx, vz);
+      ramu.standUp(vx, vz, 0);
+      ramu.faceTowards(cx, cz);
+      await d.until(() => !kid.walking);
+      kid.faceTowards(cx, cz);
+      constable.faceTowards(vx, vz);
+      d.shot(d.front(ramu, { dist: 2.4, side: 0.9, drop: 0.25, fov: 40 }), 0);
+      await d.say('srinivas', null, 'thana_hi');
+      d.shot(d.front(constable, { dist: 2.4, side: -0.8, drop: 0.25, fov: 40 }), 0);
+      await d.say('constable', constable.face, 'constable_1');
+      await d.say('constable', constable.face, 'constable_2');
+      kid.faceTowards(ramu.position.x, ramu.position.z);
+      ramu.faceTowards(kid.position.x, kid.position.z);
+      // (from the yard, low: the two of them, the boy looking up at him)
+      const mid = new THREE.Vector3((kid.position.x + ramu.position.x) / 2, 0, (kid.position.z + ramu.position.z) / 2);
+      d.shot({ pos: P(th.at(-1.4, 18.6)).setY(1.15), look: mid.setY(1.15), fov: 40 }, 0);
+      await d.say('kid', kid.face, 'kid_bye');
+      d.shot(d.front(ramu, { dist: 2.2, side: -0.8, drop: 0.25, fov: 40 }), 0);
+      await d.say('srinivas', null, 'srini_bye');
+    });
+    // (skipped: at the desk)
+    const [vx, vz] = th.spots.visitor;
+    if (Math.hypot(ramu.position.x - vx, ramu.position.z - vz) > 1) { ramu.standUp(vx, vz, 0); ramu.faceTowards(cx, cz); }
+    if (kidOn) { kidOn = false; kid.actor.root.quaternion.identity(); }
+    const [kx, kz] = th.at(-3.2, 21.0);
+    kid.place(kx, kz);
+    kid.position.y = 0;
+    kid.faceTowards(cx, cz);
+    kid.idle();
+    hooks.step(5);
+    hooks.heal?.();
+    await hooks.passed?.('m.s3.ride.passed');
+  }
+}

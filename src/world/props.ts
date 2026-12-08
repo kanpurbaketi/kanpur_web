@@ -112,6 +112,8 @@ export interface Vehicle {
   next: Link | null; blinkT: number;
   /** body lean (radians, > 0: to the left; a bike into its turn, a car's body out of it) and pitch (> 0: nose up) */
   roll: number; pitch: number;
+  /** a story's jump: lifted this far off the road (m), and pitched this much more (nose up), the story setting both */
+  lift: number; tilt: number;
   /**
    * Damage, 0..100, from the knocks it took while Ramu had it: smoke past 40, black smoke and less power past 75, dead
    * at 100. `broken`: its headlamps knocked out (a bit per lamp of LAMPS). `own`: its body as a mesh of its own (out of
@@ -437,7 +439,7 @@ export class Traffic {
         this.cars.push({
           kind: ki, slot: i, vmax: k.speed * (0.85 + Math.random() * 0.3), v: 0, heldBy: 0,
           a: 0, b: 0, link: { to: 0, off: 0, bus: false }, t: 0, len: 1, x: 0, z: 0, heading: 0, fresh: true, near: false,
-          player: false, parked: false, empty: false, dist: 0, steer: 0, sim: null, lamps: 0, dark: false, next: null, blinkT: 0, roll: 0, pitch: 0, damage: 0, broken: 0, own: null, hitT: 0, pinned: false, locked: false,
+          player: false, parked: false, empty: false, dist: 0, steer: 0, sim: null, lamps: 0, dark: false, next: null, blinkT: 0, roll: 0, pitch: 0, lift: 0, tilt: 0, damage: 0, broken: 0, own: null, hitT: 0, pinned: false, locked: false,
         });
       }
     });
@@ -622,17 +624,17 @@ export class Traffic {
 
   /** the height its wheels stand at: the road, or up on a footpath Ramu has driven it onto (near ones only: cheap enough) */
   groundY(c: Vehicle): number {
-    if (!c.near || !(c.player || c.parked || c.pinned)) return 0.05;     // the traffic keeps to the road
+    if (!c.near || !(c.player || c.parked || c.pinned)) return 0.05 + c.lift;     // the traffic keeps to the road
     const k = this.kinds[c.kind];
-    return Math.max(0.05, FOOTPATHS.under(c.x, c.z, c.heading, k.halfL * 0.8, k.halfW * 0.8));
+    return Math.max(0.05, FOOTPATHS.under(c.x, c.z, c.heading, k.halfL * 0.8, k.halfW * 0.8)) + c.lift;
   }
 
   /** The body's world matrix (leaning, pitched), as it is drawn: a bike leans about its tyres, a car's body about its springs. */
   bodyMatrix(c: Vehicle, out: THREE.Matrix4): THREE.Matrix4 {
     out.makeRotationY(c.heading).setPosition(c.x, this.groundY(c), c.z);
-    if (!c.roll && !c.pitch) return out;
-    const h = SPECS[this.kinds[c.kind].name].bike ? 0 : 0.45;
-    return out.multiply(WT.makeTranslation(0, h, 0)).multiply(WT.makeRotationZ(-c.roll)).multiply(WT.makeRotationX(-c.pitch)).multiply(WT.makeTranslation(0, -h, 0));
+    if (!c.roll && !c.pitch && !c.tilt) return out;
+    const h = SPECS[this.kinds[c.kind].name].bike && !c.tilt ? 0 : 0.45;
+    return out.multiply(WT.makeTranslation(0, h, 0)).multiply(WT.makeRotationZ(-c.roll)).multiply(WT.makeRotationX(-(c.pitch + c.tilt))).multiply(WT.makeTranslation(0, -h, 0));
   }
 
   /** going a -> b -> n: LEFT, RIGHT, or 0 (on ahead) */

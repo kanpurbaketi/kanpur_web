@@ -117,13 +117,26 @@ Every cutscene can be skipped, landing in the same end state.
 - **The sickle:** a new prop (a curved blade, a wooden handle). Thrown, it spins (12 rad/s at slow speed), the camera follows
   it as the bullet cam did, and it sticks in the shooter's chest. The Eeco crashes.
 
-### 6. The ramp jump
-- A slanted kerb (a wedge, 0.6 m high) beside the second barrier. Fast enough, the scooter leaves it on a ballistic arc
-  over the cars; slow motion in the air and a side-on camera; a landing bounce.
+### 6. The ramp jump (built)
+- The first barrier stands 70 m past the barrage's north end (just off the bridge). On the way back the sickle man is
+  250 m past its south end, and the second barrier 650 m short of the thana.
+- The second barrier: an Ambassador, a Swift and a Bolero across the road, two masked men behind them with pistols, and
+  in the left lane three planks against a pile of bricks (3.4 m long, 0.95 m up). A cutscene shows it ("Phir se!",
+  "Dada, wo takhte!", "Kas ke pakad, beta. Udna padega!").
+- Mission: up the planks, fast (over 7.5 m/s, about 27 km/h), straight at the cars. Too slow on them: a toast, and he
+  backs up and goes again (the cars and the verges are walled).
+- The jump (slow motion, 0.28): side-on, then from under the cars with the men looking up; 17 m, 2.6 m over the road at
+  its top; the landing bump and braking ("Dada... hum udd gaye!", "Bas beta, thana saamne hai.").
+- StoryBike.air(lift, tilt): a story's vehicle lifted and pitched (Vehicle.lift, tilt in the traffic's body matrix).
 
-### 7. Kohna thana
-- A made-up look for the real place: a red-and-cream single-storey building, a "थाना नवाबगंज" board, a yard with a gate,
-  a jeep, constables.
+### 7. Kohna thana (built: src/world/kohnaThana.ts)
+- From the user's Street View: the cream-yellow compound wall on Kohna Avenue with posters, the gate with the board on
+  two black posts (red, cream and blue: थाना कोहना, पुलिस कमिश्नरेट कानपुर नगर, two made-up phone numbers), the
+  tin-roofed shed, the single-storey thana with its verandah and duty desk, neem trees, the white police Bolero (stripe,
+  light bar), a navy one with a soft top, bikes along the wall. The city's houses are kept off its ground.
+- The scene: he pulls up at the gate; he and the boy walk in to the desk; the constable (the guard's body in khaki:
+  the police_khaki look, make_variants.py) hears it, keeps the boy, gives the reward (Rs 5,000) and a bandage (the life
+  bar full). "Mission passed" card (StoryHooks.passed). Test starts: from=6 (the jump), from=7 (the thana).
 
 ### 8. Mission 3: the ride home
 - **Prakhar Hospital** gets a front in Harsh Nagar (a fictional board, as the map's hospitals have), with the scooter

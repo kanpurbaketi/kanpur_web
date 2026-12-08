@@ -36,6 +36,10 @@ export interface StoryHooks {
   done(toastKey?: string, big?: boolean): void | Promise<void>;
   /** a toast on the way (a part done) */
   note(toastKey: string): void;
+  /** the "mission passed" card on the way (a mission done, the stage going on), its line `subKey`; done when it has gone */
+  passed?(subKey: string): Promise<void>;
+  /** the life bar full again (a bandage) */
+  heal?(): void;
   /** hurt him (a blow in a story fight: the life bar, the flinch) */
   hurt?(n: number): void;
   /** laid out (the life bar ran out): up again by himself after a moment */
@@ -72,6 +76,8 @@ export interface StoryBike {
   knock(side: number, keep: number): void;
   /** its kind (the rider's seats) */
   readonly kind: string;
+  /** off the road (a jump, scripted): lifted `lift` m and pitched `tilt` rad nose up; (0, 0) back on its wheels */
+  air?(lift: number, tilt: number): void;
 }
 
 export interface Combat {

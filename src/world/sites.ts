@@ -13,6 +13,7 @@ import { BsPark } from './bsPark';
 import { dressHarshNagar, harshNagarGround } from './harshNagar';
 import { AtalGhat } from './atalGhat';
 import { Barrage } from './barrage';
+import { KohnaThana } from './kohnaThana';
 import { Ganga } from './ganga';
 import type { CityOpts, GroundTint } from './city';
 import { buildChandraGupta, dressChandraGupta } from './chandraGupta';
@@ -61,6 +62,8 @@ export interface SiteBuild {
   /** stage 3: the ghat and the barrage */
   ghat?: AtalGhat;
   barrage?: Barrage;
+  /** stage 3: Thana Kohna, where the boy is taken */
+  thana?: KohnaThana;
   /** what moves on its own every frame (the river's ripples) */
   update?(dt: number): void;
   /** vehicles to stand at the kerb, locked (Traffic.pin) */
@@ -71,7 +74,7 @@ export interface SiteBuild {
 
 /** stage 3: the river's outlines, taken out of the map's water by dress (the city leaves its ground open there) */
 let gangaRings: P2[][] = [];
-let ghat: AtalGhat | null = null, barrage: Barrage | null = null;
+let ghat: AtalGhat | null = null, barrage: Barrage | null = null, thana: KohnaThana | null = null;
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
 
@@ -119,11 +122,13 @@ SITES.atal_ghat = {
     gangaRings = Ganga.take(map);
     ghat = AtalGhat.fromMap(map, gangaRings);
     barrage = Barrage.fromMap(map);
+    thana = KohnaThana.fromMap(map);
     const off = (x: number, z: number) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z);
-    map.buildings = map.buildings.filter((b) => { const [x, z] = centroid(b.pts); return !off(x, z); });
+    // (the thana: any house with a corner in its compound goes, not only those centred in it)
+    map.buildings = map.buildings.filter((b) => { const [x, z] = centroid(b.pts); return !off(x, z) && !b.pts.some(([px, pz]) => thana?.grounds(px, pz)); });
   },
   get city() { return { holes: gangaRings }; },
-  clear: () => (x, z) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z),
+  clear: () => (x, z) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z) || !!thana?.grounds(x, z),
   // on the ghat's promenade by the tea stall (the river in front)
   spawn: (map) => { const t = ghat?.spots.tea; if (t) return [t[0], t[1], 0]; const g = map.landmarks.atal_ghat; return g ? [g[0], g[1], 0] : null; },
   build: () => {
@@ -132,8 +137,10 @@ SITES.atal_ghat = {
     group.add(ganga.group);
     if (ghat) group.add(ghat.group);
     if (barrage) group.add(barrage.group);
+    if (thana) group.add(thana.group);
     return {
-      group, walls: [...(ghat?.walls ?? []), ...(barrage?.walls ?? [])], floors: [...(ghat?.floors ?? [])], ganga, ghat: ghat ?? undefined, barrage: barrage ?? undefined,
+      group, walls: [...(ghat?.walls ?? []), ...(barrage?.walls ?? []), ...(thana?.walls ?? [])], floors: [...(ghat?.floors ?? [])], ganga, ghat: ghat ?? undefined, barrage: barrage ?? undefined,
+      thana: thana ?? undefined,
       update: (dt) => { ganga.update(dt); ghat?.update(dt); barrage?.update(dt); },
     };
   },

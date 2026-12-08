@@ -519,7 +519,8 @@ let guards = 0;
  one (his own face: the stout one's looks are painted for another body); whoever asks for them still has 'security'.
 */
 export async function makeActors(name: RigName, n: number, lite = false, pick?: string[]): Promise<Actor[]> {
-  if (name !== 'security') return makeKind(name, n, lite, pick);
+  // (one guard in a look asked for by name, e.g. stage 3's constable in khaki: the stout body, the look on it)
+  if (name !== 'security' || (pick && n === 1)) return makeKind(name, n, lite, pick);
   const stout: number[] = [], thin: number[] = [];
   for (let i = 0; i < n; i++) (guards++ % 2 ? thin : stout).push(i);
   const [a, b] = await Promise.all([

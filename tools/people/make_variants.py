@@ -370,6 +370,18 @@ def security():
     p.grey(o, 1.0, beard_all * (0.55 + 0.45 * (p.grain > 0.35)))     # salt and pepper
     p.tan(o, 1.05)
     looks.append(('security_d', p.save(o, 'security_d')))
+
+    # the police constable (stage 3, Thana Kohna): the same man in khaki, the uniform's blues (the pale shirt, the navy
+    # trousers and cap) all one khaki, its folds kept; not in actors.ts's LOOKS (no guard is a policeman by chance):
+    # asked for by name
+    o = p.src.copy()
+    p.tan(o, 0.85)
+    c = o
+    blue = ramp(c[..., 2] - c[..., 0], 0.03, 0.10)                 # (the islands' padding too: no blue at the seams)
+    t = ramp(luma(c), 0.04, 0.55) ** 0.6
+    khaki = col(112, 94, 60)[None, None] * (1 - t[..., None]) + col(204, 180, 128)[None, None] * t[..., None]
+    o += (khaki - o) * blue[..., None]
+    looks.append(('police_khaki', p.save(o, 'police_khaki')))
     return p, looks
 
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Ramu } from '../../player/ramu';
 import { makeActors, type Actor } from '../../world/actors';
+import type { KohnaThana } from '../../world/kohnaThana';
 import type { AtalGhat } from '../../world/atalGhat';
 import type { Barrage } from '../../world/barrage';
 import { LEVEL, type Ganga } from '../../world/ganga';
@@ -43,7 +44,7 @@ const KID_FLOAT = 0.94;
 /** the Eeco's model: front +z */
 const VAN_SEAT = new THREE.Vector3(1.3, 0, -0.35);
 
-export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: Barrage, ganga: Ganga, map: MapData, hooks: StoryHooks, from = 0): Promise<void> {
+export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: Barrage, ganga: Ganga, map: MapData, hooks: StoryHooks, from = 0, thana: KohnaThana | null = null): Promise<void> {
   const world = ghat.group.parent!;
   const splash = new Splashes();
   world.add(splash.group);
@@ -214,7 +215,7 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
   } else kidState = 'out';
 
   // ---- mission 2: to the police on the scooter (stage3b.ts)
-  await ride(d, ramu, { ghat, barrage, map, kid, van, men, menVisible }, hooks, from);
+  await ride(d, ramu, { ghat, barrage, map, kid, van, men, menVisible, thana }, hooks, from);
 }
 
 interface OpeningCast {

@@ -7,7 +7,7 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 
 export const STAGES = 10;                 // stage cards
 /** the stages open to every player, whatever the admin has unlocked for them */
-export const OPEN_STAGES = [1, 2];
+export const OPEN_STAGES = [1, 2, 3];
 /** a player's stages: those open to everyone and those the admin unlocked for them */
 export function unlockedOf(u: { unlocked: number[] }): number[] {
   return [...new Set([...OPEN_STAGES, ...u.unlocked])].sort((a, b) => a - b);

@@ -45,7 +45,7 @@ export function exploring(): number {
 /** the worlds to explore: one card per built stage that has its own (the unlocked ones can be entered), and a way out */
 export function exploreView(): HTMLElement {
   const wrap = el('div', 'sh-stages');
-  const unlocked = new Set(account.me?.unlocked ?? [1, 2]);
+  const unlocked = new Set(account.me?.unlocked ?? [1, 2, 3]);
   const here = exploring();
   for (const s of STAGES) {
     if (!s.built || !s.area) continue;
@@ -82,7 +82,7 @@ export function goFree(msg?: string, n?: number): void {
 /** 10 cards: the unlocked ones can be played (a built one starts, one not built yet says so), the rest are locked */
 export function stagesView(opts: { current?: number; done?: Set<number>; onMsg: (m: string) => void }): HTMLElement {
   const wrap = el('div', 'sh-stages');
-  const unlocked = new Set(account.me?.unlocked ?? [1, 2]);   // signed out: what every player has (api/_lib/users.ts OPEN_STAGES)
+  const unlocked = new Set(account.me?.unlocked ?? [1, 2, 3]);   // signed out: what every player has (api/_lib/users.ts OPEN_STAGES)
   for (const s of STAGES) {
     const open = unlocked.has(s.n), here = s.n === opts.current;
     const b = el('button', 'sh-stage' + (open ? '' : ' locked') + (here ? ' here' : ''));

@@ -1,5 +1,5 @@
 /*
- The game's stages. Stage 1 is open to every player; the admin opens others for a player (admin.html → Players).
+ The game's stages. Stages 1-3 are open to every player (api/_lib/users.ts OPEN_STAGES); the admin opens others for a player (admin.html → Players).
  Only the built ones can be played: an unlocked stage that isn't built yet says so.
  Titles, descriptions and goals are i18n keys (stage.<n>.title / .desc / .goal).
 */

@@ -195,3 +195,47 @@ uniform float time;`)
   };
   return mat;
 }
+
+/** a lump of a shrub: x, y, z of its middle, its radius, 0..1 for its shade */
+export type ShrubLump = [number, number, number, number, number];
+
+/**
+ * Shrubs and hedges (planters, beds): lumps of the trees' leaf cards, each card's normal out from its lump's middle and
+ * darker toward it, so a bed reads as leaves rather than as green balls. One mesh for all of them.
+ */
+export function makeShrubs(lumps: ShrubLump[]): THREE.Mesh | null {
+  if (!lumps.length) return null;
+  const rnd = rng(0.53);
+  const parts: THREE.BufferGeometry[] = [];
+  const e = new THREE.Euler(), mtx = new THREE.Matrix4(), n = new THREE.Vector3(), tint = new THREE.Color();
+  for (const [cx, cy, cz, r, shade] of lumps) {
+    tint.setHSL(0.25 + shade * 0.06, 0.45 + shade * 0.15, 0.42 + shade * 0.12);
+    const cards = Math.max(6, Math.round(r * r * 60 * CARD_SCALE));
+    for (let i = 0; i < cards; i++) {
+      let x, y, z;
+      do { x = rnd() * 2 - 1; y = rnd() * 2 - 1; z = rnd() * 2 - 1; } while (x * x + y * y + z * z > 1);
+      const k = 0.45 + 0.55 * Math.cbrt(rnd()), l = Math.hypot(x, y, z) || 1;
+      const px = cx + (x / l) * k * r, py = cy + (y / l) * k * r * 0.8, pz = cz + (z / l) * k * r;
+      const s = r * (0.7 + rnd() * 0.4);
+      const g = new THREE.PlaneGeometry(s, s);
+      e.set(rnd() * Math.PI, rnd() * Math.PI * 2, rnd() * Math.PI);
+      g.applyMatrix4(mtx.makeRotationFromEuler(e).setPosition(px, py, pz));
+      const P = g.getAttribute('position'), N = g.getAttribute('normal');
+      const cols: number[] = [];
+      for (let j = 0; j < P.count; j++) {
+        n.set(P.getX(j) - cx, (P.getY(j) - cy) * 1.25, P.getZ(j) - cz);
+        const d = Math.min(1, n.length() / r);
+        n.normalize().lerp(UP, 0.3).normalize();
+        N.setXYZ(j, n.x, n.y, n.z);
+        const ao = 0.4 + 0.45 * d + 0.15 * Math.max(0, (P.getY(j) - cy) / r);
+        cols.push(tint.r * ao * 2.2, tint.g * ao * 2.2, tint.b * ao * 2.2);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      parts.push(g);
+    }
+  }
+  const m = new THREE.Mesh(mergeGeometries(parts)!, leafMaterial());
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}

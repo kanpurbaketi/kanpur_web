@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { grimeMat } from './grime';
 import { waterNormal } from './textures';
 import { pointInPoly, signedArea, type MapData, type P2 } from './types';
 
@@ -148,7 +149,7 @@ export class Ganga {
   private bedMesh(): THREE.Mesh {
     const n = this.nx, pos: number[] = [], col: number[] = [], idx: number[] = [];
     const vid = new Int32Array(this.nx * this.nz).fill(-1);
-    const mud = new THREE.Color('#6d604c'), wet = new THREE.Color('#4a4436'), deep = new THREE.Color('#3a3a30'), c = new THREE.Color();
+    const mud = new THREE.Color('#857a66'), wet = new THREE.Color('#5d5545'), deep = new THREE.Color('#3a3a30'), c = new THREE.Color();
     const vert = (i: number, j: number) => {
       const k = j * n + i;
       if (vid[k] >= 0) return vid[k];
@@ -173,7 +174,8 @@ export class Ganga {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
+    // silt: patchy, cracked where it has dried, the river's line on it
+    const m = new THREE.Mesh(g, grimeMat({ vertexColors: true, roughness: 0.97 }, { dirt: 0.8, streak: 0, crack: 0.8, grain: 0.7, water: LEVEL }));
     m.receiveShadow = true;
     m.name = 'ganga_bed';
     return m;

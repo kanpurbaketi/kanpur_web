@@ -52,7 +52,7 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
   const G = (u: number, v: number, y = 0) => { const [x, z] = ghat.at(u, v); return new THREE.Vector3(x, y, z); };
 
   // ---- the cast: three friends, the boy, the van (the masked men are Daakus: they shoot)
-  const [[f1], [f2], [f3], [kidA]] = await Promise.all([makeActors('uncle', 1), makeActors('buddha', 1), makeActors('anchor', 1), makeActors('kid', 1)]);
+  const [[f1], [f2], [f3], [kidA]] = await Promise.all([makeActors('uncle', 1, false, ['']), makeActors('buddha', 1), makeActors('uncle', 1, false, ['uncle_e']), makeActors('kid', 1)]);
   const friends = [f1, f2, f3].map((a) => { world.add(a.root); return new Person(a, 0, 0, 0, 0); });
   world.add(kidA.root);
   kidA.root.scale.setScalar(KID_SCALE);
@@ -144,7 +144,7 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
     kid.faceTowards(ramu.position.x, ramu.position.z);
     kid.idle();
   };
-  if (import.meta.env.DEV) (window as unknown as { __s3: unknown }).__s3 = { kid: kidA.root, kidPos, get state() { return kidState; }, men };
+  if (import.meta.env.DEV) (window as unknown as { __s3: unknown }).__s3 = { kid: kidA.root, kidPos, ghat, get state() { return kidState; }, men };
   const kidCrying = () => {
     kidPos.copy(G(KID_U, KID_V));
     kid.visible = true;

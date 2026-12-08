@@ -271,12 +271,12 @@ function heavyWheel(seg: number, detail: boolean): PBRPart[] {
 /** One car as a group of meshes; the paint material is copied so each car can have its own colour. */
 export function cloneCar(parts: PBRPart[], paint: string): THREE.Group {
   const g = new THREE.Group();
-  for (const { geo, mat } of parts) {
+  for (const { geo, mat, wheel } of parts) {
     let m = mat;
     if (mat.name === 'paint') {
       m = mat.clone();
       m.color.set(paint);
-    } else if (mat.map) {
+    } else if (mat.map && !(wheel && wheel !== 'wheel_bars')) {      // (a wheel keeps its own colours: the tyre is not painted)
       m = mat.clone();                       // a photo-textured model: tint it lightly toward the colour asked for
       m.color.set(paint).lerp(new THREE.Color('#ffffff'), 0.55);
     }

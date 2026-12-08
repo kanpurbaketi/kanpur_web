@@ -216,6 +216,8 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   const bombs = new Bombs();
   const solid = hooks.solid?.();
   if (solid) bombs.floor = (x, z) => solid.floorAt(x, z, 1);
+  // the boy walks on what is under him (the ghat's steps going down to the water, the promenade)
+  if (solid) kid.floor = (x, z) => solid.floorAt(x, z, kid.position.y + 0.6);
   world.add(bombs.group);
   d.frame.add((dt) => { bombs.update(dt); bomber.update(dt); });
   // he faces the scooter (in the van's frame)

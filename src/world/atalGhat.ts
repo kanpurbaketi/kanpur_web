@@ -99,6 +99,11 @@ export class AtalGhat {
     const [u, v] = this.local(x, z);
     return u > U0 - 1 && u < U1 + 1 && v > -12 && v < STEPS * TREAD + 10;      // (inland too: the river's depth grid is 8 m)
   }
+  /** the promenade, inland of the edge: solid ground (the river's outline wanders in under it) */
+  land(x: number, z: number): boolean {
+    const [u, v] = this.local(x, z);
+    return u > -62 && u < 70 && v > PARK_V - 8 && v < 0;
+  }
   /** the ghat's grounds (the city keeps its houses and trees off them) */
   grounds(x: number, z: number): boolean {
     const [u, v] = this.local(x, z);
@@ -117,6 +122,8 @@ export class AtalGhat {
     // ---- the grounds: the parking (concrete), the promenade (red and grey tiles in a big check), a path to the gate
     this.box(g, 4, (GATE_V + PARK_V) / 2, 0, 0.04, 70, -PARK_V + GATE_V, '#a7a194');
     this.group.add(this.paving(-50, 60, GATE_V + 0.2, -0.5));
+    // the promenade's river edge: a solid coping from the paving to the top step, down to the bed (no gap to fall in)
+    this.box(g, 5, -0.25, -10.6, 0.06, 110, 0.5, CREAM);
     // ---- the riverside railing (stainless, three rails), open over the steps; a low kerb under it
     for (const [u0, u1] of [[-50, U0], [U1, 60]] as [number, number][]) {
       this.box(g, (u0 + u1) / 2, -0.3, 0, 0.3, u1 - u0, 0.35, CREAM);

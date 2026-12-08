@@ -207,7 +207,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     scene.add(built.group);
     for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0 || !!w.bullet, w.camH, w.thin, w.base);
     for (const f of built.floors) world.addFloor(f);
-    if (built.ganga) { const g = built.ganga; world.ground = (x, z) => g.heightAt(x, z); }
+    if (built.ganga) { const g = built.ganga, gh = built.ghat; world.ground = (x, z) => (gh?.land(x, z) ? 0 : g.heightAt(x, z)); }
   }
   // stage 3: he swims in the Ganga; under its surface the world goes murky green-brown, close
   let underwater: (() => void) | null = null;
@@ -245,7 +245,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);
   scene.add(ramu.root);
   if (params.has('debug')) (window as unknown as { __ramu: Ramu }).__ramu = ramu;   // for test scripts
-  if (built?.ganga) { const g = built.ganga; ramu.water = { level: GANGA_LEVEL, on: (x, z) => g.onRiver(x, z) }; }
+  if (built?.ganga) { const g = built.ganga, gh = built.ghat; ramu.water = { level: GANGA_LEVEL, on: (x, z) => g.onRiver(x, z) && !gh?.land(x, z) }; }
   // Crowd size comes from the admin portal (admin.html); ?peds=N overrides it for testing.
   const forced = params.has('peds') ? Number(params.get('peds')) || 0 : null;
   // half on touch devices; stage 1's corridor is busier than a street (it is the way to the mela)

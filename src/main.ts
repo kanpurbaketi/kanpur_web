@@ -219,6 +219,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
       const p = camera.position, now = p.y < GANGA_LEVEL - 0.02 && g.onRiver(p.x, p.z);
       if (now === was) return;
       was = now;
+      if (now) { air.c.copy(fog.color); air.d = fog.density; air.bg.copy(scene.background as THREE.Color); }   // (the air as it is now: the evening's)
       fog.color.copy(now ? murk : air.c);
       fog.density = now ? 0.16 : air.d;
       (scene.background as THREE.Color).copy(now ? murk : air.bg);
@@ -579,7 +580,7 @@ void main() {
     composer.addPass(new OutputPass());
   }
 
-  // stage 2's evening: the light goes from what it was built with (day) through dusk to night as the story's level
+  // stage 2's evening (and stage 3's sunset, held at 0.5): the light goes from what it was built with (day) through dusk to night as the story's level
   // rises (night.ts setNightLevel): the sun sinks red in the west and becomes the moon, the sky and haze darken, the
   // street lamps, their pools and the lit windows come on, the crickets take over from the birds
   if (DUSK) {

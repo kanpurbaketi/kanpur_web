@@ -581,7 +581,7 @@ const EN = {
   'm.s2.end': 'The end: Sharma ji\'s thanks',
   // stage 3: Srinivas at Atal Ghat (plans/14-stage3-srinivas.md)
   'stage.3.title': 'Har Har Mahadev',
-  'stage.3.desc': 'A quiet morning: Srinivas, Ramu\'s and Vicky\'s father, has tea with his friends on Atal Ghat, by the Ganga. Then an Eeco stops on the barrage, and two masked men throw a schoolboy into the river.',
+  'stage.3.desc': 'A quiet evening, the sun going down: Srinivas, Ramu\'s and Vicky\'s father, has tea with his friends on Atal Ghat, by the Ganga. Then an Eeco stops on the barrage, and two masked men throw a schoolboy into the river.',
   'stage.3.goal': 'Save the boy and get him to the police',
   'stage.3.step1': 'Swim out to the boy, dive for him and bring him back to the ghat',
   'stage.3.step2': 'Take him on your scooter to Kohna thana, the masked men behind you',
@@ -1254,7 +1254,7 @@ const HI: Record<Key, string> = {
   'story.s2.done': 'शर्मा जी सुरक्षित, और विक्की अब उनका आदमी',
   'm.s2.end': 'अंत: शर्मा जी का शुक्रिया',
   'stage.3.title': 'हर हर महादेव',
-  'stage.3.desc': 'एक शांत सुबह: रामू और विक्की के पिता श्रीनिवास अटल घाट पर गंगा किनारे दोस्तों के साथ चाय पी रहे हैं। तभी बैराज पर एक ईको रुकती है, और नकाब पहने दो आदमी एक स्कूली बच्चे को नदी में फेंक देते हैं।',
+  'stage.3.desc': 'एक शांत शाम, सूरज ढलता हुआ: रामू और विक्की के पिता श्रीनिवास अटल घाट पर गंगा किनारे दोस्तों के साथ चाय पी रहे हैं। तभी बैराज पर एक ईको रुकती है, और नकाब पहने दो आदमी एक स्कूली बच्चे को नदी में फेंक देते हैं।',
   'stage.3.goal': 'बच्चे को बचाओ और पुलिस तक पहुँचाओ',
   'stage.3.step1': 'तैरकर बच्चे तक पहुँचो, डुबकी लगाकर उसे पकड़ो और घाट पर वापस लाओ',
   'stage.3.step2': 'उसे स्कूटर पर बैठाकर कोहना थाने ले जाओ, नकाबपोश पीछे हैं',

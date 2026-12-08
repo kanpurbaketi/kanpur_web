@@ -12,17 +12,17 @@ import * as THREE from 'three';
 const q = new URLSearchParams(location.search);
 /** stage 2, or its world in Explore world (?explore=2) */
 const STAGE2 = q.get('stage') === '2' || (!q.has('stage') && q.get('explore') === '2');
-/** stage 3 (Srinivas at Atal Ghat) plays in the morning */
+/** stage 3 (Srinivas at Atal Ghat) plays in the evening, the sun just setting */
 const STAGE3 = q.get('stage') === '3' || (!q.has('stage') && q.get('explore') === '3');
 export const NIGHT = q.get('time') !== 'day' && !STAGE2 && !STAGE3;
-/** stage 2's early morning (and stage 3's): a low sun from the east, a warm haze (the day's lighting otherwise) */
-export const DAWN = !NIGHT && (STAGE2 || STAGE3) && q.get('time') !== 'day';
+/** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
+export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';
 export const nightUniform = { value: NIGHT ? 1 : 0 };
 /** stage 2 goes from day to night inside the stage (part 2): its night-time things are built too, and come up with the
  night's level (setNightLevel) instead of being there or not from the start */
-export const DUSK = STAGE2;
-/** how far into the night (0 day, 0.5 dusk, 1 night); fixed at 0 or 1 except in stage 2 */
-export const nightLevel = { value: NIGHT ? 1 : 0 };
+export const DUSK = STAGE2 || (STAGE3 && q.get('time') !== 'day');
+/** how far into the night (0 day, 0.5 dusk, 1 night): stage 3 held at sunset (0.5); stage 2's changes as it goes */
+export const nightLevel = { value: NIGHT ? 1 : STAGE3 && DUSK ? 0.5 : 0 };
 const levelListeners: ((k: number) => void)[] = [];
 /** call `f` with the night's level now and whenever it changes */
 export function onNightLevel(f: (k: number) => void): void { levelListeners.push(f); f(nightLevel.value); }

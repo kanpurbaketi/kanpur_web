@@ -15,7 +15,7 @@ User decisions:
 - **Srinivas's model** is the user's `assets/shreeniwas/shreeniwas_rigged.fbx` (with its textures in `shreeniwas.zip`).
 - **Swim clips:** the user downloads them from Mixamo (list below).
 - **Mission 3:** he rides home on his scooter.
-- **Time of day** (my pick, not asked): morning. Tea at the ghat, and the kid is in school uniform.
+- **Time of day** (the user's): evening, just at sunset (night.ts: stage 3 held at the dusk level, 0.5). Evening tea at the ghat; the boy still in his school uniform.
 
 ## Where it is
 | Place | Where | Source |

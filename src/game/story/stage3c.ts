@@ -5,6 +5,7 @@ import type { Director } from './director';
 import type { StoryHooks } from './stage1';
 import { RoadPath } from './roadPath';
 import { Bandage } from '../../world/bandage';
+import { buildEidgahRow } from '../../world/eidgahRow';
 import { buildHome, HOME_DOOR, HOME_START } from '../../world/srinivasHome';
 
 /*
@@ -16,6 +17,7 @@ import { buildHome, HOME_DOOR, HOME_START } from '../../world/srinivasHome';
 export async function stage3Home(d: Director, ramu: Ramu, map: MapData, hooks: StoryHooks, scene: THREE.Object3D): Promise<void> {
   const solid = hooks.solid?.() ?? null;
   scene.add(buildHome(solid));
+  scene.add(buildEidgahRow(solid));
   // the bandage, put on the forearm each frame (after the clip)
   const bandage = new Bandage(ramu.root);
   scene.add(bandage.mesh);

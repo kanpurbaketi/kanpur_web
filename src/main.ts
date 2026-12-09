@@ -45,6 +45,7 @@ import { account } from './game/account';
 import { stage as stageOf, partArea, partOf, type Stage } from './game/stages';
 import { stage3Home } from './game/story/stage3c';
 import { clearHomeGround, HOME_START } from './world/srinivasHome';
+import { clearEidgahRow } from './world/eidgahRow';
 import { ageCheck, goFree, guardBack, introCard, loadingFailed, loadingScreen, passedCard, toast, UserChip } from './ui/shell';
 import { Director } from './game/story/director';
 import { stage1 } from './game/story/stage1';
@@ -106,7 +107,6 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
-  if (home2) clearHomeGround(map);                     // (Srinivas's house stands there)
   const site = siteOf(map.area);
   if (site.mela) {
     map.roads = clipRoadsToMela(map.roads);   // no park path across the mela ground
@@ -165,6 +165,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
 
   const t0 = performance.now();
   site.dress?.(map);
+  if (home2) { clearHomeGround(map); clearEidgahRow(map); }   // (Srinivas's house and his lane stand there)
   const city = new City(map, site.clear?.(map) ?? null, site.ground?.(map) ?? null, site.city);
   if (params.has('debug')) Object.assign(window, { __city: city, __map: map });   // for test scripts
   scene.add(city.group);

@@ -26,7 +26,7 @@ export function clearHomeGround(map: MapData): void {
   });
 }
 
-const canvasTex = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void): THREE.CanvasTexture => {
+export const canvasTex = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void): THREE.CanvasTexture => {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d')!);
@@ -37,7 +37,7 @@ const canvasTex = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => 
 };
 
 /** painted brick: courses showing through the paint, the paint worn and stained low down */
-const brick = (base: string): THREE.CanvasTexture => canvasTex(256, 256, (x) => {
+export const brick = (base: string): THREE.CanvasTexture => canvasTex(256, 256, (x) => {
   x.fillStyle = base; x.fillRect(0, 0, 256, 256);
   for (let r = 0; r < 32; r++) {
     x.fillStyle = 'rgba(40,10,5,0.22)'; x.fillRect(0, r * 8 + 7, 256, 1);
@@ -50,7 +50,7 @@ const brick = (base: string): THREE.CanvasTexture => canvasTex(256, 256, (x) => 
 });
 
 /** plain plaster in a colour, blotched, a little dirt run down from the top */
-const plaster = (base: string, seed = 1): THREE.CanvasTexture => canvasTex(256, 256, (x) => {
+export const plaster = (base: string, seed = 1): THREE.CanvasTexture => canvasTex(256, 256, (x) => {
   x.fillStyle = base; x.fillRect(0, 0, 256, 256);
   let s = seed;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -90,7 +90,7 @@ const doorTex = (): THREE.CanvasTexture => canvasTex(128, 256, (x) => {
 });
 
 /** a saffron flag on a bamboo stick */
-const flag = (h: number, lean: number): THREE.Group => {
+export const flag = (h: number, lean: number): THREE.Group => {
   const g = new THREE.Group();
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, h, 5), new THREE.MeshStandardMaterial({ color: '#9b8458', roughness: 1 }));
   stick.position.y = h / 2;
@@ -174,25 +174,7 @@ export function buildHome(world: CollisionWorld | null): THREE.Group {
     f.rotation.y = Math.PI / 2;
     g.add(f);
   }
-  // a peepal's trunk beside it (the lane's big tree), whitewashed at its foot on a round platform
-  {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 5.5, 9), new THREE.MeshStandardMaterial({ color: '#6d5a48', roughness: 1 }));
-    trunk.position.set(W + 0.9, 2.75, -0.4);
-    trunk.castShadow = true;
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 1.2, 9), new THREE.MeshStandardMaterial({ color: '#ece9e2', roughness: 1 }));
-    foot.position.set(W + 0.9, 0.6, -0.4);
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.35, 0.45, 14), new THREE.MeshStandardMaterial({ color: '#bfb9c9', roughness: 1 }));
-    plinth.position.set(W + 0.9, 0.22, -0.4);
-    g.add(trunk, foot, plinth);
-    const leaves = new THREE.MeshStandardMaterial({ color: '#4f6e32', roughness: 1 });
-    for (let i = 0; i < 9; i++) {
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6 + Math.random() * 0.9, 1), leaves);
-      c.position.set(W + 0.9 + (Math.random() - 0.5) * 5, 6 + Math.random() * 2.2, -0.4 + (Math.random() - 0.5) * 5);
-      c.castShadow = true;
-      g.add(c);
-    }
-    world?.addPost(x0 + W + 0.9, z0 - 0.4, 1.3, 0.45, 0);
-  }
+  // (the peepal beside it: eidgahRow.ts)
   world?.addWall(HOME_RING, 6.4, false);
   void D;
   return g;

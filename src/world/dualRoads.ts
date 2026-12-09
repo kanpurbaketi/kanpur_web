@@ -150,7 +150,7 @@ function medianCentres(map: MapData): P2[][] {
 }
 
 /** a polyline's piece from s0 to s1 m along it */
-function cut(line: P2[], s0: number, s1: number): P2[] {
+export function cut(line: P2[], s0: number, s1: number): P2[] {
   const out: P2[] = [];
   let acc = 0;
   for (let i = 1; i < line.length; i++) {
@@ -168,10 +168,10 @@ function cut(line: P2[], s0: number, s1: number): P2[] {
   }
   return out;
 }
-const lengthOf = (line: P2[]) => line.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
+export const lengthOf = (line: P2[]) => line.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
 
 /** stretches [s0, s1] of a line (sampled every `step` m) where ok() holds, at least `min` long */
-function stretches(line: P2[], step: number, min: number, ok: (x: number, z: number, dx: number, dz: number) => boolean): [number, number][] {
+export function stretches(line: P2[], step: number, min: number, ok: (x: number, z: number, dx: number, dz: number) => boolean): [number, number][] {
   const out: [number, number][] = [];
   let s = 0, start = -1;
   walkAlong(line, step, (x, z, dx, dz) => {

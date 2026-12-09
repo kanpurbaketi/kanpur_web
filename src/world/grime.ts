@@ -14,6 +14,10 @@ export interface Grime {
   grain?: number;
   /** bare brick: red bricks in mortar, laid in courses (world-space), under the wear */
   brick?: boolean;
+  /** the surface out of true: pitted, worn, uneven to the light (bumps in the normal), 0..2 */
+  bump?: number;
+  /** worn arrises: the bevelled edges of blocks (roughBox) rubbed pale, 0..1 */
+  edge?: number;
 }
 
 /**
@@ -32,6 +36,8 @@ export function grimeMat(params: THREE.MeshStandardMaterialParameters, o: Grime 
     gWater: { value: o.water ?? -1e4 },
     gGrain: { value: o.grain ?? 0.5 },
     gBrick: { value: o.brick ? 1 : 0 },
+    gBump: { value: o.bump ?? 1 },
+    gEdge: { value: o.edge ?? 0.6 },
   };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -51,9 +57,19 @@ varying vec3 gN;`)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D gTex;
-uniform float gDirt, gStreak, gCrack, gWater, gGrain, gBrick;
+uniform float gDirt, gStreak, gCrack, gWater, gGrain, gBrick, gBump, gEdge;
 varying vec3 gW;
-varying vec3 gN;`)
+varying vec3 gN;
+// the surface's height (m) at p, for the bumps: pits and swells, the grit, the mortar's joints sunk in
+float gHeight(vec2 p) {
+  float h = texture2D(gTex, p / 2.7 + 0.31).g * 0.0035 + texture2D(gTex, p / 0.9 + 0.7).r * 0.003 + texture2D(gTex, p / 0.23 + 0.11).r * 0.0024;
+  if (gBrick > 0.5) {
+    float row = floor(p.y / 0.075);
+    vec2 f = vec2(fract(p.x / 0.23 + mod(row, 2.0) * 0.5), fract(p.y / 0.075));
+    h -= max(1.0 - smoothstep(0.0, 0.07, f.x), 1.0 - smoothstep(0.0, 0.16, f.y)) * 0.008;
+  }
+  return h;
+}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec3 an = abs(gN);
@@ -90,6 +106,23 @@ varying vec3 gN;`)
   float wl = 1.0 - smoothstep(edge - 0.35, edge + 0.15, gW.y);
   vec3 silt = pow(mix(vec3(0.42, 0.39, 0.32), vec3(0.3, 0.34, 0.22), smoothstep(gWater + 0.5, gWater - 0.3, gW.y)), vec3(2.2));
   diffuseColor.rgb = mix(diffuseColor.rgb, silt * (0.8 + 0.4 * big), wl * 0.85);
+  // the arrises (a block's bevels, between its top and its sides) rubbed pale and dusty, in patches
+  float bev = smoothstep(0.3, 0.55, min(an.y, max(an.x, an.z)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.22 + vec3(0.025, 0.022, 0.018), bev * gEdge * (0.5 + 0.7 * mid));
+}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (gBump > 0.0) {
+  // the face's plane in the world (as the colour's projection), the height's slope across it, the normal tipped by it
+  vec3 an = abs(gN);
+  vec3 T, B; vec2 p;
+  if (an.y > 0.6) { p = gW.xz; T = vec3(1.0, 0.0, 0.0); B = vec3(0.0, 0.0, 1.0); }
+  else if (an.x > an.z) { p = gW.zy; T = vec3(0.0, 0.0, 1.0); B = vec3(0.0, 1.0, 0.0); }
+  else { p = gW.xy; T = vec3(1.0, 0.0, 0.0); B = vec3(0.0, 1.0, 0.0); }
+  const float e = 0.02;
+  float h0 = gHeight(p);
+  vec2 sl = vec2(gHeight(p + vec2(e, 0.0)) - h0, gHeight(p + vec2(0.0, e)) - h0) / e;
+  vec3 tip = (T * sl.x + B * sl.y) * gBump * 4.0;
+  normal = normalize(normal - (viewMatrix * vec4(tip, 0.0)).xyz);
 }`);
   };
   mat.customProgramCacheKey = () => 'grime';

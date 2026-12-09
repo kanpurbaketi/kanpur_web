@@ -12,6 +12,9 @@ import * as THREE from 'three';
 import { BsPark } from './bsPark';
 import { dressHarshNagar, harshNagarGround } from './harshNagar';
 import { AtalGhat } from './atalGhat';
+import { approachLine, buildGhatRoad } from './ghatRoad';
+import { buildPylons, towerSpots } from './pylons';
+import { pointInPoly } from './types';
 import { Barrage } from './barrage';
 import { KohnaThana } from './kohnaThana';
 import { Ganga } from './ganga';
@@ -75,6 +78,8 @@ export interface SiteBuild {
 /** stage 3: the river's outlines, taken out of the map's water by dress (the city leaves its ground open there) */
 let gangaRings: P2[][] = [];
 let ghat: AtalGhat | null = null, barrage: Barrage | null = null, thana: KohnaThana | null = null;
+/** the road out of the ghat to the city (ghatRoad.ts), the power line's towers */
+let approach: ReturnType<typeof approachLine> = null, towers: P2[] = [];
 
 const DEFAULT: Site = { place: 'place.moti_jheel', crowd: 1, mela: false, spawn: () => null };
 
@@ -123,27 +128,48 @@ SITES.atal_ghat = {
     ghat = AtalGhat.fromMap(map, gangaRings);
     barrage = Barrage.fromMap(map);
     thana = KohnaThana.fromMap(map);
-    const off = (x: number, z: number) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z);
+    approach = ghat ? approachLine(map, ghat.at(-27, -64)) : null;
+    towers = towerSpots(map);
+    const off = (x: number, z: number) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z) || towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 9);
     // (the thana: any house with a corner in its compound goes, not only those centred in it)
     map.buildings = map.buildings.filter((b) => { const [x, z] = centroid(b.pts); return !off(x, z) && !b.pts.some(([px, pz]) => thana?.grounds(px, pz)); });
   },
   get city() { return { holes: gangaRings }; },
-  clear: () => (x, z) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z) || !!thana?.grounds(x, z),
+  clear: () => (x, z) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z) || !!thana?.grounds(x, z) || towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 8),
+  // the street's own poles and trees off the approach road (ghatRoad.ts dresses it) and the towers' feet
+  keepOff: () => (x, z) => towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 8) || (!!approach && nearLine(approach.pts, x, z) < approach.w / 2 + 14),
   // on the ghat's promenade by the tea stall (the river in front)
   spawn: (map) => { const t = ghat?.spots.tea; if (t) return [t[0], t[1], 0]; const g = map.landmarks.atal_ghat; return g ? [g[0], g[1], 0] : null; },
-  build: () => {
+  build: (map) => {
     const ganga = new Ganga(gangaRings, (x, z) => !!barrage?.steep(x, z) || !!ghat?.steep(x, z));
     const group = new THREE.Group();
     group.add(ganga.group);
     if (ghat) group.add(ghat.group);
     if (barrage) group.add(barrage.group);
     if (thana) group.add(thana.group);
+    const pylons = buildPylons(map, (x, z) => gangaRings.some((r) => pointInPoly(x, z, r)));
+    group.add(pylons.group);
+    const road = approach && ghat ? buildGhatRoad(map, approach, (x, z) => ghat!.grounds(x, z) || towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 7)) : null;
+    if (road) group.add(road.group);
     return {
-      group, walls: [...(ghat?.walls ?? []), ...(barrage?.walls ?? []), ...(thana?.walls ?? [])], floors: [...(ghat?.floors ?? [])], ganga, ghat: ghat ?? undefined, barrage: barrage ?? undefined,
+      group, walls: [...(ghat?.walls ?? []), ...(barrage?.walls ?? []), ...(thana?.walls ?? []), ...pylons.walls, ...(road?.walls ?? [])], floors: [...(ghat?.floors ?? [])], ganga, ghat: ghat ?? undefined, barrage: barrage ?? undefined,
+      lamps: road?.lamps ?? [],
       thana: thana ?? undefined,
       update: (dt) => { ganga.update(dt); ghat?.update(dt); barrage?.update(dt); },
     };
   },
 };
+
+/** distance from (x, z) to a polyline */
+function nearLine(pts: P2[], x: number, z: number): number {
+  let d = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+    d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return d;
+}
 
 export const siteOf = (area: string): Site => SITES[area] ?? DEFAULT;

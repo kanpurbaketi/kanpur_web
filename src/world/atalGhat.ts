@@ -947,7 +947,7 @@ export class AtalGhat {
    * red steps before it.
    */
   private gateArch(): void {
-    const W = 10, H = 6.4, D = 0.7, GU = 2;
+    const W = 10, H = 6.4, D = 1.3, GU = 2;
     const s = new THREE.Shape();
     s.moveTo(-W / 2, 0); s.lineTo(-3.75, 0); s.lineTo(-3.75, 3.3);
     s.quadraticCurveTo(-3.75, 4.2, -2.6, 4.2); s.lineTo(-2.6, 4.42); s.lineTo(-1.7, 4.42); s.lineTo(-1.7, 4.78);
@@ -986,12 +986,12 @@ export class AtalGhat {
     this.group.add(cm);
     // red steps before and under it
     const stone = new Geo();
-    this.course(stone, GU - W / 2 - 0.6, GU + W / 2 + 0.6, GATE_V - 1.2, 0, 0.12, 1.0, 1.4, RISER_C, 211, { edge: 0.025, chip: 0.3 });
-    this.course(stone, GU - W / 2 - 0.3, GU + W / 2 + 0.3, GATE_V - 0.2, 0, 0.24, 1.2, 1.4, TREAD_C, 223, { edge: 0.025, chip: 0.3 });
+    this.course(stone, GU - W / 2 - 0.6, GU + W / 2 + 0.6, GATE_V - 1.4, 0, 0.12, 1.0, 1.4, RISER_C, 211, { edge: 0.025, chip: 0.3 });
+    this.course(stone, GU - W / 2 - 0.3, GU + W / 2 + 0.3, GATE_V - 0.1, 0, 0.24, 1.8, 1.4, TREAD_C, 223, { edge: 0.025, chip: 0.3 });
     this.floors.push((x, z) => {
       const [u, v] = this.local(x, z);
-      if (Math.abs(u - GU) > W / 2 + 0.6 || v < GATE_V - 1.7 || v > GATE_V + 0.4) return null;
-      return v > GATE_V - 0.8 && Math.abs(u - GU) < W / 2 + 0.3 ? 0.24 : 0.12;
+      if (Math.abs(u - GU) > W / 2 + 0.6 || v < GATE_V - 1.9 || v > GATE_V + 0.8) return null;
+      return v > GATE_V - 1.0 && Math.abs(u - GU) < W / 2 + 0.3 ? 0.24 : 0.12;
     });
     // the middle pier: terracotta, green at its foot
     const PU = GU + 1.6;
@@ -1015,8 +1015,8 @@ export class AtalGhat {
       }
       this.walls.push({ ring: [this.at(hu - dv * 0.03, hv - du * 0.03), this.at(hu + du * len - dv * 0.03, hv + dv * len - du * 0.03), this.at(hu + du * len + dv * 0.03, hv + dv * len + du * 0.03), this.at(hu + dv * 0.03, hv + du * 0.03)], h: 2.4, base: 0, camH: 0, thin: true });
     };
-    leaf(GU - 3.7, GATE_V + 0.45, 0, 1, 2.6);
-    leaf(PU - 0.35, GATE_V + 0.45, 0, 1, 2.6);
+    leaf(GU - 3.7, GATE_V + D / 2 + 0.05, 0, 1, 2.6);
+    leaf(PU - 0.35, GATE_V + D / 2 + 0.05, 0, 1, 2.6);
     leaf(PU + 0.3, GATE_V, 1, 0, GU + 3.75 - PU - 0.3);
     const im = new THREE.Mesh(iron.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.5 }));
     im.castShadow = true;
@@ -1028,7 +1028,7 @@ export class AtalGhat {
     sign.position.set(sx, 2.5, sz);
     sign.rotation.y = this.face(0, -1);
     this.group.add(sign);
-    for (const du of [-W / 2 + 0.62, W / 2 - 0.62]) this.walls.push({ ring: this.ring(GU + du - 0.62, GU + du + 0.62, GATE_V - 0.35, GATE_V + 0.35), h: H, base: 0, camH: H, thin: false, bullet: true });
+    for (const du of [-W / 2 + 0.62, W / 2 - 0.62]) this.walls.push({ ring: this.ring(GU + du - 0.62, GU + du + 0.62, GATE_V - D / 2, GATE_V + D / 2), h: H, base: 0, camH: H, thin: false, bullet: true });
     this.walls.push({ ring: this.ring(PU - 0.3, PU + 0.3, GATE_V - 0.3, GATE_V + 0.3), h: 3.1, base: 0, camH: 3.1, thin: false, bullet: true });
   }
 

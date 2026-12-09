@@ -93,8 +93,8 @@ float gHeight(vec2 p) {
   float d = smoothstep(0.42, 0.85, big * 0.7 + mid * 0.45) * gDirt * (isFlat ? 1.0 : 0.6);
   // streaks: noise stretched down the wall, stronger under a ledge (the top of each face is where the water runs from)
   if (!isFlat) {
-    float s = texture2D(gTex, vec2(p.x / 0.55, p.y / 9.0) + 0.13).g;
-    d += smoothstep(0.48, 0.78, s) * gStreak * 0.9;
+    float s = texture2D(gTex, vec2(p.x / 2.6, p.y / 14.0) + 0.13).g;
+    d += smoothstep(0.5, 0.8, s) * gStreak * 0.75;
   }
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.5, 0.44), clamp(d, 0.0, 1.0) * 0.75);
   diffuseColor.rgb *= 1.0 - gGrain * 0.22 + gGrain * 0.44 * fine;

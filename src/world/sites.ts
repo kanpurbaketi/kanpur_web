@@ -126,6 +126,7 @@ SITES.atal_ghat = {
   dress: (map) => {
     gangaRings = Ganga.take(map);
     ghat = AtalGhat.fromMap(map, gangaRings);
+    if (import.meta.env.DEV) (window as unknown as { __ghat: unknown }).__ghat = ghat;
     barrage = Barrage.fromMap(map);
     thana = KohnaThana.fromMap(map);
     approach = ghat ? approachLine(map, ghat.at(-27, -64)) : null;

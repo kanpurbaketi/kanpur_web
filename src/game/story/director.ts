@@ -158,6 +158,8 @@ export class Director {
   }
 
   get skipped(): boolean { return this.skipping; }
+  /** a scene is playing (the player's hands off) */
+  get cutting(): boolean { return this.inScene; }
 
   skip(): void {
     if (!this.inScene || this.skipping) return;

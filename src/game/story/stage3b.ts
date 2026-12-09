@@ -5,7 +5,7 @@ import type { AtalGhat } from '../../world/atalGhat';
 import type { KohnaThana } from '../../world/kohnaThana';
 import type { Barrage } from '../../world/barrage';
 import type { MapData } from '../../world/types';
-import { DAAKU_RIG, type Daakus } from '../daakus';
+import { DAAKU_RIG, Daakus } from '../daakus';
 import { makeActors } from '../../world/actors';
 import { Bombs, FUSE } from '../../world/bombs';
 import type { Director } from './director';
@@ -27,7 +27,6 @@ import type { StoryBike, StoryHooks } from './stage1';
    the ride      out of the gate, right onto the Ring Road, north round to the barrage, over it and on up the road. The
                  Eeco comes after them from behind once they are on the road (it keeps 20-35 m back along the way: the
                  roads' shortest path, roadPath.ts)
- Built so far: up to the barrier landmark (the cars across the road come next).
 */
 
 /** the van keeps about this far behind the scooter (m) */
@@ -36,12 +35,20 @@ const VAN_GAP = 28;
 const LANES = [1.8, -1.8, -5.2];
 /** the bombs start once they are this far along the way (on the open road) */
 const S_BOMBS_FROM = 130;
-/** the cars across the road stand this far on from the barrage's north end (m) */
-const BARRIER_PAST = 70;
-/** the sickle man stands in the road this far on from the barrage's south end, on the way back (m) */
-const SICKLE_PAST = 250;
-/** the second barrier (the planks: the jump) this far short of the thana, along the way back (m) */
-const RAMP_SHORT = 650;
+/**
+ The barriers (the user's map, 2026-12-09): 1, cars across the road just off the barrage's north end (the U-turn);
+ 2, cars across the Ring Road where the barrage comes down at its south end (the way into town shut: down the ghat road
+ it is); 3, cars across the ghat road this far from that junction, the planks in front (the jump). Gundas at each shoot
+ at him. The sickle man stands half way back over the barrage (a little past the middle).
+*/
+const BARRIER_PAST = 10;
+const B2_ALONG = 70;
+const B3_BACK = 230;
+const SICKLE_K = 0.55;
+/** the scooter can take this many bombs bursting round it; the last wrecks it (the mission failed) */
+const WRECK_HITS = 3;
+/** the gundas at the barriers: how far they see and shoot (m); their shot's damage scaled by this (he is on the move) */
+const GUNDA_SIGHT = 62, GUNDA_RANGE = 55, GUNDA_DMG = 0.6;
 /** the planks: how long, how high their top end, how wide (m); the cars this far on from their top end */
 const RAMP_L = 3.4, RAMP_H = 0.95, RAMP_W = 1.3, RAMP_CARS = 6.5;
 /** the jump: where it comes down (m on from the planks' top), how high over the road at the top of it (m) */
@@ -271,6 +278,73 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       const lx = Math.cos(bike.heading), lz = -Math.sin(bike.heading);
       const away = (bx - x) * lx + (bz - z) * lz >= 0 ? 1 : -1;
       bike.knock(away * 3.2, 0.6);
+      // the scooter takes it: the third wrecks it (it goes up; the leg again from its last check)
+      if (d.cutting || !kidOn) return;
+      if (!wrecked && ++hits >= WRECK_HITS) {
+        wrecked = true;
+        bombs.blast(bike.x, bike.z, 1.8);
+        void playSfx('blast', 1);
+        hooks.hurt?.(30);
+      } else if (!wrecked) hooks.note(`m.s3.hit${hits}`);
+    }
+  };
+  let hits = 0, wrecked = false, ceasefire = false;
+
+  // ---- the gundas at the barriers: they keep their places and shoot at him as he comes and goes (not in a scene, not
+  // before the boy is on behind him); their shots a streak and a bang
+  const gangs: Daakus[] = [];
+  const tracerMat = new THREE.LineBasicMaterial({ color: '#ffe0a0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const tracers: { l: THREE.Line; t: number }[] = [];
+  const gundas = async (spots: { p: THREE.Vector3; face: THREE.Vector3 }[]): Promise<Daakus> => {
+    const g = await Daakus.placed(solid!, ramu, spots.map(({ p, face }) => ({ x: p.x, z: p.z, heading: Math.atan2(-(face.x - p.x), -(face.z - p.z)), stay: true })));
+    g.sightRange = GUNDA_SIGHT; g.shootRange = GUNDA_RANGE;
+    g.onHurt = (dmg) => hooks.hurt?.(Math.max(1, Math.round(dmg * GUNDA_DMG)));
+    g.onShot = (muzzle, end, loud) => {
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([muzzle, end]), tracerMat.clone());
+      l.frustumCulled = false;
+      world.add(l);
+      tracers.push({ l, t: 0.09 });
+      void playSfx('shot', Math.max(0.2, loud));
+    };
+    world.add(g.group);
+    gangs.push(g);
+    return g;
+  };
+  d.frame.add((dt) => {
+    for (const g of gangs) { g.holdFire = d.cutting || !kidOn || ceasefire; g.update(dt); }
+    for (let i = tracers.length - 1; i >= 0; i--) {
+      const t = tracers[i];
+      t.t -= dt;
+      (t.l.material as THREE.LineBasicMaterial).opacity = Math.max(0, t.t / 0.09);
+      if (t.t <= 0) { world.remove(t.l); t.l.geometry.dispose(); (t.l.material as THREE.Material).dispose(); tracers.splice(i, 1); }
+    }
+  });
+  /** cars pulled across the road at (x, z), the road's heading h there: `cars` [model, across (+ the road's left), along, paint];
+   *  walls round each, and the verges walled from `verge[0]` to `verge[1]` m out either side (a low bund, out of sight) */
+  const carsAcross = async (x: number, z: number, h: number, cars: [string, number, number, string][], verge: [number, number]) => {
+    const fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
+    const loads = await Promise.all(cars.map(([m]) => gltfLoader().loadAsync(`models/${m}.glb`).catch(() => gltfLoader().loadAsync('models/maruti.glb'))));
+    loads.forEach((g, i) => {
+      const [, a, b, paint] = cars[i], car = g.scene;
+      car.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.castShadow = true;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (mat.name === 'paint') { m.material = mat.clone(); (m.material as THREE.MeshStandardMaterial).color.set(paint); }
+      });
+      const ch = h + Math.PI / 2 + (i % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.25;
+      car.position.set(x + lx * a + fx * b, 0.02, z + lz * a + fz * b);
+      car.rotation.y = ch;
+      world.add(car);
+      const box = new THREE.Box3().setFromObject(car.clone().rotateY(-ch));
+      const hl = (box.max.z - box.min.z) / 2, hw = (box.max.x - box.min.x) / 2;
+      const ax = Math.sin(ch), az = Math.cos(ch), wx = Math.cos(ch), wz = -Math.sin(ch);
+      solid?.addWall([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [car.position.x + ax * hl * u + wx * hw * v, car.position.z + az * hl * u + wz * hw * v] as [number, number]), 1.5, false);
+    });
+    for (const side of [-1, 1]) {
+      const a0 = side * verge[0], a1 = side * verge[1];
+      if (verge[1] > verge[0]) solid?.addWall([[a0, -0.6], [a1, -0.6], [a1, 0.6], [a0, 0.6]].map(([a, b]) => [x + lx * a + fx * b, z + lz * a + fz * b] as [number, number]), 1.5, false);
     }
   };
 
@@ -283,16 +357,18 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   const leg = async (steps: { at: number | (() => [number, number]); hint: string; done?: () => boolean; to?: number }[], checks: number[]): Promise<void> => {
     for (;;) {
       let failed = false;
-      const fail = () => (failed ||= !!hooks.knockedOut?.());
+      const fail = () => (failed ||= !!hooks.knockedOut?.() || wrecked);
       await d.mission(2, 'm.s3.ride', steps.map((st) => ({
         at: typeof st.at === 'number' ? way.point(st.at, [0, 0]) : st.at,
         hint: st.hint,
         done: () => fail() || (kidOn && (st.done ? st.done() : s >= (st.to ?? 0))),
       })));
       if (!failed) return;
-      hooks.note('fail.s3.bombs');
+      hooks.note(wrecked ? 'fail.s3.wrecked' : 'fail.s3.bombs');
+      if (wrecked) { bike.off(); await d.wait(1.6); await d.fade(1, 0.5); }
       await d.until(() => !hooks.knockedOut?.());
       await d.wait(0.3);
+      hits = 0; wrecked = false;
       const cp = checks.filter((c) => c <= s).pop() ?? checks[0];
       bike.off();
       if (way === route && cp <= 0) {
@@ -311,42 +387,42 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       van.visible = vanOn;
       bombs.clear();
       throwT = 3; releaseT = -1;
+      void d.fade(0, 0.5);
     }
   };
 
-  // ---- the barrier: cars pulled across the road, nose to tail, and no way round them (the fields either side walled)
+  // ---- barrier 1: cars pulled across the road, nose to tail, and no way round them (the fields either side walled); two
+  // gundas behind them
   {
     const [bx, bz] = route.point(S_BARRIER), bh = route.heading(S_BARRIER);
-    const fx = Math.sin(bh), fz = Math.cos(bh), lx = Math.cos(bh), lz = -Math.sin(bh);
-    const cars: [string, number, number, string][] = [                 // model, across, along (m), paint
-      ['bolero', -6.0, 0.6, '#3b3f44'], ['swift', -2.0, -0.4, '#8c1d1d'], ['ambassador', 2.0, 0.5, '#e9e6dc'], ['maruti', 5.9, -0.3, '#2c4a6b'],
-    ];
     hooks.keepTrafficOff?.(bx, bz, 110);
-    const loads = await Promise.all(cars.map(([m]) => gltfLoader().loadAsync(`models/${m}.glb`)));
-    loads.forEach((g, i) => {
-      const [, a, b, paint] = cars[i], car = g.scene;
-      car.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        m.castShadow = true;
-        const mat = m.material as THREE.MeshStandardMaterial;
-        if (mat.name === 'paint') { m.material = mat.clone(); (m.material as THREE.MeshStandardMaterial).color.set(paint); }
-      });
-      const h = bh + Math.PI / 2 + (i % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.25;
-      car.position.set(bx + lx * a + fx * b, 0.02, bz + lz * a + fz * b);
-      car.rotation.y = h;
-      world.add(car);
-      // its footprint, as a wall
-      const box = new THREE.Box3().setFromObject(car.clone().rotateY(-h));
-      const hl = (box.max.z - box.min.z) / 2, hw = (box.max.x - box.min.x) / 2;
-      const ax = Math.sin(h), az = Math.cos(h), wx = Math.cos(h), wz = -Math.sin(h);
-      const ring: [number, number][] = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [car.position.x + ax * hl * u + wx * hw * v, car.position.z + az * hl * u + wz * hw * v]);
-      solid?.addWall(ring, 1.5, false);
-    });
-    // beyond the cars: the verges and fields, 30 m out either side (a low bund, out of sight in the grass)
-    for (const side of [-1, 1]) {
-      const a0 = side * 7.6, a1 = side * 34;
-      solid?.addWall([[a0, -0.6], [a1, -0.6], [a1, 0.6], [a0, 0.6]].map(([a, b]) => [bx + lx * a + fx * b, bz + lz * a + fz * b] as [number, number]), 1.5, false);
+    await carsAcross(bx, bz, bh, [['bolero', -6.0, 0.6, '#3b3f44'], ['swift', -2.0, -0.4, '#8c1d1d'], ['ambassador', 2.0, 0.5, '#e9e6dc'], ['maruti', 5.9, -0.3, '#2c4a6b']], [7.6, 34]);
+    const P = (side: number, along: number) => { const [x, z] = route.point(S_BARRIER + along); const h = route.heading(S_BARRIER + along); return new THREE.Vector3(x + Math.cos(h) * side, 0, z - Math.sin(h) * side); };
+    const face = P(0, -40);
+    await gundas([{ p: P(-3.5, 3.2), face }, { p: P(3.0, 3.6), face }]);
+  }
+
+  // ---- barrier 2: where the barrage comes down at its south end, cars across the Ring Road on into town (and three
+  // gundas in front of them): back this way, it is down the ghat road
+  {
+    const [jx, jz] = L.barrage_south;
+    const ring = map.roads.filter((r) => r.name === 'Ring Road' && r.pts.some(([x, z]) => Math.hypot(x - jx, z - jz) < 60));
+    // the Ring Road's way out of the junction into town: from its point nearest the junction, the furthest from the barrage
+    let best: [number, number] | null = null, bestD = -1;
+    for (const r of ring) for (const [x, z] of r.pts) {
+      const dj = Math.hypot(x - jx, z - jz);
+      if (dj > 30 && dj < 90 && route.project(x, z) > 0 && Math.abs(route.side(x, z, route.project(x, z))) > 14 && dj > bestD) { best = [x, z]; bestD = dj; }
+    }
+    if (best) {
+      const ux = (best[0] - jx) / bestD, uz = (best[1] - jz) / bestD;
+      const cx = jx + ux * B2_ALONG, cz = jz + uz * B2_ALONG, h = Math.atan2(ux, uz);
+      hooks.keepTrafficOff?.(cx, cz, 60);
+      await carsAcross(cx, cz, h, [['ambassador', -3.6, 0.2, '#e3e0d4'], ['bolero', 1.4, -0.3, '#30343a'], ['swift', 5.6, 0.4, '#a3a7ad'], ['maruti', 10.6, 0.1, '#6b2a2a'], ['bolero', 14.6, -0.4, '#d8d6cc']], [8.2, 26]);
+      const lx = Math.cos(h), lz = -Math.sin(h);
+      const at = (side: number, back: number) => new THREE.Vector3(cx + lx * side - ux * back, 0, cz + lz * side - uz * back);
+      const face = new THREE.Vector3(jx, 0, jz);
+      await gundas([{ p: at(-2.8, 3.4), face }, { p: at(1.0, 3.8), face }, { p: at(4.4, 3.2), face }]);
+      if (import.meta.env.DEV) (window as unknown as { __b2: unknown }).__b2 = [cx, cz, h];
     }
   }
 
@@ -361,12 +437,15 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
 
   // ---- 2: cars across the road; the van comes up behind them. Round, past it, and back the other way
   const STOP = S_BARRIER - 14;
-  // the way back: from the cars, over the barrage, to the thana
-  const backFound = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, L.kohna_thana]);
-  if (!backFound) throw new Error('stage 3: no road back to the thana');
+  // the way back: from the cars, over the barrage, down the ghat road to barrier 3 (and on a little past it)
+  const B3: [number, number] = route.point(Math.max(60, S_BARRAGE - B3_BACK));
+  const backFound = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, route.point(Math.max(10, S_BARRAGE - B3_BACK - 80))]);
+  if (!backFound) throw new Error('stage 3: no road back down the ghat road');
   const back: RoadPath = backFound;
-  const BACK_SICKLE = back.project(L.barrage_south[0], L.barrage_south[1]) + SICKLE_PAST;
-  const S_RAMP = back.length - RAMP_SHORT;
+  const BACK_N = back.project(L.barrage_north[0], L.barrage_north[1]), BACK_S = back.project(L.barrage_south[0], L.barrage_south[1]);
+  const BACK_SICKLE = BACK_N + (BACK_S - BACK_N) * SICKLE_K;
+  const S_RAMP = back.project(B3[0], B3[1]) - RAMP_CARS;
+  if (import.meta.env.DEV) Object.assign((window as unknown as { __ride: object }).__ride, { backPath: back, B3, BACK_SICKLE, S_RAMP });
   /** (test starts) on the scooter on the way back, `at` m along it, the boy behind, the van gone */
   const startBack = async (at: number) => {
     way = back;
@@ -448,8 +527,10 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   if (from === 6) await startBack(S_RAMP - 160);
   if (from <= 6) await rampJump();
 
-  // ---- 5: Thana Kohna: the boy left with the police; mission passed (the reward, the bandage)
-  if (from === 7) await startBack(back.length - 160);
+  // ---- over barrier 3: the mission ends (they are away). A cut: Thana Kohna, the boy left with the police (the reward, the bandage)
+  ceasefire = true;
+  if (from <= 6) await hooks.passed?.('m.s3.ride.away');
+  if (from === 7) await startBack(back.length - 40);
   await atThana();
 
   /**
@@ -699,14 +780,14 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       bomber.play('fall2', 1, 0.1);
       const bx = bw.x + fz * 0.0 + Math.cos(hv) * 0.9, bz = bw.z - Math.sin(hv) * 0.9;
       await d.tween(0.5, (k) => { bomber.root.position.set(bw.x + (bx - bw.x) * k, Math.max(0, bw.y * (1 - k * k)), bw.z + (bz - bw.z) * k); });
-      // the van off the road and into the field
+      // the van off the road (on the barrage: into its railing)
       const v0 = van.position.clone(), r0 = van.rotation.y;
       const eye = new THREE.Vector3(sx - fx * 0.8 + perp.x * 1.2, 1.7, sz - fz * 0.8 + perp.z * 1.2);
       const out = new THREE.Vector3(-Math.cos(hv), 0, Math.sin(hv));               // its right, off the road
       if (lane - 1.5 > 0) out.negate();
       await d.tween(2.2, (k) => {
         const e = 1 - (1 - k) * (1 - k);
-        van.position.copy(v0).addScaledVector(new THREE.Vector3(Math.sin(hv), 0, Math.cos(hv)), -14 * e).addScaledVector(out, 22 * e * e);
+        van.position.copy(v0).addScaledVector(new THREE.Vector3(Math.sin(hv), 0, Math.cos(hv)), -14 * e).addScaledVector(out, 9 * e * e);
         van.rotation.y = r0 + 0.9 * e * Math.sign(out.dot(new THREE.Vector3(Math.cos(hv), 0, -Math.sin(hv))) || 1);
         d.shot({ pos: eye, look: van.position.clone().setY(1), fov: 42 }, 0);
       });
@@ -768,69 +849,13 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       }
       world.add(g);
     }
-    // ---- the cars across the road, the verges walled; the two men behind them, pistols out
-    const cars: [string, number, number, string][] = [['ambassador', -5.2, 0.3, '#e7e4da'], ['swift', -1.0, -0.2, '#5a5f66'], ['bolero', 3.6, 0.4, '#262a2e']];
-    const loads = await Promise.all(cars.map(([m]) => gltfLoader().loadAsync(`models/${m}.glb`).catch(() => gltfLoader().loadAsync('models/maruti.glb'))));
-    loads.forEach((g, i) => {
-      const [, a, b, paint] = cars[i], car = g.scene;
-      car.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        m.castShadow = true;
-        const mat = m.material as THREE.MeshStandardMaterial;
-        if (mat.name === 'paint') { m.material = mat.clone(); (m.material as THREE.MeshStandardMaterial).color.set(paint); }
-      });
-      const ch = h + Math.PI / 2 + (i % 2 ? Math.PI : 0) + (Math.random() - 0.5) * 0.2;
-      const p = at(carsAt + b, a);
-      car.position.set(p.x, 0.02, p.z);
-      car.rotation.y = ch;
-      world.add(car);
-      const box = new THREE.Box3().setFromObject(car.clone().rotateY(-ch));
-      const hl = (box.max.z - box.min.z) / 2, hw = (box.max.x - box.min.x) / 2;
-      const ax = Math.sin(ch), az = Math.cos(ch), wx = Math.cos(ch), wz = -Math.sin(ch);
-      solid?.addWall([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [car.position.x + ax * hl * u + wx * hw * v, car.position.z + az * hl * u + wz * hw * v] as [number, number]), 1.5, false);
-    });
-    for (const side of [-1, 1]) {
-      const a0 = side * 7.6, a1 = side * 30;
-      solid?.addWall([[a0, -0.6], [a1, -0.6], [a1, 0.6], [a0, 0.6]].map(([a, b]) => { const p = at(carsAt, 0); return [p.x + lx * a + fx * b, p.z + lz * a + fz * b] as [number, number]; }), 1.5, false);
+    // ---- the cars across the road, the verges walled; two gundas behind them
+    {
+      const c0 = at(carsAt, 0);
+      await carsAcross(c0.x, c0.z, h, [['ambassador', -5.2, 0.3, '#e7e4da'], ['swift', -1.0, -0.2, '#5a5f66'], ['bolero', 3.6, 0.4, '#262a2e']], [7.6, 30]);
+      const face = at(foot - 30, 0);
+      await gundas([{ p: at(carsAt + 2.6, 1.8), face }, { p: at(carsAt + 2.6, -3.0), face }]);
     }
-    const gunmen = await makeActors(DAAKU_RIG, 2);
-    const pistolSrc = (await gltfLoader().loadAsync('models/beretta.glb')).scene;
-    const men = gunmen.map((a, i) => {
-      world.add(a.root);
-      const p = new Person(a, 0, 0, 0, 0);
-      p.talkClip = null;
-      const spot = at(carsAt + 2.6, i ? -3.0 : 1.8);
-      p.place(spot.x, spot.z);
-      const toward = at(foot - 20, 0);
-      p.faceTowards(toward.x, toward.z);
-      p.hold('gun_point');
-      const pistol = pistolSrc.clone(true);
-      pistol.traverse((o) => { o.castShadow = true; });
-      world.add(pistol);
-      return { p, rig: new Rider(a.root.children[0]), hand: findBone(a.root, 'RightHand'), index: findBone(a.root, 'RightHandIndex1'),
-        guard: new ClipGuard(a.root, /(RightHand\w*)$/), pistol, look: 0 };
-    });
-    const mP = new THREE.Matrix4(), qw = new THREE.Quaternion();
-    let looking = false;
-    const pose = (dt: number) => {
-      for (const m of men) {
-        // (looking: their faces after the scooter as it goes over)
-        if (looking) m.p.faceTowards(bk.x, bk.z);
-        m.p.update(dt);
-        m.guard.begin();
-        m.p.actor.root.updateMatrixWorld(true);
-        m.rig.grip('Right', 1);
-        const f = m.hand ? gunInFist(m.rig, m.hand, m.index) : null;
-        if (f) {
-          mP.makeBasis(new THREE.Vector3().crossVectors(f.up, f.fwd), f.up, f.fwd);
-          m.pistol.position.copy(world.worldToLocal(f.fist.clone()));
-          m.pistol.quaternion.copy(world.getWorldQuaternion(qw).invert().multiply(new THREE.Quaternion().setFromRotationMatrix(mP)));
-        }
-        m.guard.end();
-      }
-    };
-    d.frame.add(pose);
 
     // ---- riding up: the road shut again (a look at it from the scooter), then the jump when he takes the planks fast
     await leg([{ at: top - 140, hint: 'm.s3.ride.h7', to: top - 140 }], [top - 300]);
@@ -887,7 +912,6 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
         bk.air?.(RAMP_H * (a - foot) / RAMP_L, pitch);
       });
       d.timeScale = 0.28;
-      looking = true;
       await d.tween((land - top) / v * 0.55, (k) => flyAt(k * 0.55));
       // over the cars: from under them, the men looking up as it goes over
       d.shot({ pos: at(carsAt + 3.5, RAMP_SIDE - 3.2).setY(0.9), look: at(carsAt, RAMP_SIDE).setY(3.0), fov: 62 }, 0);
@@ -904,16 +928,13 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
         bk.air?.(Math.max(0, Math.sin(k * Math.PI * 2) * 0.06 * (1 - k)), -0.06 * (1 - k));
         s = Math.max(s, a);
       });
-      looking = false;
       await d.say('kid', kid.face, 'udd');
       await d.say('srinivas', null, 'bas');
     });
     // (skipped: down on the far side, stopped)
     d.timeScale = 1;
-    looking = false;
     bk.air?.(0, 0);
     if (s < land) { const [x, z] = back.point(land + 9); bk.put(x, z, back.heading(land + 9)); s = land + 9; }
-    for (const m of men) m.p.faceTowards(bk.x, bk.z);
     hooks.step(4);
   }
 
@@ -924,11 +945,22 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   async function atThana(): Promise<void> {
     const bk = bike!;
     const th = c.thana;
-    const end = back.point(back.length);
-    const gateXZ: [number, number] = th ? th.spots.gate : end;
+    if (!th) { hooks.step(5); hooks.note('m.s3.ride.passed'); hooks.heal?.(); return; }
+    const gateXZ = th.spots.gate;
     hooks.keepTrafficOff?.(gateXZ[0], gateXZ[1], 70);
-    await leg([{ at: () => gateXZ, hint: 'm.s3.ride.h9', done: () => Math.hypot(bk.x - gateXZ[0], bk.z - gateXZ[1]) < 16 }], [back.length - 400]);
-    if (!th) { hooks.step(5); await hooks.passed?.('m.s3.ride.passed'); hooks.heal?.(); return; }
+    // (the cut: to black; the scooter on the road up to the thana's gate, a little short of it; back from black)
+    for (const g of gangs) g.group.visible = false;
+    vanOn = false; van.visible = false; vanHold = true; vanGone = true; bombFrom = Infinity; bombs.clear();
+    await d.fade(1, 0.7);
+    const up = RoadPath.find(map.roads, [B3, [th.spots.stop[0], th.spots.stop[1]]]);
+    const upTo = up ? up.project(th.spots.stop[0], th.spots.stop[1]) : 0, upFrom = Math.max(0, upTo - 32);
+    {
+      const [x, z] = up ? up.point(upFrom) : [th.spots.stop[0] + 30, th.spots.stop[1]];
+      const hh = up ? up.heading(upFrom) : 0;
+      bk.put(x, z, hh);
+      if (!bk.on) ramu.standAt(x - Math.cos(hh), z + Math.sin(hh), 0);
+      kidOn = true; kidW = 1;
+    }
     const [cop] = await makeActors('security', 1, false, ['police_khaki']);       // the guard's body in khaki
     world.add(cop.root);
     const constable = new Person(cop, 0, 0, 0, 0);
@@ -943,8 +975,11 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       // he pulls up at the gate
       const [sx, sz, sf] = th.spots.stop;
       const hh = Math.cos(bk.heading - sf) >= 0 ? sf : sf + Math.PI;
-      const x0 = bk.x, z0 = bk.z, h0 = bk.heading;
       d.shot({ pos: P(th.at(-9, 3.4)).setY(1.6), look: P(th.at(0, 7)).setY(2.6), fov: 44 }, 0);
+      void d.fade(0, 0.8);
+      // up the road (slowing), then in to the stop
+      if (up) await d.tween(3.2, (k) => { const a = upFrom + (upTo - 6 - upFrom) * (1 - (1 - k) * (1 - k)), [x, z] = up.point(a); bk.put(x, z, up.heading(a)); });
+      const x0 = bk.x, z0 = bk.z, h0 = bk.heading;
       await d.tween(1.3, (k) => {
         const e = 1 - (1 - k) * (1 - k);
         bk.put(x0 + (sx - x0) * e, z0 + (sz - z0) * e, h0 + Math.atan2(Math.sin(hh - h0), Math.cos(hh - h0)) * e);
@@ -1007,6 +1042,6 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     kid.idle();
     hooks.step(5);
     hooks.heal?.();
-    await hooks.passed?.('m.s3.ride.passed');
+    hooks.note('m.s3.ride.passed');
   }
 }

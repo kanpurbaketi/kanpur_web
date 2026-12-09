@@ -7,7 +7,7 @@ import { playSfx } from '../game/story/sfx';
  rolling up, bits thrown out, and a black scorch on the road that fades over a while. `onBurst` says where (and the
  ring's radius): the story hurts whoever is inside it.
 */
-export const FUSE = 1.2, RING = 2.6;
+export const FUSE = 1.2, RING = 1.82;
 /** the road's top above the ground (city.ts's road surface stands 0.065 m up): what lies on it sits above that */
 const TOP = 0.075;
 /** how long the smoke hangs about after a burst (s) */
@@ -107,6 +107,17 @@ export class Bombs {
     for (const p of [...b.smoke, ...b.fire]) p.visible = false;
   }
 
+  /** a burst at (x, z) now, nothing thrown (a vehicle going up): bigger by `size`; nobody told (no onBurst) */
+  blast(x: number, z: number, size = 1.6): void {
+    const b = this.slots[this.next++ % SLOTS];
+    b.to.set(x, 0, z);
+    b.top = TOP;
+    this.burst(b, false);
+    b.fireOff.forEach((o) => o.multiplyScalar(size));
+    b.smokeOff.forEach((o) => o.multiplyScalar(size));
+    b.scorch.scale.multiplyScalar(size);
+  }
+
   /** the bombs on the road now, fizzing: where, and how long until each bursts */
   live(): { x: number; z: number; left: number }[] {
     return this.slots.filter((b) => b.state === 'fuse').map((b) => ({ x: b.to.x, z: b.to.z, left: FUSE - b.t }));
@@ -197,7 +208,7 @@ export class Bombs {
     pos.needsUpdate = true;
   }
 
-  private burst(b: Bomb): void {
+  private burst(b: Bomb, tell = true): void {
     b.state = 'burst'; b.t = 0;
     b.ball.visible = false; b.sparks.visible = false; b.ring.visible = false;
     b.fire.forEach((p, i) => { p.visible = true; b.fireOff[i].set((Math.random() - 0.5) * 2.4, Math.random() * 1.6, (Math.random() - 0.5) * 2.4); });
@@ -206,7 +217,7 @@ export class Bombs {
     b.dust.position.set(b.to.x, b.top + 0.04, b.to.z);
     b.scorch.visible = true;
     b.scorch.position.set(b.to.x, b.top + 0.015, b.to.z);
-    b.scorch.scale.setScalar(2.6 + Math.random() * 0.8);
+    b.scorch.scale.setScalar((2.6 + Math.random() * 0.8) * RING / 2.6);
     b.scorch.rotation.y = Math.random() * Math.PI * 2;
     b.scorchT = 25;
     for (const p of b.smoke) p.visible = true;
@@ -221,6 +232,6 @@ export class Bombs {
     this.light.position.set(b.to.x, b.to.y + 1.5, b.to.z);
     this.lightT = 0.25;
     void playSfx('blast', 1);
-    this.onBurst?.(b.to.x, b.to.z, RING);
+    if (tell) this.onBurst?.(b.to.x, b.to.z, RING);
   }
 }

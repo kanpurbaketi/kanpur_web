@@ -17,6 +17,7 @@ import { ClipGuard } from '../hostages';
 import { gunInFist } from '../../player/gun';
 import { Blood } from '../../world/blood';
 import { playSfx } from './sfx';
+import { Bandage } from '../../world/bandage';
 import type { StoryBike, StoryHooks } from './stage1';
 
 /*
@@ -971,6 +972,11 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     d.frame.add((dt) => constable.update(dt));
     const P = (p: [number, number]) => new THREE.Vector3(p[0], 0, p[1]);
     escortOff = true;                                      // (the boy goes where the scene sends him now)
+    // the constable's bandage on his forearm (shown as it is given)
+    const band = new Bandage(ramu.root);
+    band.mesh.visible = false;
+    world.add(band.mesh);
+    d.frame.add(() => band.update(world));
     await d.scene(async () => {
       // he pulls up at the gate
       const [sx, sz, sf] = th.spots.stop;
@@ -1022,6 +1028,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       d.shot(d.front(constable, { dist: 2.4, side: -0.8, drop: 0.25, fov: 40 }), 0);
       await d.say('constable', constable.face, 'constable_1');
       await d.say('constable', constable.face, 'constable_2');
+      band.mesh.visible = true;
       kid.faceTowards(ramu.position.x, ramu.position.z);
       ramu.faceTowards(kid.position.x, kid.position.z);
       // (from the yard, low: the two of them, the boy looking up at him)
@@ -1040,8 +1047,13 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     kid.position.y = 0;
     kid.faceTowards(cx, cz);
     kid.idle();
+    band.mesh.visible = true;
     hooks.step(5);
     hooks.heal?.();
     hooks.note('m.s3.ride.passed');
+    // on to mission 3: home, in Harsh Nagar (the page goes there)
+    await d.wait(3.5);
+    await d.fade(1, 1.0);
+    hooks.nextPart?.();
   }
 }

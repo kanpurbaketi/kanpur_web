@@ -54,6 +54,8 @@ export interface StoryHooks {
   bike?(x: number, z: number, heading: number, kind?: string): StoryBike | null;
   /** the traffic's vehicles near (x, z) (none: no traffic) */
   vehicles?(x: number, z: number, r: number): { x: number; z: number; heading: number; v: number; halfL: number; halfW: number }[];
+  /** on to the stage's next part, in another area (stage 3: home, in Harsh Nagar): the page goes there */
+  nextPart?(): void;
   /** Palika Stadium (stage 2, part 3), as the site built it */
   stadium?(): PalikaStadium | null;
 }
@@ -70,6 +72,8 @@ export interface StoryBike {
   off(x?: number, z?: number, heading?: number): [number, number] | null;
   /** it (and Vicky, if he is on it) moved to x, z, turned to heading, standing still */
   put(x: number, z: number, heading: number): void;
+  /** him on it now, sitting (a story's start) */
+  mount?(): void;
   /** its body's world matrix (heading, lean): for a passenger on it */
   frame(out: THREE.Matrix4): THREE.Matrix4;
   /** knocked (a blast beside it): pushed sideways (`side` m/s, + to its left) and turned with it, its speed down to `keep` of it */

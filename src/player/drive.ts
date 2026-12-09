@@ -142,6 +142,12 @@ export class Driving {
     this.ramu.bail(x, z, (fx - ox) * f + (rx - ox) * s, (fz - oz) * f + (rz - oz) * s);
   }
 
+  /** a story's start: on this vehicle already, sitting (no climbing on) */
+  board(c: Vehicle): void {
+    this.take(c);
+    this.w = 1;
+  }
+
   /** Knocked out on it: he comes off. */
   drop(): void {
     if (!this.car) return;

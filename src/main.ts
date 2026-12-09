@@ -42,7 +42,9 @@ import { clipRoadsToMela, TEAR } from './world/melaSite';
 import { CORRIDOR, corridorWalks, NAGAR_NIGAM, prepareRoute, SHIVAJI_START, Stage1Route } from './world/stage1Route';
 import { startChoice } from './game/start';
 import { account } from './game/account';
-import { stage as stageOf, type Stage } from './game/stages';
+import { stage as stageOf, partArea, partOf, type Stage } from './game/stages';
+import { stage3Home } from './game/story/stage3c';
+import { clearHomeGround, HOME_START } from './world/srinivasHome';
 import { ageCheck, goFree, guardBack, introCard, loadingFailed, loadingScreen, passedCard, toast, UserChip } from './ui/shell';
 import { Director } from './game/story/director';
 import { stage1 } from './game/story/stage1';
@@ -88,6 +90,8 @@ const EXPLORE_N = EXPLORE ? Number(params.get('explore')) || 1 : 0;
 /** m from the mela's edge at which its people start loading (they take a few seconds to come in) */
 const MELA_NEAR = 150;
 const TEST_FROM = import.meta.env.DEV && params.has('debug') ? Number(params.get('from')) || 0 : 0;
+/** the stage's part: stage 3's second is home, in Harsh Nagar (?part=2, as the first part's end sends the page; or a test start in it) */
+const PART = Number(params.get('stage')) === 3 && (params.get('part') === '2' || partOf(3, TEST_FROM) === 2) ? 2 : 1;
 
 async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> {
   const status = document.getElementById('status')!;
@@ -97,10 +101,12 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // a stage plays in its own area (stage 2: harsh_nagar, which is not a part of the city grid); in development
   // ?debug&area=harsh_nagar opens it without the stage, for testing
   const exploreArea = !play && EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.area ?? null : null;
-  let AREA = play?.stage.area ?? exploreArea ?? params.get('area') ?? HOME;
+  let AREA = (play ? partArea(play.stage, PART) : undefined) ?? exploreArea ?? params.get('area') ?? HOME;
+  const home2 = play?.stage.n === 3 && PART === 2;     // stage 3's ride home
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  if (home2) clearHomeGround(map);                     // (Srinivas's house stands there)
   const site = siteOf(map.area);
   if (site.mela) {
     map.roads = clipRoadsToMela(map.roads);   // no park path across the mela ground
@@ -292,6 +298,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     const f = built!.paan!.frontFace;
     spawn = [road.x + Math.cos(f) * 3, road.z - Math.sin(f) * 3];
   }
+  if (home2) spawn = HOME_START;                        // on BS Park Lane, on his scooter (stage3c.ts)
   if (spawnMode === 'shivaji') spawn = SHIVAJI_START;   // by the statue, the Shivaji Putla gate ahead (the real start of stage 1)
   if (spawnMode === 'mela') spawn = [TEAR.x - 3.5, TEAR.z]; // in the alley outside the torn place in the cloth wall
   if (spawnMode === 'inside') spawn = [TEAR.x + 2.2, TEAR.z]; // the game starts in the mela, just past the tear (beside the stage entry)
@@ -300,8 +307,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     const d = Math.hypot(p[0] - spawn[0], p[1] - spawn[1]);
     if (d < bd) [bd, best] = [d, p];
   }
-  if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || spawnMode === 'site' || spawnMode === 'road') best = spawn;
-  const spawnY = spawnMode === 'site' ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
+  if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || (spawnMode === 'site' && !home2) || spawnMode === 'road') best = spawn;
+  const spawnY = spawnMode === 'site' && !home2 ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
   ramu.position.set(best[0], spawnY, best[1]);
   if (spawnMode === 'road' && built?.paan) {     // along the road, not into the gumti (its counter faces the road)
     const f = built.paan.frontFace;
@@ -310,7 +317,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   const spawnAt: [number, number] = [best[0], best[1]];
   // the play of this stage: time played (not paused), sent every minute and on leaving; reaching the mela ends stage 1
-  const run = { played: 0, beat: 60, done: false, finishS: 0 };
+  const run = { played: home2 ? Number(params.get('played')) || 0 : 0, beat: 60, done: false, finishS: 0 };   // (part 2: the time played carried on)
   const runStats = () => {
     const d = stats.data;
     return { walked: d.walked, ran: d.ran, jumps: d.jumps, topSpeed: d.topSpeed, explored: d.explored, step, ...d.run, finishS: run.finishS };
@@ -785,7 +792,7 @@ void main() {
     begin: async () => {
       if (!play || !director || (play.stage.n === 1 && !keepers)) return;
       paused = true;
-      if (!TEST_FROM) await introCard(play.stage.n, play.stage.steps ?? 1);     // (a test start from the Testing menu: straight in)
+      if (!TEST_FROM && !home2) await introCard(play.stage.n, play.stage.steps ?? 1);     // (a test start from the Testing menu: straight in)
       paused = false;
       const hooks = {
         step: (n: number) => { step = n; if (play.run !== null) account.runBeat(play.run, run.played, runStats()); },
@@ -797,6 +804,14 @@ void main() {
         knockedOut: () => health.knockedOut,
         solid: () => world,
         stadium: () => built?.stadium ?? null,
+        nextPart: () => {
+          const q = new URLSearchParams(location.search);
+          q.set('part', '2');
+          if (q.has('from')) q.set('from', '8');
+          if (play.run !== null) { account.runBeat(play.run, run.played, runStats()); q.set('run', String(play.run)); }
+          q.set('played', String(Math.round(run.played)));
+          location.href = `${location.pathname}?${q}`;
+        },
         vehicles: (x: number, z: number, r: number) => traffic?.near(x, z, r) ?? [],
         keepTrafficOff: (x: number, z: number, r: number) => { traffic?.keepOff.push([x, z, r]); },
         bike: (x: number, z: number, heading: number, kind = 'pulsar') => {
@@ -825,6 +840,7 @@ void main() {
             frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
             knock(side: number, keep: number) { const b = v.sim; if (!b) return; b.vy += side; b.yaw += side * 0.35; b.vx *= keep; },
             air(lift: number, tilt: number) { v.lift = lift; v.tilt = tilt; },
+            mount() { if (driving.car !== v) driving.board(v); },
             kind,
             ...(params.has('debug') ? { v } : {}),
           };
@@ -859,6 +875,7 @@ void main() {
       };
       // test scripts: ?debug&stage=1&part=2 starts at part 2, just inside the tear (&from=5: past the scene at the door); &part=3 at part 3 (&leg=wheel: at the
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
+      if (home2) { void stage3Home(director, ramu, map, hooks, scene); return; }
       if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, map, hooks, TEST_FROM, built.thana ?? null); return; }
       if (play.stage.n === 2) { void stage2(director, ramu, map, built?.tank ?? null, built?.paan ?? null, built?.park ?? null, hooks, TEST_FROM); return; }
       const part = import.meta.env.DEV && params.has('debug') && mela ? params.get('part') : null;
@@ -936,8 +953,9 @@ async function boot(): Promise<void> {
     if (!me.unlocked.includes(st.n)) return goFree('stage.lockedMsg', st.n);
     if (!st.built) return goFree('stage.notReady', st.n);
     if (st.rating && !(await ageCheck(st.n))) return goFree('stage.adults', st.n);
-    const runId = await account.runStart(st.n).catch(() => null);         // not recorded if this fails; the game still runs
-    const shown = loadingScreen({ stage: st, place: tk(siteOf(st.area ?? HOME).place), minS: 5, ads: true }, ready);
+    const carried = PART === 2 ? Number(params.get('run')) || null : null;     // (stage 3's part 2: the run the first part began)
+    const runId = carried ?? await account.runStart(st.n).catch(() => null);         // not recorded if this fails; the game still runs
+    const shown = loadingScreen({ stage: st, place: tk(siteOf(partArea(st, PART) ?? HOME).place), minS: PART === 2 ? 2 : 5, ads: PART !== 2 }, ready);
     const game = await main({ stage: st, run: runId });
     await shown;
     guardBack();

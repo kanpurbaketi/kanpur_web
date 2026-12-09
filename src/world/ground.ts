@@ -48,6 +48,10 @@ float gRough = 0.95;`)
     col *= 1.0 - 0.45 * smoothstep(0.9, 0.97, n1.a);                // cracks
     float edge = smoothstep(0.72, 1.0, abs(across));
     col = mix(col, vec3(0.24, 0.20, 0.14), edge * (0.3 + 0.4 * n1.g));  // dust blown to the edges
+    // the edge itself is not a ruled line: the asphalt breaks up into the dirt beside it, raggedly
+    float rag = smoothstep(0.8, 1.0, abs(across)) + (n1.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.3;
+    float soil = smoothstep(0.6, 0.72, rag);
+    col = mix(col, vec3(0.30, 0.24, 0.165) * (0.8 + 0.4 * n3.r) * mix(0.8, 1.12, n2.b), soil);
     gRough = 0.82 + 0.14 * grain;
     if (uWet > 0.5) {                                              // after the rain: damp asphalt with glossy puddles
       float pud = smoothstep(0.46, 0.62, n2.g * 0.55 + n1.g * 0.45);

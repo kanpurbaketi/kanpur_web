@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CollisionWorld } from '../player/collide';
 import { grimeMat, type Grime } from './grime';
 import { roughBox, type RoughOpts } from './rough';
@@ -51,16 +52,37 @@ const SOUTH: [number, number, number, number][] = [
 ];
 /** the road off to the right just inside the arch (Eidgah Row going on, to the lane behind): the map has none */
 const ROW: P2[] = [[386, -411.3], [390, -400], [397, -389], [404, -380.3]];
-/** what stands along it (east side) */
-const ROW_SIDE: P2[][] = [[[396.8, -399.6], [401.4, -399.6], [401.4, -392.4], [396.8, -392.4]], [[401.2, -391.8], [407, -391.8], [407, -385.8], [401.2, -385.8]]];
+/** the street it makes with the map's road behind, as one line: the houses stand along it, wall to wall */
+const ROWC: P2[] = [...ROW, [430, -390], [445, -396], [453, -399]];
+type Plot = [seg: number, side: 1 | -1, s0: number, w: number, d: number, kind: string];
+/** [stretch of ROWC, side (1 east/north, -1 west/south), start along it, width, depth, what] */
+const PLOTS: Plot[] = [
+  [1, 1, 5.5, 4, 5, 'brick'], [1, 1, 9.5, 3.5, 5, 'yellow'], [1, -1, 0.5, 12, 0.4, 'oldwall'],
+  [2, 1, 0.3, 3.2, 5, 'pink'], [2, 1, 3.5, 3.4, 5, 'shutter'], [2, -1, 0.2, 6.3, 0.4, 'adwall'],
+  [3, 1, 8.5, 5, 5, 'green'], [3, 1, 13.5, 5, 5, 'white'], [3, 1, 18.5, 3.5, 4, 'lilac'], [3, 1, 22, 5.5, 5, 'ruin'],
+  [3, -1, 3, 3, 2, 'tank'], [3, -1, 6, 9.5, 7, 'parking'], [3, -1, 15.5, 5.5, 6, 'redtile'], [3, -1, 21, 6, 6, 'shop'],
+  [4, 1, 2.5, 4, 4.2, 'white'], [4, 1, 6.5, 9.5, 0.4, 'slogan'], [4, -1, 0.5, 8.5, 6, 'clinic'], [4, -1, 9, 6.5, 6, 'stair'],
+];
+const FRONT = 3.3;
+type Face = { ox: number; oz: number; ux: number; uz: number; nx: number; nz: number; len: number };
+/** a plot's front as a face looking onto the street */
+const plotFace = (seg: number, side: number, s0: number, w: number): Face => {
+  const a = ROWC[seg], b = ROWC[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+  const s = side > 0 ? s0 + w : s0;
+  return { ox: a[0] + ux * s + side * uz * FRONT, oz: a[1] + uz * s - side * ux * FRONT, ux: -side * ux, uz: -side * uz, nx: -side * uz, nz: side * ux, len: w };
+};
+const plotRing = ([seg, side, s0, w, d]: Plot): P2[] => {
+  const F = plotFace(seg, side, s0, w), at = (s: number, o: number): P2 => [F.ox + F.ux * s + F.nx * o, F.oz + F.uz * s + F.nz * o];
+  return [at(0, 0.5), at(w, 0.5), at(w, -d - 0.3), at(0, -d - 0.3)];
+};
 const ring = (x0: number, x1: number, z0: number, z1: number): P2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-const PLACES: P2[][] = [GROUND, YARD, CREAM, TEMPLE, SUB, ...ROW_SIDE, ...SOUTH.map(([a, b, f, d]) => ring(a, b, f, f + d))];
+const PLACES: P2[][] = [GROUND, YARD, CREAM, TEMPLE, SUB, ...PLOTS.map(plotRing), ...SOUTH.map(([a, b, f, d]) => ring(a, b, f, f + d))];
 
 /** the map's buildings and its trees on these places: gone */
 export function clearEidgahRow(map: MapData): void {
-  const nearRow = (x: number, z: number, r: number) => ROW.some((a, i) => {
-    if (!i) return false;
-    const b = ROW[i - 1], dx = a[0] - b[0], dz = a[1] - b[1];
+  const nearRow = (x: number, z: number, r: number) => ROWC.some((a, i) => {
+    if (!i || i > 5) return false;
+    const b = ROWC[i - 1], dx = a[0] - b[0], dz = a[1] - b[1];
     const t = Math.max(0, Math.min(1, ((x - b[0]) * dx + (z - b[1]) * dz) / (dx * dx + dz * dz)));
     return Math.hypot(x - b[0] - dx * t, z - b[1] - dz * t) < r;
   });
@@ -257,7 +279,6 @@ const boxRing = (x: number, z: number, w: number, d: number, ry: number): P2[] =
 };
 
 /** a wall's face to build on: a point on it at the ground, the way along it, the way out from it */
-interface Face { ox: number; oz: number; ux: number; uz: number; nx: number; nz: number; len: number }
 
 /**
  * The lane and its corner, built (see the top), walls into `world`. The house itself is srinivasHome.ts's.
@@ -325,7 +346,6 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
 
   // ---- pieces of a street, on a wall's face
   const faceN = (a: number, b: number, f: number): Face => ({ ox: a, oz: f, ux: 1, uz: 0, nx: 0, nz: -1, len: b - a });      // looks north, onto the lane
-  const faceW = (x: number, z0: number, z1: number): Face => ({ ox: x, oz: z1, ux: 0, uz: -1, nx: -1, nz: 0, len: z1 - z0 });   // looks west
   const ryOf = (F: Face) => Math.atan2(-F.uz, F.ux);
   const on = (F: Face, s: number, out: number): [number, number] => [F.ox + F.ux * s + F.nx * out, F.oz + F.uz * s + F.nz * out];
   /** a block on the face: `s` along it (its middle), y its foot, `out` its middle's distance out from the wall */
@@ -908,61 +928,312 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
     platforms.push([428.6, -407.9, 1.3, '#b5afc0', 0.45]);
   }
 
-  // ---------------- the road off to the right inside the arch (Eidgah Row going on): what stands along it
+  // ---------------- Eidgah Row going on, to the right inside the arch: a narrow street of small houses wall to wall
   {
-    // 7: a house of two floors on its east side, blue below, bare brick above, a tin awning, wires
-    {
-      const [a, b, z0, z1] = [396.8, 401.4, -399.6, -392.4], F = faceW(a, z0, z1), L = z1 - z0;
-      body(a, b, z0, z1, 3.1, paint('#6a86c8'));
-      body(a, b, z0, z1, 3.0, bare, 3.23);
-      parapet(a, b, z0, z1, 6.36, bare, 0.35);
-      door(F, 1.3, '#3a4a5a', 0.9, 1.95); win(F, L - 1.6, 1.2, 0.9, 0.9); win(F, 1.6, 4.3, 0.9, 1.0, '#6a4a34'); win(F, L - 1.6, 4.3, 0.9, 1.0, '#6a4a34');
-      pipe(F, L - 0.15, 6.2, '#e8e6e0'); meter(F, 2.3); patch(F, 3.4, 0.45, 1.3, 0.8);
-      fb(F, 0.7, 0.5, 0.3, std('#d9d9d4', 0.5), L / 2, 5.3, 0.2);                       // an AC's box up on the wall
-      sack(a - 0.4, z1 - 0.8, 0, '#c8b890'); sack(a - 0.45, z1 - 1.3, 0, '#b9a988');
+    const lilac = paint('#b3a1d4', { crack: 1, bump: 2.4 }), cream = paint('#e6dcc0'), pinkP = paint('#e39ac0', { crack: 1, bump: 2.4 });
+    const railB = cut(railTex('#1d1d20', 14), { metalness: 0.5 });
+    /** a house's body in a plot's frame: `s` its start along the front, set `back` behind the front line */
+    const ob = (F: Face, s: number, w: number, d: number, h: number, m: THREE.Material, y = 0, back = 0) => {
+      const [x, z] = on(F, s + w / 2, -back - d / 2), ry = ryOf(F);
+      box(w, h, d, m, x, y, z, ry, { edge: 0.03, jitter: 0.035, chip: 0.3 });
+      if (y === 0) { box(w + 0.08, 0.35, d + 0.08, paint('#6f6a62', { dirt: 1 }), x, 0, z, ry); solid(boxRing(x, z, w, d, ry), h); }
+      box(w + 0.22, 0.12, d + 0.22, slab, x, y + h, z, ry);
+    };
+    /** a balcony out over the street: its slab, a parapet (or a railing) round it */
+    const balcony = (F: Face, s: number, w: number, y: number, out: number, m: THREE.Material | null) => {
+      fb(F, w, 0.14, out, slab, s + w / 2, y, out / 2);
+      if (m) { fb(F, w, 0.85, 0.12, m, s + w / 2, y + 0.14, out - 0.06); for (const e of [0.06, w - 0.06]) fb(F, 0.12, 0.85, out, m, s + e, y + 0.14, out / 2); }
+      else { const rl = railTex('#1d1d20', Math.round(w * 4)); fplane(F, w, 0.9, cut(rl, { metalness: 0.5 }), s + w / 2, y + 0.6, out - 0.03); for (const e of [0.03, w - 0.03]) { const [x, z] = on(F, s + e, out / 2); plane(out, 0.9, railB, x, y + 0.6, z, Math.atan2(F.ux, F.uz)); } }
+    };
+    const cloth = (F: Face, s: number, y: number, out: number, w: number, h: number, col: string) => { const c = fb(F, w, h, 0.02, std(col, 1, { side: THREE.DoubleSide }), s, y, out); c.rotation.z = (rnd(seed++) - 0.5) * 0.06; };
+    const drum = (x: number, y: number, z: number, col = '#2458b0') => { cyl(0.28, 0.28, 0.9, std(col, 0.5), x, y, z, 14); cyl(0.295, 0.295, 0.04, std(col, 0.5), x, y + 0.3, z, 14); cyl(0.295, 0.295, 0.04, std(col, 0.5), x, y + 0.6, z, 14); };
+    const takht = (x: number, z: number, ry: number) => { const w = paint('#7a6048', { dirt: 1 }); box(1.9, 0.07, 0.9, w, x, 0.42, z, ry); for (const [a, b] of [[-0.85, -0.38], [0.85, -0.38], [0.85, 0.38], [-0.85, 0.38]]) box(0.08, 0.42, 0.08, w, x + a * Math.cos(ry) + b * Math.sin(ry), 0, z - a * Math.sin(ry) + b * Math.cos(ry), ry); world?.addWall(boxRing(x, z, 1.9, 0.9, ry), 0.5, false); };
+    const pump = (x: number, z: number) => {
+      const pm = std('#70787a', 0.55, { metalness: 0.5 });
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.82, 0.15, 14), cementLight)).position.set(x, 0.07, z);
+      cyl(0.09, 0.11, 1.0, pm, x, 0.15, z); cyl(0.12, 0.09, 0.22, pm, x, 1.15, z);
+      tbox(0.95, 0.045, 0.045, pm, x - 0.35, 1.25, z).rotation.z = 0.35;
+      world?.addPost(x, z, 0.15, 1.2);
+    };
+    const shutterTex = (a: string, b: string) => canvasTex(64, 256, (x) => { for (let r = 0; r < 32; r++) { x.fillStyle = r % 2 ? a : b; x.fillRect(0, r * 8, 64, 8); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fillRect(0, r * 8, 64, 1); } x.fillStyle = 'rgba(30,20,15,0.22)'; for (let i = 0; i < 14; i++) x.fillRect(R(i) * 64, R(i * 3) * 256, 6 + R(i * 5) * 14, 20 + R(i * 7) * 60); });
+    const shutter = (F: Face, s: number, w: number, h: number, a = '#8a8f94', b = '#70757a') => { fb(F, w + 0.26, h + 0.3, 0.08, slab, s, 0.08, 0.02); fplane(F, w, h, tex(shutterTex(a, b), { roughness: 0.55, metalness: 0.35 }), s, 0.1 + h / 2, 0.07); fb(F, w + 0.1, 0.22, 0.22, std(b, 0.6, { metalness: 0.3 }), s, h + 0.05, 0.12); };
+    /** holes left in a brick wall for air: a honeycomb of missing bricks */
+    const jali = (F: Face, s: number, y: number, cols = 4, rows = 3) => { for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) fb(F, 0.11, 0.075, 0.05, dark, s + i * 0.23 + (j % 2) * 0.115, y + j * 0.15, 0.0); };
+    const tinRoof = (F: Face, s: number, w: number, y: number, out: number, col = '#6a6258') => {
+      const tin = add(new THREE.Mesh(new THREE.PlaneGeometry(w, out, Math.round(w * 6), 1), std(col, 0.7, { metalness: 0.3, side: THREE.DoubleSide })));
+      const p = tin.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 21) * 0.025 + (rnd(i + seed) - 0.5) * 0.02);
+      tin.geometry.computeVertexNormals();
+      const [x, z] = on(F, s + w / 2, out / 2);
+      tin.rotation.order = 'YXZ'; tin.rotation.y = Math.atan2(F.nx, F.nz); tin.rotation.x = -Math.PI / 2 + 0.2; tin.position.set(x, y, z); tin.castShadow = true;
+      for (const e of [0.15, w - 0.15]) { const [px, pz] = on(F, s + e, out - 0.1); cyl(0.03, 0.04, y - out * 0.1, std('#5a4a3a', 1), px, 0, pz, 6).rotation.z = (rnd(seed++) - 0.5) * 0.08; }
+    };
+
+    const K: Record<string, (F: Face, w: number, d: number) => void> = {
+      // bare brick, two floors, never plastered: a cement surround to its iron door, holes left for air, rods up top
+      brick: (F, w, d) => {
+        ob(F, 0, w, d, 3.1, bare); ob(F, 0, w, d, 2.9, bare, 3.22);
+        fb(F, 1.5, 2.7, 0.14, cementLight, 1.0, 0, 0.05); door(F, 1.0, '#2a2622', 0.85, 2.0, false);
+        fplane(F, 0.85, 0.4, cut(railTex('#2a2622', 12)), 1.0, 2.42, 0.13);
+        jali(F, w - 1.6, 1.6); jali(F, w - 1.9, 4.6, 5, 3);
+        fb(F, w, 0.5, 0.22, cementLight, w / 2, 2.75, 0.06);
+        for (let i = 0; i < 4; i++) { const [x, z] = on(F, 0.3 + i * (w - 0.6) / 3, -0.3); cyl(0.012, 0.012, 0.7 + rnd(seed++) * 0.4, iron, x, 6.24, z, 4); }
+        pipe(F, w - 0.1, 6.1);
+      },
+      // yellow-green below, a red door set back in it, meters; a lilac balcony over the street, cloth hung on it, a drum
+      yellow: (F, w, d) => {
+        ob(F, 0, w, d, 2.9, paint('#d6d040')); ob(F, 0, w, d - 0.6, 2.8, lilac, 3.02, 0.6);
+        door(F, 0.9, '#8a2030', 0.8, 1.7, false); win(F, 0.9, 2.05, 0.8, 0.6);
+        meter(F, 1.7, 1.5); meter(F, 2.1, 1.45);
+        balcony(F, -0.2, w + 0.2, 2.95, 1.2, lilac);
+        const pat = canvasTex(128, 64, (x) => { x.fillStyle = '#8a5aa8'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#ead9ec'; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.moveTo(8 + i * 16, 2 + j * 16); x.lineTo(15 + i * 16, 8 + j * 16); x.lineTo(8 + i * 16, 14 + j * 16); x.lineTo(1 + i * 16, 8 + j * 16); x.fill(); } });
+        fplane(F, 2.2, 1.0, tex(pat, { side: THREE.DoubleSide, roughness: 1 }), 1.3, 3.75, 1.23).rotation.z = 0.04;
+        const [dx, dz] = on(F, w - 0.7, 0.5); drum(dx, 3.1, dz);
+      },
+      // a low pink brick wall, a zigzag painted along its top, a yard behind to a bare brick house; cement sacks, a bike
+      pink: (F, w, d) => {
+        ob(F, 0, w, d - 2.2, 3.1, bare, 0, 2.2); ob(F, 0, w, d - 2.2, 2.8, bare, 3.22, 2.2);
+        jali(F, 0.8, 1.9, 5, 3);
+        fb(F, w, 1.25, 0.24, pinkP, w / 2, 0, -0.12);
+        const zz = canvasTex(256, 32, (x) => { x.clearRect(0, 0, 256, 32); x.strokeStyle = '#c8322a'; x.lineWidth = 4; x.beginPath(); for (let i = 0; i <= 16; i++) x.lineTo(i * 16, i % 2 ? 4 : 28); x.stroke(); });
+        fplane(F, w, 0.16, new THREE.MeshStandardMaterial({ map: zz, transparent: true, roughness: 1 }), w / 2, 1.12, 0.012);
+        solid([on(F, 0, 0), on(F, w, 0), on(F, w, -0.24), on(F, 0, -0.24)], 1.25, true);
+        for (let i = 0; i < 4; i++) { const [x, z] = on(F, 0.35, 0.35); sack(x, z, i * 0.2, i % 2 ? '#d8d2c4' : '#c9c2b0'); }
+        const [bx, bz] = on(F, w - 1.2, 0.5); park('pulsar', bx, bz, Math.atan2(F.ux, F.uz) + 0.2, 0.35, 1.9);
+      },
+      // cream, a grey slatted door, a meter board on yellow; a grille window and a balcony above
+      shutter: (F, w, d) => {
+        ob(F, 0, w, d, 3.2, cream); ob(F, 0, w, d, 2.9, cream, 3.32);
+        shutter(F, w - 1.3, 1.5, 2.2, '#8a9296', '#737b80');
+        fb(F, 0.6, 0.7, 0.05, paint('#d8c84a'), 0.7, 1.4, 0.03); meter(F, 0.7, 1.55);
+        win(F, w - 1.3, 2.75, 1.3, 0.5);
+        balcony(F, 0, w, 3.25, 0.9, null);
+        win(F, 1.2, 4.2, 0.9, 1.1);
+      },
+      // pale green, two floors; a brown door up a ramp, barred windows; a balcony of iron scrollwork and plants
+      green: (F, w, d) => {
+        const gr = paint('#a9dca2');
+        ob(F, 0, w, d, 3.1, gr); ob(F, 0, w, d, 2.9, gr, 3.22);
+        door(F, 1.6, '#4a2e22', 0.9, 2.0, false);
+        const ramp = fb(F, 1.3, 0.1, 1.1, paint('#a8544a'), 1.6, 0.05, 0.5); ramp.rotateX(0.16);
+        win(F, 0.5, 1.5, 0.45, 0.6); win(F, w - 1.0, 1.5, 0.5, 0.6);
+        balcony(F, w - 3.2, 3.2, 3.2, 1.0, null);
+        pots(F, w - 3.0, 4, 3.34, 0.75, 0.7);
+        for (let i = 0; i < 3; i++) { const [x, z] = on(F, 0.6 + i * 1.5, 0.04); cyl(0.09, 0.09, 0.03, std('#d86a3a'), x, 2.85, z, 10).rotation.x = Math.PI / 2; }
+        park('scooter', ...on(F, w - 0.8, 0.9), Math.atan2(F.ux, F.uz) + 0.25, 0.35, 1.8);
+      },
+      // white, a lilac-blue balcony bulging over the street, a vent of louvres, an iron grille door
+      white: (F, w, d) => {
+        ob(F, 0, w, d, 3.2, white); ob(F, 0, w, d, 3.0, white, 3.32);
+        door(F, w - 1.0, '#1d1d20', 0.9, 2.1, false);
+        fplane(F, 0.9, 2.1, cut(railTex('#c8b070', 9)), w - 1.0, 1.2, 0.12);
+        fb(F, 0.5, 0.35, 0.04, paint('#8a8478'), 1.2, 2.3, 0.03);
+        const lb = paint('#7c83d6');
+        balcony(F, 0.2, 2.6, 3.1, 1.1, lb);
+        fb(F, 2.9, 0.3, 1.3, lb, 1.5, 2.85, 0.62);
+        fplane(F, 2.6, 0.6, railB, 1.5, 4.4, 1.07);
+        win(F, w - 1.2, 4.3, 0.9, 1.0);
+      },
+      // a low lilac room of painted brick, old tin and sacking for a roof; a charpai stood against it, a drum, a box
+      lilac: (F, w, d) => {
+        ob(F, 0, w, d, 2.4, lilac);
+        tinRoof(F, -0.1, w + 0.2, 2.55, 1.0, '#7a6a5a');
+        for (let i = 0; i < 3; i++) cloth(F, 0.8 + i * 0.5, 2.5, 0.6, 0.5, 0.3, ['#8a7a5a', '#a04a3a', '#5a6a5a'][i]);
+        jali(F, 0.5, 1.7, 3, 2);
+        // the charpai: a frame, its weave, leant on the wall
+        const cp = new THREE.Group();
+        const wood = std('#3a3028', 0.9);
+        for (const e of [-0.42, 0.42]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 6), wood); r.position.set(e, 0.95, 0); cp.add(r); }
+        for (const y of [0.1, 1.8]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), wood); r.rotation.z = Math.PI / 2; r.position.set(0, y, 0); cp.add(r); }
+        const wv = railTex('#5a7a6a', 16); wv.wrapT = THREE.RepeatWrapping; wv.repeat.set(1, 1);
+        const weave = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.66), cut(wv)); weave.position.set(0, 0.95, 0); cp.add(weave);
+        const [cx, cz] = on(F, w - 0.8, 0.28); cp.position.set(cx, 0, cz); cp.rotation.order = 'YXZ'; cp.rotation.y = Math.atan2(F.nx, F.nz); cp.rotation.x = -0.14; g.add(cp);
+        const [dx, dz] = on(F, 0.5, 0.45); drum(dx, 0, dz); box(0.5, 0.35, 0.4, std('#e8e6de', 0.6), dx, 0.9, dz, 0.3);
+        park('pulsar', ...on(F, 1.7, 0.7), Math.atan2(F.ux, F.uz) + Math.PI + 0.2, 0.35, 1.9);
+      },
+      // a house half pulled down: its back and side walls standing in bare brick and old plaster, a niche; the bricks
+      // cleaned and stacked, the rest in a heap with sand tipped beside it
+      ruin: (F, w, d) => {
+        const old = paint('#b8b0a2', { dirt: 1, crack: 1, bump: 2.5 });
+        const b1 = fb(F, w, 5.6, 0.34, bare, w / 2, 0, -d + 0.17); b1.geometry = roughBox(w, 5.6, 0.34, seed++, { edge: 0.06, jitter: 0.1, chip: 1 });
+        fb(F, w * 0.5, 2.4, 0.06, old, w * 0.3, 2.6, -d + 0.37).geometry = roughBox(w * 0.5, 2.4, 0.06, seed++, { edge: 0.03, jitter: 0.3, chip: 1 });
+        fb(F, 1.0, 1.5, 0.3, paint('#e8e6e0', { crack: 1 }), w * 0.55, 0.5, -d + 0.5); fb(F, 0.6, 0.9, 0.3, dark, w * 0.55, 0.7, -d + 0.56);
+        fb(F, 0.34, 4.2, d * 0.6, bare, 0.17, 0, -d * 0.7).geometry = roughBox(0.34, 4.2, d * 0.6, seed++, { edge: 0.06, jitter: 0.12, chip: 1 });
+        fb(F, 0.34, 2.0, d * 0.35, bare, w - 0.17, 0, -d * 0.8).geometry = roughBox(0.34, 2.0, d * 0.35, seed++, { edge: 0.06, jitter: 0.14, chip: 1 });
+        solid([on(F, 0, -d), on(F, w, -d), on(F, w, -d + 0.4), on(F, 0, -d + 0.4)], 5, true);
+        const [rx, rz] = on(F, w * 0.45, -d * 0.35);
+        mound(rx, rz, w * 0.42, d * 0.42, 1.0, bare, ryOf(F));
+        stones(rx, rz, 60, w * 0.45, bare, 0.22);
+        const [sx, sz] = on(F, w * 0.8, -0.3); mound(sx, sz, 1.5, 1.2, 0.5, paint('#c8aa7c', { dirt: 0.3, crack: 0, streak: 0 }));
+        for (let k = 0; k < 2; k++) { const [x, z] = on(F, 0.8 + k * 1.3, 0.1); for (let l = 0; l < 6; l++) for (let i = 0; i < 4; i++) box(0.23, 0.075, 0.42, bare, x + (rnd(seed++) - 0.5) * 0.03, l * 0.077, z, ryOf(F) + (l % 2 ? Math.PI / 2 : 0) + (rnd(seed) - 0.5) * 0.06).position.add(new THREE.Vector3(F.ux * (i - 1.5) * 0.24 * (l % 2 ? 0.45 : 1), 0, F.uz * (i - 1.5) * 0.24 * (l % 2 ? 0.45 : 1))); world?.addPost(x, z, 0.5, 0.5); }
+        fb(F, 0.2, 0.05, 2.6, paint('#5a5a50'), w * 0.3, 0.5, -0.6).rotation.z = 0.3;
+      },
+      // the water tank on its pink stand, taps in it; the hand pump on its apron, a stone trough
+      tank: (F, w) => {
+        const [x, z] = on(F, w / 2, -1.0);
+        box(1.7, 2.5, 1.7, paint('#e2b9a0', { streak: 1 }), x, 0, z, ryOf(F));
+        box(2.0, 0.12, 2.0, slab, x, 2.5, z, ryOf(F));
+        const tk = std('#e9e9e4', 0.5);
+        cyl(0.9, 0.92, 1.6, tk, x, 2.62, z, 20); for (let k = 0; k < 6; k++) cyl(0.94, 0.94, 0.05, tk, x, 2.75 + k * 0.25, z, 20); cyl(0.5, 0.9, 0.25, tk, x, 4.22, z, 20); cyl(0.28, 0.28, 0.08, std('#2a2a2c', 0.5), x, 4.47, z, 12);
+        for (const e of [-0.4, 0.4]) { const [tx, tz] = on(F, w / 2 + e, -0.12); cyl(0.02, 0.02, 0.14, std('#b0a060', 0.4, { metalness: 0.7 }), tx, 0.9, tz, 6).rotation.x = Math.PI / 2; }
+        world?.addWall(boxRing(x, z, 1.7, 1.7, ryOf(F)), 4, false);
+        const [px, pz] = on(F, w + 0.6, 0.2); pump(px, pz);
+        const [qx, qz] = on(F, -0.9, -0.3);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.65, 0.5, 14, 1, true), paint('#d9a890', { dirt: 1 }))).position.set(qx, 0.25, qz);
+        const wt = add(new THREE.Mesh(new THREE.CircleGeometry(0.56, 14), std('#3a3428', 0.15))); wt.rotation.x = -Math.PI / 2; wt.position.set(qx, 0.36, qz);
+        world?.addPost(qx, qz, 0.6, 0.5);
+      },
+      // a yard off the street where cars are left, a wall at its back with the coaching banner on it
+      parking: (F, w, d) => {
+        const [x, z] = on(F, w / 2, -d / 2);
+        box(w, 0.07, d, paint('#8f8b82', { dirt: 1, crack: 1 }), x, 0, z, ryOf(F));
+        fb(F, w, 2.6, 0.24, paint('#e0c8b4'), w / 2, 0, -d - 0.12);
+        solid([on(F, 0, -d), on(F, w, -d), on(F, w, -d - 0.24), on(F, 0, -d - 0.24)], 2.6, true);
+        fplane(F, 2.4, 1.4, tex(coachingTex()), w - 2.0, 1.3, -d + 0.02);
+        const h = Math.atan2(F.nx, F.nz);
+        park('swift', ...on(F, 1.6, -d + 2.5), h + 0.05); park('maruti', ...on(F, 4.0, -d + 2.4), h - 0.04, 0.75, 3.4); park('autorickshaw', ...on(F, 6.6, -d + 2.2), h + 0.1, 0.7, 2.7);
+        { const [x, z] = on(F, w - 0.8, -0.6); box(1.1, 0.9, 0.8, paint('#a8a498', { dirt: 1, crack: 1 }), x, 0, z, 0.3); }
+      },
+      // faced in red brick-tiles with white joints, a border of rosettes; an iron gate in an arch; a railing of scrolls above
+      redtile: (F, w, d) => {
+        ob(F, 0, w, d, 3.3, paint('#a03a34'));
+        const tl = canvasTex(256, 256, (x) => { x.fillStyle = '#e8e0d8'; x.fillRect(0, 0, 256, 256); for (let r = 0; r < 16; r++) for (let c = 0; c < 5; c++) { x.fillStyle = `rgb(${150 + R(r * 5 + c) * 30},${50 + R(r + c) * 16},${48 + R(c) * 10})`; x.fillRect(c * 52 + (r % 2) * 26 - 26, r * 16 + 1, 50, 14); } });
+        tl.wrapS = tl.wrapT = THREE.RepeatWrapping; tl.repeat.set(w / 2.2, 1.6);
+        fplane(F, w, 3.25, tex(tl, { roughness: 0.6 }), w / 2, 1.66, 0.036);
+        fb(F, 1.5, 2.5, 0.1, paint('#e8dcb0'), 1.3, 0, 0.05); fb(F, 1.1, 2.2, 0.05, dark, 1.3, 0.1, 0.09);
+        fplane(F, 1.1, 2.2, cut(railTex('#c8b070', 8)), 1.3, 1.2, 0.13);
+        door(F, 3.2, '#1d1d20', 0.8, 2.0);
+        fb(F, w, 0.3, 0.16, paint('#e8dcb0'), w / 2, 3.3, 0.02);
+        fplane(F, w, 0.9, railB, w / 2, 4.05, 0.02);
+        fb(F, 1.6, 0.2, 0.9, paint('#a8544a'), 1.3, 0, 0.5);
+        ob(F, 0.3, w - 0.3, d - 2, 2.8, white, 3.42, 2);
+        park('scooter', ...on(F, w - 1.0, 0.8), Math.atan2(F.ux, F.uz) - 0.3, 0.35, 1.8);
+      },
+      // a little shop open to the street under a roof of tin on poles: packets hung, a counter; a takht before it
+      shop: (F, w, d) => {
+        const lb = paint('#bfc3e2');
+        ob(F, 0, w, d, 3.0, lb); ob(F, 0.4, w - 1.5, d - 1, 2.4, paint('#cfcabd', { crack: 1, bump: 2.5 }), 3.12, 1);
+        fb(F, 2.0, 2.1, 0.06, dark, w - 1.6, 0.4, 0.04);
+        fplane(F, 1.9, 0.8, tex(packetsTex()), w - 1.6, 2.05, 0.09);
+        fb(F, 2.0, 0.9, 0.5, paint('#7a3a2a', { dirt: 1 }), w - 1.6, 0, 0.28);
+        tinRoof(F, w - 3.2, 3.4, 2.75, 1.7);
+        door(F, 1.0, '#5a3020', 0.9, 2.0); meter(F, 2.0, 1.6);
+        const [tx, tz] = on(F, 1.4, 1.2); takht(tx, tz, ryOf(F) + 0.08);
+        patch(F, 2.6, 0.5, 1.4, 0.8); patch(F, 0.4, 1.3, 0.5, 1.0);
+        cloth(F, 1.0, 3.6, -0.2, 0.9, 1.1, '#d06a3a'); cloth(F, 2.0, 3.7, -0.2, 0.8, 1.0, '#e8e2d0');
+      },
+      // cream-yellow, two floors: a clinic's dark board (a made-up name) over a grey shutter between green posts, a
+      // brown door, a big blue gate under a grille; a balcony with a steel railing
+      clinic: (F, w, d) => {
+        const cy = paint('#e6d08e');
+        ob(F, 0, w, d, 3.3, cy); ob(F, 0, w, d, 3.0, cy, 3.42);
+        shutter(F, 1.6, 1.6, 2.3);
+        for (const e of [0.55, 2.65]) fb(F, 0.16, 2.6, 0.16, paint('#a8d8b0'), e, 0, 0.1);
+        fplane(F, 2.6, 0.5, tex(textTex(512, 96, '#2a2622', [['जनता क्लीनिक', '#f0ead8', 58]])), 1.6, 2.95, 0.3).rotation.x = 0.25;
+        door(F, 3.9, '#4a2a20', 0.95, 2.1);
+        for (let i = 0; i < 6; i++) fb(F, 0.14, 0.2, 0.02, std(i % 2 ? '#e0a020' : '#c8402a', 1), 3.5 + i * 0.16, 2.2, 0.13);
+        fb(F, 2.9, 3.0, 0.1, slab, w - 1.7, 0, 0.03);
+        const bl = std('#2458c8', 0.5, { metalness: 0.35 });
+        for (let i = 0; i < 4; i++) fb(F, 0.66, 2.2, 0.05, bl, w - 2.7 + i * 0.67, 0.06, 0.09);
+        fplane(F, 2.7, 0.65, cut(railTex('#2a4a6a', 14)), w - 1.7, 2.62, 0.09);
+        fplane(F, 0.5, 0.5, tex(textTex(128, 128, '#2458c8', [['त्रिपाठी', '#e8e8f0', 30], ['सदन', '#e8e8f0', 30], ['म.नं. 14', '#e8e8f0', 24]], '#e8e8f0')), w - 1.4, 1.6, 0.12);
+        meter(F, w - 3.4, 1.6);
+        balcony(F, 0.3, w - 0.6, 3.35, 1.0, null);
+        win(F, 2.0, 4.4, 1.0, 1.1);
+        park('cycle', ...on(F, 0.4, 0.7), Math.atan2(F.ux, F.uz) + 0.1, 0.3, 1.7);
+      },
+      // white, three floors, wood-brown panels up its corner; a pink iron stair up the outside, a black gate between cream posts
+      stair: (F, w, d) => {
+        ob(F, 0, w, d, 3.0, white); ob(F, 0, w, d, 2.9, white, 3.12); ob(F, 0, w * 0.55, d, 2.6, white, 6.14);
+        fb(F, 1.3, 5.9, 0.08, paint('#8a5a40'), 0.75, 0.1, 0.04); for (let k = 0; k < 9; k++) fb(F, 1.3, 0.03, 0.09, paint('#e8dcc8'), 0.75, 0.6 + k * 0.62, 0.05);
+        win(F, 0.75, 4.2, 0.7, 1.3);
+        const pk = paint('#e8a0c0');
+        for (let k = 0; k < 13; k++) fb(F, 0.9, 0.06, 0.3, std('#2a2a2c', 0.6, { metalness: 0.4 }), 1.9 + k * 0.22, 0.2 + k * 0.23, 0.5);
+        const st = fb(F, 3.3, 0.08, 0.06, pk, 3.3, 1.9, 0.95); st.rotation.z = 0.8 * (F.ux >= 0 ? 1 : -1);
+        fb(F, 1.4, 1.0, 1.0, pk, w - 1.6, 3.05, 0.5);
+        balcony(F, w - 2.4, 2.2, 3.05, 1.0, null);
+        for (const e of [w - 2.2, w - 0.9]) { fb(F, 0.4, 1.9, 0.4, paint('#efe6c8'), e, 0, 0.1); const [x, z] = on(F, e, 0.1); cyl(0.2, 0.2, 0.2, paint('#e0b040'), x, 1.9, z, 10); }
+        fplane(F, 1.0, 1.8, cut(railTex('#1d1d20', 9)), w - 1.55, 0.95, 0.1);
+        const [dx, dz] = on(F, 1.2, 0.7); drum(dx, 0, dz);
+        park('scooter', ...on(F, 2.6, 1.3), Math.atan2(F.ux, F.uz) + 0.4, 0.35, 1.8);
+      },
+      // an old boundary wall of brick, whitewashed long ago, its coping of loose bricks; washing hung along it on a rope
+      oldwall: (F, w) => {
+        const ww = grimeMat({ color: '#cfcbc0', roughness: 1 }, { dirt: 1, streak: 1, crack: 1, bump: 2.6, grain: 1 });
+        for (let s = 0; s < w - 0.01; s += 3) { const l = Math.min(3, w - s); fb(F, l, 2.2 + rnd(seed) * 0.15, 0.3, ww, s + l / 2, 0, -0.15).geometry = roughBox(l, 2.3, 0.3, seed++, { edge: 0.04, jitter: 0.06, chip: 0.8 }); }
+        for (let s = 0.15; s < w; s += 0.26) { if (rnd(seed++) < 0.15) continue; const [x, z] = on(F, s, -0.15); box(0.23, 0.075, 0.3, bare, x, 2.3 + rnd(seed) * 0.03, z, ryOf(F) + (rnd(seed * 2) - 0.5) * 0.2); if (rnd(seed * 3) < 0.4) box(0.23, 0.075, 0.3, bare, x, 2.38, z, ryOf(F) + (rnd(seed * 5) - 0.5) * 0.4); }
+        patch(F, 2.5, 0.3, 1.6, 0.9); patch(F, w - 3, 0.8, 1.2, 0.8); patch(F, w / 2, 1.3, 0.7, 0.5);
+        solid([on(F, 0, 0), on(F, w, 0), on(F, w, -0.3), on(F, 0, -0.3)], 2.3, true);
+        const [ax, az] = on(F, 0.6, 0.25), [bx, bz] = on(F, 5.6, 0.2);
+        cyl(0.05, 0.06, 3.4, paint('#a8a498'), ax, 0, az, 7); wire([ax, 1.55, az], [bx, 1.5, bz], 0.12);
+        const cl = ['#e8a0b0', '#c8402a', '#6a6a8a', '#b03a4a', '#d8c8b8', '#3a4a7a'];
+        for (let i = 0; i < 6; i++) cloth(F, 1.1 + i * 0.75, 0.75 + rnd(i) * 0.2, 0.22, 0.6, 0.7 + rnd(i * 3) * 0.3, cl[i]);
+        const pl = pole(...on(F, w * 0.62, 0.35), 8); wire(pl, [393.6, 7.05, -403.6], 0.7);
+        for (let k = 0; k < 3; k++) { const t = add(new THREE.Mesh(new THREE.TorusGeometry(0.22 + k * 0.05, 0.02, 5, 14), dark)); t.position.set(pl[0] + 0.12, 5.2 + k * 0.5, pl[2]); t.rotation.y = k; }
+      },
+      // an old brick wall painted with a school's advertisement in big hand-lettering (a made-up school and number)
+      adwall: (F, w) => {
+        const ww = grimeMat({ color: '#cfcbc0', roughness: 1 }, { dirt: 1, streak: 1, crack: 1, bump: 2.6, grain: 1 });
+        fb(F, w, 3.2, 0.34, ww, w / 2, 0, -0.17).geometry = roughBox(w, 3.2, 0.34, seed++, { edge: 0.05, jitter: 0.07, chip: 0.9 });
+        const ad = canvasTex(1024, 384, (x) => {
+          x.fillStyle = '#d6d0c2'; x.fillRect(0, 0, 1024, 384);
+          const t = (s: string, px: number, py: number, size: number, fill: string, glow: string) => { x.font = `900 ${size}px "Kohinoor Devanagari", Impact, sans-serif`; x.lineJoin = 'round'; x.strokeStyle = glow; x.lineWidth = size * 0.22; x.strokeText(s, px, py); x.fillStyle = fill; x.fillText(s, px, py); };
+          x.fillStyle = '#111'; x.fillRect(0, 0, 1024, 8);
+          t('किताबें फ्री', 20, 90, 84, '#111', '#d8f02a'); t('(NURSERY)', 560, 84, 68, '#111', '#d8f02a');
+          t('ENGLISH MEDIUM · P.G. TO VIII', 20, 190, 64, '#111', '#f09a2a');
+          t('बाल विद्या मंदिर', 60, 340, 150, '#111', '#f0562a');
+          for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(120,110,95,${R(i) * 0.25})`; x.fillRect(R(i * 3) * 1024, R(i * 7) * 384, 10 + R(i * 2) * 60, 4 + R(i * 5) * 16); }
+          x.fillStyle = 'rgba(60,50,40,0.18)'; for (let r = 0; r < 24; r++) x.fillRect(0, r * 16, 1024, 1);
+        });
+        fplane(F, w - 0.3, 2.1, tex(ad, { roughness: 1 }), w / 2, 1.15, 0.012);
+        fplane(F, 1.8, 0.22, tex(textTex(512, 64, '#cfcbc0', [['राजेश पें. 90000 54321', '#222', 40]])), w - 1.4, 2.5, 0.012);
+        solid([on(F, 0, 0), on(F, w, 0), on(F, w, -0.34), on(F, 0, -0.34)], 3.2, true);
+        { const [x, z] = on(F, 1, -0.6), [x2, z2] = on(F, 3, -0.8); shrubs.push([x, 3.6, z, 1.0, 0.5], [x2, 3.9, z2, 1.2, 0.3]); }
+      },
+      // a plain cream compound wall, slogans painted on it in green, a green sheet gate, a child's mural
+      slogan: (F, w) => {
+        const cw = paint('#e2d6ba');
+        for (let s = 0; s < w - 0.01; s += 3.5) { const l = Math.min(3.5, w - s); fb(F, l, 1.9, 0.24, cw, s + l / 2, 0, -0.12); fb(F, 0.34, 2.05, 0.34, cw, s, 0, -0.12); }
+        fplane(F, 3.0, 1.2, tex(textTex(512, 200, '#e2d6ba', [['सेवा से ही मानव का', '#2f8a4a', 46], ['विकास होता है।', '#2f8a4a', 46], ['शिक्षार्थ आइये - सेवार्थ जाइये', '#c8402a', 36]])), 1.9, 1.0, 0.012);
+        fb(F, 1.6, 1.7, 0.05, std('#2f7a5a', 0.6, { metalness: 0.3 }), 4.6, 0.05, -0.05);
+        const mural = canvasTex(128, 160, (x) => { x.fillStyle = '#8fd0f0'; x.fillRect(0, 0, 128, 160); x.fillStyle = '#6ac04a'; x.fillRect(0, 100, 128, 60); x.fillStyle = '#f0d040'; x.beginPath(); x.arc(100, 30, 16, 0, 7); x.fill(); x.lineWidth = 6; ['#e03a3a', '#f0a030', '#f0e040', '#40b040', '#4060d0'].forEach((c, i) => { x.strokeStyle = c; x.beginPath(); x.arc(50, 100, 50 - i * 6, Math.PI, 0); x.stroke(); }); x.fillStyle = '#d04a3a'; x.fillRect(40, 110, 30, 24); });
+        fplane(F, 1.2, 1.5, tex(mural, { roughness: 1 }), 6.6, 1.0, 0.012);
+        solid([on(F, 0, 0), on(F, w, 0), on(F, w, -0.24), on(F, 0, -0.24)], 1.9, true);
+        pole(...on(F, 8.5, 0.35), 8);
+      },
+    };
+    const tops: [number, number, number][] = [];
+    for (const [seg, side, s0, w, d, kind] of PLOTS) {
+      const F = plotFace(seg, side, s0, w);
+      K[kind](F, w, d);
     }
-    // 8: a shop shut for the day: a ribbed brown shutter, yellow walls, a roof of old tin and planks over its front
-    {
-      const [a, b, z0, z1] = [401.2, 407, -391.8, -385.8], F = faceW(a, z0, z1), L = z1 - z0;
-      body(a, b, z0, z1, 3.2, paint('#d2b55a'));
-      const sh = canvasTex(64, 256, (x) => { for (let r = 0; r < 32; r++) { x.fillStyle = r % 2 ? '#7a4a38' : '#5e382a'; x.fillRect(0, r * 8, 64, 8); x.fillStyle = 'rgba(255,220,200,0.18)'; x.fillRect(0, r * 8, 64, 1); } x.fillStyle = 'rgba(30,20,15,0.25)'; for (let i = 0; i < 14; i++) x.fillRect(R(i) * 64, R(i * 3) * 256, 6 + R(i * 5) * 14, 20 + R(i * 7) * 60); });
-      fb(F, 2.9, 2.45, 0.08, slab, L / 2 - 0.6, 0.1, 0.02);
-      fplane(F, 2.6, 2.3, tex(sh, { roughness: 0.6, metalness: 0.3 }), L / 2 - 0.6, 1.3, 0.07);
-      fb(F, 2.8, 0.25, 0.25, std('#5e382a', 0.6, { metalness: 0.3 }), L / 2 - 0.6, 2.42, 0.13);
-      const tin = add(new THREE.Mesh(new THREE.PlaneGeometry(L + 0.6, 1.7, 36, 1), std('#5a5148', 0.7, { metalness: 0.3, side: THREE.DoubleSide })));
-      { const p = tin.geometry.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 21) * 0.025 + (rnd(i) - 0.5) * 0.02); tin.geometry.computeVertexNormals(); }
-      tin.rotation.order = 'YXZ'; tin.rotation.y = Math.PI / 2; tin.rotation.x = -Math.PI / 2 + 0.2; tin.position.set(a - 0.75, 2.75, (z0 + z1) / 2); tin.castShadow = true;
-      for (const s of [0.2, L / 2, L - 0.2]) { const [x, z] = on(F, s, 1.45); cyl(0.035, 0.04, 2.6, std('#5a4a3a', 1), x, 0, z, 6); }
-      door(F, L - 0.9, '#4a3a2a', 0.8, 1.9, false);
-      // motorcycles left before it, firewood stacked across the road, an old cement plaque
-      park('pulsar', a - 1.3, z0 + 1.6, 0.5, 0.35, 1.9); park('enfield_black', a - 1.25, z0 + 2.9, 0.35, 0.35, 2.0);
-      for (let i = 0; i < 2; i++) sack(a - 0.4, z1 - 0.5 - i * 0.45, 0, '#c9b98f');
-    }
-    {
-      const wx = 391.0, wz = -391.0, wood = std('#6a5644', 1);
-      for (let i = 0; i < 46; i++) {
-        const L = 0.9 + rnd(i * 3.1) * 1.3, r = 0.03 + rnd(i * 5.3) * 0.05;
-        const c = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.3, L, 5), wood));
-        c.position.set(wx + (rnd(i) - 0.5) * 1.6, 0.1 + rnd(i * 7.7) * 0.9, wz + (rnd(i * 2.2) - 0.5) * 2.8);
-        c.rotation.set(Math.PI / 2 + (rnd(i * 9) - 0.5) * 0.7, rnd(i * 4) * 1.2 - 0.6, (rnd(i * 6) - 0.5) * 0.6);
-        c.castShadow = true;
+    // kerb stones and an open drain along both sides, a pole every so often with its tangle of wires, things left about
+    for (let seg = 1; seg <= 4; seg++) {
+      const a = ROWC[seg], b = ROWC[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, ry = Math.atan2(-uz, ux);
+      for (const side of [1, -1]) {
+        const mx = side * uz, mz = -side * ux;
+        const s0 = seg === 3 && side === 1 ? 7.5 : 0.5, s1 = seg === 2 ? L - 3.5 : L - 0.3;
+        for (let s = s0; s < s1; s += 0.92) {
+          if (rnd(seed++) < 0.08) continue;
+          box(0.88, 0.16 + rnd(seed) * 0.03, 0.22, cementLight, a[0] + ux * s + mx * 2.62, 0, a[1] + uz * s + mz * 2.62, ry + (rnd(seed * 3) - 0.5) * 0.06, { edge: 0.035, jitter: 0.02, chip: 0.5 });
+        }
+        const dr = add(new THREE.Mesh(new THREE.PlaneGeometry(s1 - s0, 0.3), new THREE.MeshStandardMaterial({ color: '#1f1c18', roughness: 0.2, transparent: true, opacity: 0.8 })));
+        dr.rotation.order = 'YXZ'; dr.rotation.y = ry; dr.rotation.x = -Math.PI / 2; dr.position.set(a[0] + ux * (s0 + s1) / 2 + mx * 2.9, 0.06, a[1] + uz * (s0 + s1) / 2 + mz * 2.9);
       }
-      for (let i = 0; i < 3; i++) { const s = cyl(0.22 + rnd(i) * 0.1, 0.28, 0.5, wood, wx + 1.0, 0, wz - 1 + i * 0.9, 9); s.rotation.y = i; }
-      world?.addWall(boxRing(wx, wz, 2.0, 3.2, 0), 1.1, false);
-      box(0.9, 1.3, 0.8, paint('#a8a498', { dirt: 1, crack: 1 }), 389.9, 0, -394.4, 0.5, { edge: 0.05, jitter: 0.04, chip: 0.8 });
-      plane(0.6, 0.7, std('#3a3f3a', 0.8), 389.9 + 0.878 * 0.46, 0.8, -394.4 - 0.479 * 0.46, 2.07);
-      world?.addPost(389.9, -394.4, 0.5, 1.3);
-      // an old wall along the road's west side, its plaster off in places, a heap of rubble at its end
-      const F: Face = { ox: 386.3, oz: -401.0, ux: 0.5369, uz: 0.8437, nx: 0.8437, nz: -0.5369, len: 6 };
-      fb(F, 6, 2.1, 0.25, paint('#cfc6b4', { dirt: 1, crack: 1 }), 3, 0, -0.13);
-      patch(F, 1.4, 0.3, 1.5, 0.9); patch(F, 4.4, 0.9, 1.0, 0.7);
-      solid([on(F, 0, -0.26), on(F, 6, -0.26), on(F, 6, 0), on(F, 0, 0)], 2.1, true);
-      stones(390.0, -395.2, 14, 0.8, bare, 0.2);
-      trees.push([386.2, -398.5, 0.52, TREE.neem]);
-      world?.addPost(386.2, -398.5, 0.3, 6);
+      if (seg >= 3) for (let s = 4; s < L; s += 13) { const side = (Math.round(s) % 2) * 2 - 1; tops.push(pole(a[0] + ux * s + side * uz * 2.85, a[1] + uz * s - side * ux * 2.85, 8.2)); }
     }
-    const p1 = pole(393.6, -403.6, 7.5), p2 = pole(399.9, -392.1, 7.5);
-    wire(p1, p2, 0.8); wire(p1, [389.6, 7.6, -415.4], 0.6); wire(p2, [401.3, 5.5, -389], 0.3); wire(p1, [396.8, 5.2, -397], 0.3);
+    for (let i = 1; i < tops.length; i++) { wire(tops[i - 1], tops[i], 0.7); wire([tops[i - 1][0], tops[i - 1][1] - 0.6, tops[i - 1][2]], [tops[i][0], tops[i][1] - 0.7, tops[i][2]], 1.0); wire(tops[i - 1], [tops[i][0] + 1, tops[i][1] - 1.4, tops[i][2] + 1], 1.3); }
+    for (const t of tops) { tbox(0.4, 0.5, 0.25, std('#c9ccc8', 0.5), t[0], 4.2, t[2] + 0.15); for (let k = 0; k < 2; k++) { const c = add(new THREE.Mesh(new THREE.TorusGeometry(0.2 + k * 0.06, 0.018, 5, 14), dark)); c.position.set(t[0] + 0.13, 5.6 + k * 0.6, t[2]); c.rotation.y = k * 1.3; } }
+    const p1 = pole(393.6, -403.6, 7.5);
+    if (tops[0]) wire(p1, tops[0], 1.0);
+    wire(p1, [389.6, 7.6, -415.4], 0.6);
+    // a handcart left by the corner, a heap of sand
+    {
+      const [hx, hz] = [408.6, -385.6], wd = paint('#6a5a48', { dirt: 1 });
+      box(2.0, 0.07, 1.1, wd, hx, 0.75, hz, 0.4);
+      for (const [a, b] of [[-0.7, -0.5], [0.7, -0.5], [0.7, 0.5], [-0.7, 0.5]]) { const w = add(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 5, 14), dark)); w.position.set(hx + a * Math.cos(0.4) + b * Math.sin(0.4), 0.36, hz - a * Math.sin(0.4) + b * Math.cos(0.4)); w.rotation.y = 0.4; }
+      world?.addWall(boxRing(hx, hz, 2.0, 1.1, 0.4), 0.9, false);
+    }
   }
 
   // ---------------- the trees' platforms (round, washed, cracked), their feet whitewashed
@@ -986,6 +1257,29 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
 
   for (const [k, m] of bikes) void parkedKind(g, k, m);
   for (const t of makeTrees(trees)) g.add(t);
+  // one mesh for each material: the street is a thousand small pieces
+  {
+    const lots = new Map<string, { m: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[]; from: THREE.Mesh[] }>();
+    for (const o of [...g.children]) {
+      const me = o as THREE.Mesh;
+      if (!me.isMesh || (me as unknown as THREE.InstancedMesh).isInstancedMesh || Array.isArray(me.material) || me.children.length || !me.geometry.getAttribute('position')) continue;
+      const k = `${me.material.uuid}${me.castShadow ? 'c' : ''}${me.receiveShadow ? 'r' : ''}`;
+      let l = lots.get(k); if (!l) lots.set(k, (l = { m: me.material, cast: me.castShadow, recv: me.receiveShadow, geos: [], from: [] }));
+      me.updateMatrix();
+      const ge = (me.geometry.index ? me.geometry.toNonIndexed() : me.geometry.clone()).applyMatrix4(me.matrix);
+      if (!ge.getAttribute('normal')) ge.computeVertexNormals();
+      if (!ge.getAttribute('uv')) ge.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(ge.getAttribute('position').count * 2), 2));
+      for (const n of Object.keys(ge.attributes)) if (n !== 'position' && n !== 'normal' && n !== 'uv') ge.deleteAttribute(n);
+      l.geos.push(ge); l.from.push(me);
+    }
+    for (const l of lots.values()) {
+      if (l.geos.length < 2) continue;
+      const all = mergeGeometries(l.geos);
+      if (!all) continue;
+      for (const me of l.from) { g.remove(me); me.geometry.dispose(); }
+      const one = new THREE.Mesh(all, l.m); one.castShadow = l.cast; one.receiveShadow = l.recv; g.add(one);
+    }
+  }
   const sh = makeShrubs(shrubs);
   if (sh) g.add(sh);
   return g;

@@ -14,6 +14,47 @@ export const FEST = ['#d62828', '#f77f00', '#fcbf49', '#2a9d8f', '#3a86ff', '#e6
 export const BULB = ['#ffb347', '#ff5a4f', '#ffe14d', '#59e36b', '#4fa9ff', '#ff6fd0'];
 export const rnd = (seed: number) => { const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
+/**
+ * A box with its arrises taken off (a chamfer of a few cm, by its size): nothing built of masonry, timber or steel has a
+ * razor's edge, and the bevels catch the light. Thin things (sheets, bars, trims) stay plain boxes. Not indexed.
+ */
+export function softBox(sx: number, sy: number, sz: number, edge?: number): THREE.BufferGeometry {
+  const thin = Math.min(sx, sy, sz);
+  const e = edge ?? Math.min(0.04, thin * 0.1);
+  if (e < 0.012) return new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
+  const X = sx / 2, Y = sy / 2, Z = sz / 2;
+  // each corner's three points: on its x face, its y face, its z face
+  const P = (a: number, b: number, c: number, f: number): number[] =>
+    f === 0 ? [a * X, b * (Y - e), c * (Z - e)] : f === 1 ? [a * (X - e), b * Y, c * (Z - e)] : [a * (X - e), b * (Y - e), c * Z];
+  const pos: number[] = [], nor: number[] = [];
+  const poly = (pts: number[][]) => {
+    const [p0, p1, p2] = pts;
+    let nx = (p1[1] - p0[1]) * (p2[2] - p0[2]) - (p1[2] - p0[2]) * (p2[1] - p0[1]);
+    let ny = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2]);
+    let nz = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+    const cx = pts.reduce((t, q) => t + q[0], 0), cy = pts.reduce((t, q) => t + q[1], 0), cz = pts.reduce((t, q) => t + q[2], 0);
+    const flip = nx * cx + ny * cy + nz * cz < 0;
+    if (flip) { nx = -nx; ny = -ny; nz = -nz; pts = [...pts].reverse(); }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    for (let i = 1; i < pts.length - 1; i++) for (const q of [pts[0], pts[i], pts[i + 1]]) { pos.push(q[0], q[1], q[2]); nor.push(nx / l, ny / l, nz / l); }
+  };
+  const S = [-1, 1];
+  // the six faces
+  for (const a of S) poly([P(a, -1, -1, 0), P(a, 1, -1, 0), P(a, 1, 1, 0), P(a, -1, 1, 0)]);
+  for (const b of S) poly([P(-1, b, -1, 1), P(1, b, -1, 1), P(1, b, 1, 1), P(-1, b, 1, 1)]);
+  for (const c of S) poly([P(-1, -1, c, 2), P(1, -1, c, 2), P(1, 1, c, 2), P(-1, 1, c, 2)]);
+  // the twelve chamfers
+  for (const a of S) for (const b of S) poly([P(a, b, -1, 0), P(a, b, 1, 0), P(a, b, 1, 1), P(a, b, -1, 1)]);
+  for (const a of S) for (const c of S) poly([P(a, -1, c, 0), P(a, 1, c, 0), P(a, 1, c, 2), P(a, -1, c, 2)]);
+  for (const b of S) for (const c of S) poly([P(-1, b, c, 1), P(1, b, c, 1), P(1, b, c, 2), P(-1, b, c, 2)]);
+  // the eight corners
+  for (const a of S) for (const b of S) for (const c of S) poly([P(a, b, c, 0), P(a, b, c, 1), P(a, b, c, 2)]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+}
+
 // ---- geometry helpers -----------------------------------------------------------------------------
 
 /** Collects vertex-coloured parts (position, normal, colour) and merges them into one geometry. */
@@ -31,7 +72,7 @@ export class Geo {
     return this;
   }
   box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, color: THREE.Color | string, ry = 0): this {
-    return this.add(new THREE.BoxGeometry(sx, sy, sz), color, new THREE.Matrix4().makeRotationY(ry).setPosition(cx, cy, cz));
+    return this.add(softBox(sx, sy, sz), color, new THREE.Matrix4().makeRotationY(ry).setPosition(cx, cy, cz));
   }
   cyl(cx: number, y0: number, cz: number, r: number, h: number, color: THREE.Color | string, segs = 10, r2 = r): this {
     return this.add(new THREE.CylinderGeometry(r2, r, h, segs), color, new THREE.Matrix4().makeTranslation(cx, y0 + h / 2, cz));

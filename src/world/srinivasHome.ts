@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { CollisionWorld } from '../player/collide';
+import { grimeMat } from './grime';
+import { roughBox } from './rough';
 import { pointInPoly, type MapData } from './types';
 
 /*
@@ -113,10 +115,15 @@ export function buildHome(world: CollisionWorld | null): THREE.Group {
   const [x0, z0] = [HOME_RING[0][0], HOME_RING[0][1]];
   g.position.set(x0, 0, z0);
   const W = 11, D = 8.6;
+  let seed = 700;
   const mat = (map: THREE.Texture, rough = 0.95) => new THREE.MeshStandardMaterial({ map, roughness: rough });
-  const red = mat(brick('#b23a2a')), lilac = mat(plaster('#dcd5e3', 3)), mint = mat(plaster('#a7dcc8', 5)), sky = mat(plaster('#5da9df', 7));
+  // worn paint on plaster and brick (grime.ts: dirt, rain streaks, cracks, the surface out of true)
+  const worn = (color: string, bump = 1.6) => grimeMat({ color, roughness: 1 }, { streak: 0.9, dirt: 0.75, crack: 0.7, grain: 0.9, bump, edge: 0.7 });
+  const red = worn('#a8382a', 2.4), lilac = worn('#d6cfdd'), mint = worn('#9fd4c0'), sky = worn('#559fd6');
+  void mat;
   const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[], x: number, y: number, z: number): THREE.Mesh => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    const thin = Math.min(w, h, d);
+    const b = new THREE.Mesh(thin < 0.07 ? new THREE.BoxGeometry(w, h, d) : roughBox(w, h, d, ++seed, { edge: Math.min(0.035, thin * 0.12), jitter: Math.min(0.03, thin * 0.05), chip: 0.25 }), m);
     b.position.set(x + w / 2, y + h / 2, z + d / 2);
     b.castShadow = b.receiveShadow = true;
     g.add(b);

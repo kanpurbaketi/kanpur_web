@@ -20,6 +20,7 @@ import { KohnaThana } from './kohnaThana';
 import { Ganga } from './ganga';
 import type { CityOpts, GroundTint } from './city';
 import { buildChandraGupta, dressChandraGupta } from './chandraGupta';
+import { blockEidgahEnd, buildEidgahEnd } from './eidgahEnd';
 import { buildDualRoads, markOldRows, spreadDualRoads } from './dualRoads';
 import type { ParkSpot } from './props';
 import { PaanShop } from './paanShop';
@@ -87,7 +88,7 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); },
+    dress: (map) => { blockEidgahEnd(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
     clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z); },
@@ -112,8 +113,10 @@ const SITES: Record<string, Site> = {
       group.add(roads.group);
       const cg = buildChandraGupta(map);
       if (cg) group.add(cg.group);
+      const end = buildEidgahEnd();
+      group.add(end.group);
       return {
-        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? [])], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
+        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? []), ...end.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
         tank, paan, park, stadium, parking: roads.parking, lamps: [...roads.lamps, ...(cg?.lamps ?? [])],
       };
     },

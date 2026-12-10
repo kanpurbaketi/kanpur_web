@@ -14,7 +14,8 @@ import { pointInPoly, type MapData, type P2 } from './types';
  cables up its pole), an old plastered wall with a painter's ad (a made-up number), a maroon pole with a temple poster;
  behind, a dirt yard: old handcarts heaped, rubbish along the walls, a tricycle cart, a tree in an orange ring, a stall,
  a pole with a meter box and a black hose; and across it all a grey cement wall in panels, trees beyond. The road
- itself comes from inside (the south) as a lane and ends at that wall.
+ itself comes from inside (the south) as a lane and ends at that wall. West of that lane, up to the road under the
+ viaduct, the plot is walled all round in the same panels and full of trees (woodEidgahPlot, PLOT).
 
  blockEidgahEnd(map) changes the map's roads (before anything is built from it): the main road stops at the lane's
  junction, the lane goes on to the wall, the road under the viaduct starts past the yard and a short road along the
@@ -29,6 +30,17 @@ const NORTH: P2 = [562.2, -597];
 const WA: P2 = [549.2, -574.1], WB: P2 = [568.6, -568.8];
 /** the yard: the wall, the old wall on its west, the road's edge on its north */
 const YARD: P2[] = [WA, WB, [568.6, -593.4], [549.2, -593.4]];
+
+/**
+ The plot west of the lane from inside, up to the road under the viaduct: walled all round in the same grey panels, full
+ of trees (the open ground before Srinivas's house, GROUND in eidgahRow.ts, stays open on its west).
+ CROSS: the side that is the wall across the lane's end (built once).
+*/
+const PLOT: P2[] = [
+  [482, -444], [490.2, -447.1], [500, -454], [530.8, -478.3], [533.2, -487.4], [538.3, -503.6], [541.2, -511.4], [556.4, -572.0],
+  [548.8, -574.3], [521.3, -575.2], [476, -536.2], [476, -512],
+];
+const CROSS = 7;
 
 const near = (p: P2, q: P2, d = 0.6) => Math.hypot(p[0] - q[0], p[1] - q[1]) < d;
 
@@ -49,6 +61,32 @@ export function blockEidgahEnd(map: MapData): void {
   // the map's trees and poles in the yard
   map.furniture = map.furniture.filter((f) => !pointInPoly(f.p[0], f.p[1], YARD));
   map.buildings = map.buildings.filter((b) => !b.pts.some(([x, z]) => pointInPoly(x, z, YARD)));
+}
+
+/** the plot's woods: its floor, the trees (as the map's own), none under the viaduct; after the area's own dressing */
+export function woodEidgahPlot(map: MapData): void {
+  const inside = (x: number, z: number) => pointInPoly(x, z, PLOT);
+  map.furniture = map.furniture.filter((f) => !inside(f.p[0], f.p[1]));
+  map.buildings = map.buildings.filter((b) => !b.pts.some(([x, z]) => inside(x, z)));
+  map.parks.push({ pts: PLOT, name: '', kind: 'woods' });
+  const rails = map.rails.map((r) => r.pts);
+  const nearRail = (x: number, z: number) => rails.some((pts) => pts.some((a, i) => {
+    if (!i) return false;
+    const b = pts[i - 1], dx = a[0] - b[0], dz = a[1] - b[1], l2 = dx * dx + dz * dz;
+    const t = Math.max(0, Math.min(1, ((x - b[0]) * dx + (z - b[1]) * dz) / l2));
+    return Math.hypot(x - b[0] - dx * t, z - b[1] - dz * t) < 8;
+  }));
+  const edge = (x: number, z: number) => PLOT.some((a, i) => {
+    const b = PLOT[(i + 1) % PLOT.length], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 1.8;
+  });
+  const STEP = 6.2;
+  for (let gx = 470; gx < 565; gx += STEP) for (let gz = -580; gz < -440; gz += STEP) {
+    const x = gx + (rnd(gx * 1.7 + gz) - 0.5) * STEP * 0.8, z = gz + (rnd(gz * 2.3 - gx) - 0.5) * STEP * 0.8;
+    if (!inside(x, z) || edge(x, z) || nearRail(x, z) || rnd(x * 3.1 + z) < 0.12) continue;
+    map.furniture.push({ t: 'tree', p: [x, z], src: 'eidgah_plot' });
+  }
 }
 
 type Wall = { ring: P2[]; h: number; base: number; camH: number; thin: boolean };
@@ -158,7 +196,7 @@ export function buildEidgahEnd(): { group: THREE.Group; walls: Wall[] } {
   };
   const std = (color: string, rough = 0.9, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
   const plaster = grimeMat({ color: '#b9ab90', roughness: 1 }, { streak: 1, dirt: 0.9, crack: 0.8, grain: 0.8, bump: 1.6, edge: 0.7 });
-  const grey = grimeMat({ color: '#8e8b84', roughness: 1 }, { streak: 0.8, dirt: 0.8, crack: 0.5, grain: 0.9, bump: 1.4, edge: 0.6 });
+  const grey = grimeMat({ color: '#aaa69c', roughness: 1 }, { streak: 0.8, dirt: 0.8, crack: 0.5, grain: 0.9, bump: 1.4, edge: 0.6 });
   const cement = grimeMat({ color: '#9a968e', roughness: 1 }, { dirt: 1, crack: 0.7, bump: 1.2, edge: 0.6 });
   const bare = grimeMat({ color: '#a0563e', roughness: 1 }, { brick: true, dirt: 0.8, crack: 0.5, bump: 2, streak: 0.6 });
   const maroon = grimeMat({ color: '#7a2a26', roughness: 0.9 }, { dirt: 0.7, streak: 0.6, edge: 0.8 });
@@ -181,26 +219,40 @@ export function buildEidgahEnd(): { group: THREE.Group; walls: Wall[] } {
     m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.receiveShadow = true; g.add(m);
   }
 
-  // ---- the grey wall across, in panels: piers, a coping, each bay's panel framed in a raised band (both faces)
-  {
-    const L = Math.hypot(WB[0] - WA[0], WB[1] - WA[1]), ux = (WB[0] - WA[0]) / L, uz = (WB[1] - WA[1]) / L, ry = Math.atan2(-uz, ux);
-    const nx = uz, nz = -ux;                                   // out to the yard (north)
-    const H = 2.3, bays = Math.round(L / 3.6), bw = L / bays;
-    box(L, H, 0.26, grey, WA[0] + ux * L / 2, 0, WA[1] + uz * L / 2, ry);
-    box(L + 0.1, 0.08, 0.34, grey, WA[0] + ux * L / 2, H, WA[1] + uz * L / 2, ry);
+  // ---- the grey wall in panels: across the lane's end, and round the wooded plot (all but the stretch across)
+  const panelWall = (A: P2, B: P2, H = 2.3) => {
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, ry = Math.atan2(-uz, ux);
+    const nx = uz, nz = -ux, bays = Math.max(1, Math.round(L / 3.6)), bw = L / bays;
+    box(L, H, 0.26, grey, A[0] + ux * L / 2, 0, A[1] + uz * L / 2, ry);
+    box(L + 0.1, 0.08, 0.34, grey, A[0] + ux * L / 2, H, A[1] + uz * L / 2, ry);
     for (let i = 0; i <= bays; i++) {
-      const s = i * bw, x = WA[0] + ux * s, z = WA[1] + uz * s;
+      const s = i * bw, x = A[0] + ux * s, z = A[1] + uz * s;
       box(0.42, H + 0.12, 0.42, grey, x, 0, z, ry);
       if (i === bays) continue;
       for (const e of [1, -1]) {
-        const c = s + bw / 2, cx = WA[0] + ux * c + nx * 0.15 * e, cz = WA[1] + uz * c + nz * 0.15 * e, pw = bw - 1.0, ph = 1.25;
+        const c = s + bw / 2, cx = A[0] + ux * c + nx * 0.15 * e, cz = A[1] + uz * c + nz * 0.15 * e, pw = bw - 1.0, ph = H - 1.05;
         box(pw, 0.07, 0.05, grey, cx, 0.55, cz, ry); box(pw, 0.07, 0.05, grey, cx, 0.55 + ph, cz, ry);
         box(0.07, ph, 0.05, grey, cx - ux * pw / 2, 0.55, cz - uz * pw / 2, ry); box(0.07, ph, 0.05, grey, cx + ux * pw / 2, 0.55, cz + uz * pw / 2, ry);
       }
     }
-    solid([[WA[0] + nx * 0.2, WA[1] + nz * 0.2], [WB[0] + nx * 0.2, WB[1] + nz * 0.2], [WB[0] - nx * 0.2, WB[1] - nz * 0.2], [WA[0] - nx * 0.2, WA[1] - nz * 0.2]], H, true);
-    // trees beyond it, over the wall
-    trees.push([553.5, -566.5, 0.31, TREE.neem], [557.5, -561.5, 0.77, TREE.neem], [550.5, -570.2, 0.12, TREE.small]);
+    solid([[A[0] + nx * 0.2, A[1] + nz * 0.2], [B[0] + nx * 0.2, B[1] + nz * 0.2], [B[0] - nx * 0.2, B[1] - nz * 0.2], [A[0] - nx * 0.2, A[1] - nz * 0.2]], H, true);
+  };
+  panelWall(WA, WB);
+  for (let i = 0; i < PLOT.length; i++) if (i !== CROSS) panelWall(PLOT[i], PLOT[(i + 1) % PLOT.length]);
+  // trees beyond the wall across
+  trees.push([553.5, -566.5, 0.31, TREE.neem], [557.5, -561.5, 0.77, TREE.neem], [550.5, -570.2, 0.12, TREE.small]);
+  // in the plot: a solar lamp, old concrete pipes lying in the grass, posts of a fence long gone
+  {
+    const [x, z] = [492, -528];
+    cyl(0.05, 0.06, 5.2, white, x, 0, z, 7);
+    box(1.3, 0.05, 0.8, std('#24324a', 0.3, { metalness: 0.5 }), x, 5.2, z, 0.4, undefined, 0.5);
+    box(0.25, 0.35, 0.18, white, x, 3.4, z + 0.1);
+    for (let i = 0; i < 3; i++) put(new THREE.CylinderGeometry(0.45, 0.45, 2.4, 14, 1, true), cement, at(486 + i * 2.8, 0.45, -521 - i * 1.2, 0.6 + i * 0.2, 0, Math.PI / 2));
+    for (let i = 0; i < 5; i++) box(0.08, 1.4 + rnd(i) * 0.5, 0.08, rust, 500 + i * 3.1, 0, -540.5 - i * 2.4, 0, undefined, (rnd(i * 3) - 0.5) * 0.2);
+    for (let i = 0; i < 40; i++) {
+      const sx = 480 + rnd(i * 2.3) * 70, sz = -560 + rnd(i * 4.1) * 110;
+      if (pointInPoly(sx, sz, PLOT)) shrubs.push([sx, 0.5, sz, 0.6 + rnd(i) * 0.7, rnd(i * 5)]);
+    }
   }
 
   // ---- the old wall on the west: plaster gone in patches, the painter's ad facing the road; brick rooms behind under a tarp

@@ -6,102 +6,88 @@ import { makeShrubs, makeTrees, TREE, type ShrubLump, type TreeSpot } from './tr
 import { canvasTex } from './srinivasHome';
 import { rnd } from './geo';
 import { pointInPoly, type MapData, type P2 } from './types';
-import { buildEidgahRow, LANE, laneRings } from './eidgahRow';
-import type { CollisionWorld } from '../player/collide';
+import { ROW, ROW_ID } from './eidgahRow';
 
 /*
- Where the inner road (OSM 34886234 south of the metro) comes up to the road under the viaduct, after the user's Street
- View photos (2026-12-10): it does not. It is shut, and has always been: nothing drives through, no bus, it is reached
- only from inside. At the corner a caged transformer (a yellow welded grid round a plinth, the blue transformer, black
- cables up its pole), an old plastered wall with a painter's ad (a made-up number), a maroon pole with a temple poster;
- behind, a dirt yard: old handcarts heaped, rubbish along the walls, a tricycle cart, a tree in an orange ring, a stall,
- a pole with a meter box and a black hose; and across it all a grey cement wall in panels, trees beyond. The road
- itself comes from inside (the south) as a lane and ends at that wall. West of that lane, up to the road under the
- viaduct, the plot is walled all round in the same panels and full of trees (woodEidgahPlot, PLOT).
+ Where Eidgah Road (OSM 44135092) comes down from BS Park Lane under the metro to Shri Shani Dham and the arch into the
+ lane home, after the user's screenshots and Street View photos (2026-12-11): it goes no further. Across from the temple
+ it bends left through the arch, and the road on the map straight on south-east (to the lane by the tank) is not there:
+ on its right a caged transformer (a yellow welded grid round a plinth, the blue transformer, black cables up its pole),
+ an old plastered wall with a painter's ad (a made-up number) at the corner, a maroon pole with a temple poster, a dirt
+ yard behind (old handcarts heaped, rubbish along the walls, a tricycle cart, a tree in an orange ring, a stall, a pole
+ with a meter box and a black hose), a grey wall in panels across its back, and beyond, all the ground between BS Park
+ Lane, the lane home and Eidgah Row walled and full of trees. Buses do not come down it; Eidgah Row (eidgahRow.ts's ROW,
+ left through the arch and right just inside it) is the way on, from inside.
 
- blockEidgahEnd(map) changes the map's roads (before anything is built from it): the main road stops at the lane's
- junction, the lane goes on to the wall, the road under the viaduct starts past the yard and a short road along the
- viaduct joins it to Palika Stadium Lane (44135093) as at the corner. buildEidgahEnd() dresses the yard.
+ cutEidgahRoad(map), before the area's other dressing: the road stops at the arch (from BS Park Lane a lane, no buses),
+ the stretch on south-east is gone, Eidgah Row is on the map. woodEidgahCorner(map), after it: the map's houses and trees
+ off the yard, the woods and Eidgah Row; the woods' trees. buildEidgahEnd(): the yard and the walls.
+
+ The yard is laid out in its own frame (old numbers: x along the road, the old wall at x 549.2 by the arch, z from the
+ road's edge at -593.4 back into the yard) and set at the corner by FRAME (turned and mirrored; its pictures flipped back).
 */
 
-const MAIN = 34886234, STADIUM_LANE = 44135093;
-/** the lane's end (before the wall) and where the road under the viaduct starts */
-const LANE_END: P2 = [561.9, -568];
-const NORTH: P2 = [562.2, -597];
-/** the grey wall across: its two ends */
+const ROAD = 44135092;
+/** Eidgah Road at BS Park Lane (A), at the arch (B, where the lane home starts), and where it goes on (C) */
+const A: P2 = [353, -437], B: P2 = [370, -412], C: P2 = [398, -378];
+const U: P2 = [(B[0] - A[0]) / Math.hypot(B[0] - A[0], B[1] - A[1]), (B[1] - A[1]) / Math.hypot(B[0] - A[0], B[1] - A[1])];
+const SW: P2 = [-U[1], U[0]];
+/** the yard's frame: its old road corner by the arch, 5.5 m off the road's middle */
+const ORIGIN: P2 = [B[0] - U[0] * 2 + SW[0] * 5.5, B[1] - U[1] * 2 + SW[1] * 5.5];
+/** old numbers to the world */
+const F = ([x, z]: P2): P2 => { const a = x - 549.2, b = z + 593.4; return [ORIGIN[0] - U[0] * a + SW[0] * b, ORIGIN[1] - U[1] * a + SW[1] * b]; };
+/** the world to old numbers (the frame is its own inverse but for the origin) */
+const Fi = ([x, z]: P2): P2 => { const dx = x - ORIGIN[0], dz = z - ORIGIN[1]; return [549.2 - (dx * U[0] + dz * U[1]), -593.4 + dx * SW[0] + dz * SW[1]]; };
+const FRAME = new THREE.Matrix4().set(
+  -U[0], 0, SW[0], ORIGIN[0] + U[0] * 549.2 + SW[0] * 593.4,
+  0, 1, 0, 0,
+  -U[1], 0, SW[1], ORIGIN[1] + U[1] * 549.2 + SW[1] * 593.4,
+  0, 0, 0, 1,
+);
+/** the grey wall across the yard's back: its two ends (old numbers) */
 const WA: P2 = [549.2, -574.1], WB: P2 = [568.6, -568.8];
-/** the yard: the wall, the old wall on its west, the road's edge on its north */
-const YARD: P2[] = [WA, WB, [568.6, -593.4], [549.2, -593.4]];
-
+const YARD_OLD: P2[] = [WA, WB, [568.6, -593.4], [549.2, -593.4]];
+const YARD: P2[] = YARD_OLD.map(F);
 /**
- The plot west of the lane from inside, up to the road under the viaduct: walled all round in the same grey panels, full
- of trees (the open ground before Srinivas's house, GROUND in eidgahRow.ts, stays open on its west).
- CROSS: the side that is the wall across the lane's end (built once).
+ The woods (world): from the old wall's end by the arch along the lane home's south side, behind its first houses, down
+ behind Eidgah Row's west side, west to BS Park Lane, up it to the yard's back wall. Walled in panels but where the yard's
+ own walls are (the last two sides).
 */
-const PLOT: P2[] = [
-  [482, -444], [490.2, -447.1], [500, -454], [530.8, -478.3], [533.2, -487.4], [538.3, -503.6], [541.2, -511.4], [556.4, -572.0],
-  [548.8, -574.3], [521.3, -575.2], [476, -536.2], [476, -512],
-];
-const CROSS = 7;
-/** the plot's sides along the lane from inside: walled by the lane's own walls (eidgahRow.ts, LANE_PLOTS), not panels */
-const LANE_SIDE = new Set([3, 4, 5, 6]);
-/** the distance from (x, z) to the lane's middle line */
-const fromLane = (x: number, z: number) => Math.min(...LANE.slice(1).map((a, i) => {
-  const b = LANE[i], dx = a[0] - b[0], dz = a[1] - b[1];
-  const t = Math.max(0, Math.min(1, ((x - b[0]) * dx + (z - b[1]) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(x - b[0] - dx * t, z - b[1] - dz * t);
-}));
-const onLaneLot = (x: number, z: number, pad = 0) => laneRings().some((r) => pointInPoly(x, z, r) || (pad > 0 && r.some(([px, pz]) => Math.hypot(px - x, pz - z) < pad)));
+const WOODS: P2[] = [F([544.15, -593.4]), [376.3, -407.6], [376.3, -399.0], [385.7, -398.5], [386.1, -397.5], [393.1, -386.5], [313.2, -397.9], F(WB), F(WA), F([549.2, -593.0])];
 
-const near = (p: P2, q: P2, d = 0.6) => Math.hypot(p[0] - q[0], p[1] - q[1]) < d;
-
-export function blockEidgahEnd(map: MapData): void {
-  const main = map.roads.find((r) => r.id === MAIN);
-  const lane = map.roads.find((r) => r.id === STADIUM_LANE);
-  if (!main || !lane) return;
-  const j = main.pts.findIndex((p) => near(p, [535, -475], 1.5));
-  const k = main.pts.findIndex((p) => near(p, [546, -510], 1.5));
-  const c = lane.pts.find((p) => near(p, [529, -595], 1.5));
-  if (j < 0 || k < 0 || !c) return;
-  const tail = main.pts.slice(k + 1).filter(([, z]) => z < NORTH[1]);
-  const inner = { ...main, id: 990000011, pts: [...main.pts.slice(j, k + 1), LANE_END] as P2[], cls: 'residential', w: 5, lanes: 1, name: 'Eidgah Row', divider: false };
-  const north = { ...main, id: 990000012, pts: [NORTH, ...tail] as P2[] };
-  const along = { ...lane, id: 990000013, pts: [[...c] as P2, NORTH] as P2[], name: '' };
-  main.pts = main.pts.slice(0, j + 1);
-  map.roads.push(inner, north, along);
-  // the map's trees and poles in the yard
-  map.furniture = map.furniture.filter((f) => !pointInPoly(f.p[0], f.p[1], YARD));
-  map.buildings = map.buildings.filter((b) => !b.pts.some(([x, z]) => pointInPoly(x, z, YARD)));
-  // Eidgah Row's houses and walls along the lane (eidgahRow.ts): the map's own off their ground, and off the lane
-  const rings = laneRings();
-  const hit = (pts: P2[]) => pts.some(([x, z]) => onLaneLot(x, z) || fromLane(x, z) < 3.4) || rings.some((r) => r.some(([x, z]) => pointInPoly(x, z, pts)));
-  map.buildings = map.buildings.filter((b) => !hit(b.pts));
-  map.furniture = map.furniture.filter((f) => !onLaneLot(f.p[0], f.p[1], 0.8) && fromLane(f.p[0], f.p[1]) > 3.6);
+export function cutEidgahRoad(map: MapData): void {
+  const road = map.roads.find((r) => r.id === ROAD);
+  const near = (p: P2, q: P2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5;
+  const a = road?.pts.findIndex((p) => near(p, A)) ?? -1, b = road?.pts.findIndex((p) => near(p, B)) ?? -1, c = road?.pts.findIndex((p) => near(p, C)) ?? -1;
+  if (road && a >= 0 && b === a + 1 && c === b + 1) {
+    const south = { ...road, id: 990000021, pts: road.pts.slice(c) as P2[] };
+    const lane = { ...road, id: 990000022, pts: [[...road.pts[a]], [...road.pts[b]]] as P2[], cls: 'residential', w: 6, lanes: 1, divider: false };
+    road.pts = road.pts.slice(0, a + 1);
+    map.roads.push(lane, south);
+  }
+  const like = map.roads.find((r) => r.cls === 'residential');
+  if (like && !map.roads.some((r) => r.id === ROW_ID)) map.roads.push({ ...like, id: ROW_ID, pts: ROW.map((p: P2) => [...p] as P2), w: 5, name: 'Eidgah Row', oneway: false, bridge: false, layer: 0, divider: false });
 }
 
-/** the plot's woods: its floor, the trees (as the map's own), none under the viaduct; after the area's own dressing */
-export function woodEidgahPlot(map: MapData): void {
-  const inside = (x: number, z: number) => pointInPoly(x, z, PLOT);
-  map.furniture = map.furniture.filter((f) => !inside(f.p[0], f.p[1]));
-  map.buildings = map.buildings.filter((b) => !b.pts.some(([x, z]) => inside(x, z)));
-  map.parks.push({ pts: PLOT, name: '', kind: 'woods' });
-  const rails = map.rails.map((r) => r.pts);
-  const nearRail = (x: number, z: number) => rails.some((pts) => pts.some((a, i) => {
-    if (!i) return false;
-    const b = pts[i - 1], dx = a[0] - b[0], dz = a[1] - b[1], l2 = dx * dx + dz * dz;
-    const t = Math.max(0, Math.min(1, ((x - b[0]) * dx + (z - b[1]) * dz) / l2));
-    return Math.hypot(x - b[0] - dx * t, z - b[1] - dz * t) < 8;
-  }));
-  const edge = (x: number, z: number) => PLOT.some((a, i) => {
-    const b = PLOT[(i + 1) % PLOT.length], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
-    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 1.8;
-  });
-  const STEP = 6.2;
-  for (let gx = 470; gx < 565; gx += STEP) for (let gz = -580; gz < -440; gz += STEP) {
+/** the distance from (x, z) to a line of points */
+const toLine = (line: P2[], x: number, z: number) => Math.min(...line.slice(1).map((q, i) => {
+  const p = line[i], dx = q[0] - p[0], dz = q[1] - p[1];
+  const t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t);
+}));
+const toRing = (ring: P2[], x: number, z: number) => toLine([...ring, ring[0]], x, z);
+
+/** the map's houses and trees off the yard, the woods and Eidgah Row; the woods' floor and trees (as the map's own) */
+export function woodEidgahCorner(map: MapData): void {
+  const on = (x: number, z: number) => pointInPoly(x, z, YARD) || pointInPoly(x, z, WOODS) || toLine(ROW, x, z) < 3.5;
+  map.buildings = map.buildings.filter((b) => !b.pts.some(([x, z]) => on(x, z)) && !YARD.some(([x, z]) => pointInPoly(x, z, b.pts)));
+  map.furniture = map.furniture.filter((f) => !on(f.p[0], f.p[1]));
+  map.parks.push({ pts: WOODS, name: '', kind: 'woods' });
+  const STEP = 6.0;
+  for (let gx = 310; gx < 400; gx += STEP) for (let gz = -415; gz < -380; gz += STEP) {
     const x = gx + (rnd(gx * 1.7 + gz) - 0.5) * STEP * 0.8, z = gz + (rnd(gz * 2.3 - gx) - 0.5) * STEP * 0.8;
-    if (!inside(x, z) || edge(x, z) || nearRail(x, z) || fromLane(x, z) < 5 || onLaneLot(x, z, 1.5) || rnd(x * 3.1 + z) < 0.12) continue;
-    map.furniture.push({ t: 'tree', p: [x, z], src: 'eidgah_plot' });
+    if (!pointInPoly(x, z, WOODS) || toRing(WOODS, x, z) < 2.2 || rnd(x * 3.1 + z) < 0.1) continue;
+    map.furniture.push({ t: 'tree', p: [x, z], src: 'eidgah_woods' });
   }
 }
 
@@ -229,13 +215,13 @@ export function buildEidgahEnd(): { group: THREE.Group; walls: Wall[] } {
 
   // ---- the yard's ground: bare dirt, trodden
   {
-    const shape = new THREE.Shape(YARD.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const shape = new THREE.Shape(YARD_OLD.map(([x, z]) => new THREE.Vector2(x, -z)));
     const t = dirtTex(); t.repeat.set(1 / 14, 1 / 14);
     const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ map: t, roughness: 1 }));
     m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.receiveShadow = true; g.add(m);
   }
 
-  // ---- the grey wall in panels: across the lane's end, and round the wooded plot (all but the stretch across)
+  // ---- the grey wall in panels: across the yard's back, up its side by BS Park Lane, round the woods
   const panelWall = (A: P2, B: P2, H = 2.3) => {
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, ry = Math.atan2(-uz, ux);
     const nx = uz, nz = -ux, bays = Math.max(1, Math.round(L / 3.6)), bw = L / bays;
@@ -254,26 +240,18 @@ export function buildEidgahEnd(): { group: THREE.Group; walls: Wall[] } {
     solid([[A[0] + nx * 0.2, A[1] + nz * 0.2], [B[0] + nx * 0.2, B[1] + nz * 0.2], [B[0] - nx * 0.2, B[1] - nz * 0.2], [A[0] - nx * 0.2, A[1] - nz * 0.2]], H, true);
   };
   panelWall(WA, WB);
-  for (let i = 0; i < PLOT.length; i++) {
-    if (i === CROSS || LANE_SIDE.has(i)) continue;
-    // (the side along the lane home stops short of the corner, where the kiosk stands)
-    const B = PLOT[(i + 1) % PLOT.length], A = PLOT[i];
-    if (LANE_SIDE.has(i + 1)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), k = (L - 2.4) / L; panelWall(A, [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k]); }
-    else panelWall(A, B);
-  }
+  panelWall([568.6, -588.4], WB);
+  for (let i = 0; i < 7; i++) panelWall(Fi(WOODS[i]), Fi(WOODS[i + 1]));
   // trees beyond the wall across
-  trees.push([553.5, -566.5, 0.31, TREE.neem], [551.5, -561.0, 0.77, TREE.neem], [550.5, -570.2, 0.12, TREE.small]);
-  // in the plot: a solar lamp, old concrete pipes lying in the grass, posts of a fence long gone
+  trees.push([553.5, -566.5, 0.31, TREE.neem], [557.5, -561.5, 0.77, TREE.neem], [550.5, -570.2, 0.12, TREE.small]);
+  // in the woods: old concrete pipes lying in the grass, posts of a fence long gone, scrub
   {
-    const [x, z] = [492, -528];
-    cyl(0.05, 0.06, 5.2, white, x, 0, z, 7);
-    box(1.3, 0.05, 0.8, std('#24324a', 0.3, { metalness: 0.5 }), x, 5.2, z, 0.4, undefined, 0.5);
-    box(0.25, 0.35, 0.18, white, x, 3.4, z + 0.1);
-    for (let i = 0; i < 3; i++) put(new THREE.CylinderGeometry(0.45, 0.45, 2.4, 14, 1, true), cement, at(486 + i * 2.8, 0.45, -521 - i * 1.2, 0.6 + i * 0.2, 0, Math.PI / 2));
-    for (let i = 0; i < 5; i++) box(0.08, 1.4 + rnd(i) * 0.5, 0.08, rust, 500 + i * 3.1, 0, -540.5 - i * 2.4, 0, undefined, (rnd(i * 3) - 0.5) * 0.2);
+    const [px, pz] = Fi([338, -401]);
+    for (let i = 0; i < 3; i++) put(new THREE.CylinderGeometry(0.45, 0.45, 2.4, 14, 1, true), cement, at(px + i * 2.8, 0.45, pz - i * 1.2, 0.6 + i * 0.2, 0, Math.PI / 2));
+    for (let i = 0; i < 5; i++) { const [x, z] = Fi([355 + i * 3.1, -392.5 - i * 0.4]); box(0.08, 1.4 + rnd(i) * 0.5, 0.08, rust, x, 0, z, 0, undefined, (rnd(i * 3) - 0.5) * 0.2); }
     for (let i = 0; i < 40; i++) {
-      const sx = 480 + rnd(i * 2.3) * 70, sz = -560 + rnd(i * 4.1) * 110;
-      if (pointInPoly(sx, sz, PLOT) && fromLane(sx, sz) > 4.5 && !onLaneLot(sx, sz, 1)) shrubs.push([sx, 0.5, sz, 0.6 + rnd(i) * 0.7, rnd(i * 5)]);
+      const sx = 315 + rnd(i * 2.3) * 80, sz = -412 + rnd(i * 4.1) * 30;
+      if (pointInPoly(sx, sz, WOODS) && toRing(WOODS, sx, sz) > 1.2) { const [x, z] = Fi([sx, sz]); shrubs.push([x, 0.5, z, 0.6 + rnd(i) * 0.7, rnd(i * 5)]); }
     }
   }
 
@@ -444,7 +422,7 @@ export function buildEidgahEnd(): { group: THREE.Group; walls: Wall[] } {
     // bottles, bags, a sack
     for (let i = 0; i < 26; i++) {
       const x = 550 + rnd(i * 3.3) * 17.5, z = -592.5 + rnd(i * 5.9) * 17;
-      if (!pointInPoly(x, z, YARD)) continue;
+      if (!pointInPoly(x, z, YARD_OLD)) continue;
       const c = ['#e8e8e4', '#3a62c0', '#d84a7a', '#3f9a4a', '#c0c4c8'][i % 5];
       if (i % 3) box(0.22 + rnd(i) * 0.2, 0.03, 0.16 + rnd(i * 2) * 0.15, std(c, 0.7), x, 0.04, z, rnd(i * 7) * 3);
       else cyl(0.035, 0.035, 0.24, std(c, 0.3, { transparent: false }), x, 0.08, z, 6, undefined, Math.PI / 2, 0);
@@ -461,13 +439,14 @@ export function buildEidgahEnd(): { group: THREE.Group; walls: Wall[] } {
   for (const t of makeTrees(trees)) g.add(t);
   const sh = makeShrubs(shrubs);
   if (sh) g.add(sh);
-  // Eidgah Row along the lane from inside: its houses, walls, kerbs and poles; their walls into this site's
-  const keep: CollisionWorld = {
-    addWall: (ring: P2[], h: number, cam = true, camH = h, thin = false, base = 0) => { walls.push({ ring, h, base, camH: cam ? camH : 0, thin }); },
-    addPost: (x: number, z: number, r: number, h = 10, base = 0) => { walls.push({ ring: [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], h, base, camH: r > 0.5 ? h : 0, thin: false }); },
-  } as unknown as CollisionWorld;
-  g.add(buildEidgahRow(keep, 'lane'));
-  return { group: g, walls };
+  // set at the corner: turned and mirrored, so its pictures are flipped back to read the right way
+  g.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.map && m.map.wrapS === THREE.ClampToEdgeWrapping) { m.map.repeat.x = -1; m.map.offset.x = 1; }
+  });
+  g.matrixAutoUpdate = false;
+  g.matrix.copy(FRAME);
+  return { group: g, walls: walls.map((w) => ({ ...w, ring: w.ring.map(F) })) };
 
   function tank(x: number, y: number, z: number) {
     cyl(0.5, 0.52, 1.05, std('#16181c', 0.5), x, y, z, 14);

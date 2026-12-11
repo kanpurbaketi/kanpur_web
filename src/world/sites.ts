@@ -20,7 +20,7 @@ import { KohnaThana } from './kohnaThana';
 import { Ganga } from './ganga';
 import type { CityOpts, GroundTint } from './city';
 import { buildChandraGupta, dressChandraGupta } from './chandraGupta';
-import { blockEidgahEnd, buildEidgahEnd, woodEidgahPlot } from './eidgahEnd';
+import { buildEidgahEnd, cutEidgahRoad, woodEidgahCorner } from './eidgahEnd';
 import { buildDualRoads, markOldRows, spreadDualRoads } from './dualRoads';
 import type { ParkSpot } from './props';
 import { PaanShop } from './paanShop';
@@ -88,7 +88,7 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { blockEidgahEnd(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); woodEidgahPlot(map); },
+    dress: (map) => { cutEidgahRoad(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); woodEidgahCorner(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
     clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z); },

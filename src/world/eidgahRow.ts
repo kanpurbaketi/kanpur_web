@@ -66,17 +66,42 @@ const PLOTS: Plot[] = [
 const FRONT = 3.3;
 type Face = { ox: number; oz: number; ux: number; uz: number; nx: number; nz: number; len: number };
 /** a plot's front as a face looking onto the street */
-const plotFace = (seg: number, side: number, s0: number, w: number): Face => {
-  const a = ROWC[seg], b = ROWC[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+const plotFace = (seg: number, side: number, s0: number, w: number, line: P2[] = ROWC): Face => {
+  const a = line[seg], b = line[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
   const s = side > 0 ? s0 + w : s0;
   return { ox: a[0] + ux * s + side * uz * FRONT, oz: a[1] + uz * s - side * ux * FRONT, ux: -side * ux, uz: -side * uz, nx: -side * uz, nz: side * ux, len: w };
 };
-const plotRing = ([seg, side, s0, w, d]: Plot): P2[] => {
-  const F = plotFace(seg, side, s0, w), at = (s: number, o: number): P2 => [F.ox + F.ux * s + F.nx * o, F.oz + F.uz * s + F.nz * o];
+const plotRing = ([seg, side, s0, w, d]: Plot, line: P2[] = ROWC): P2[] => {
+  const F = plotFace(seg, side, s0, w, line), at = (s: number, o: number): P2 => [F.ox + F.ux * s + F.nx * o, F.oz + F.uz * s + F.nz * o];
   return [at(0, 0.5), at(w, 0.5), at(w, -d - 0.3), at(0, -d - 0.3)];
 };
+/**
+ Eidgah Row's other end (the user's Street View photos 1 to 5, 2026-12-11): the lane from inside, from the main road's
+ junction north to the wall under the metro (eidgahEnd.ts). No bus comes up it. Walking up it: on the left (west) the
+ walls round the wooded plot (an old whitewashed brick wall with washing hung along it, a cream wall where cars are
+ left, a compound wall with slogans, a green gate and a child's mural), on the right (east) small houses wall to wall:
+ bare brick behind a low pink wall and cement sacks, green with a balcony of plants and a heap of bricks, a cream clinic
+ with grey shutters and a bicycle, white with a pink stair up the outside and a black gate; at the junction a little
+ green kiosk with posters, a handcart, bricks stacked.
+*/
+export const LANE: P2[] = [[535, -475], [538, -486], [543, -502], [546, -510], [561.9, -568]];
+/** [stretch of LANE, side (1 west: the plot, -1 east: the houses), start along it, width, depth, what] */
+export const LANE_PLOTS: Plot[] = [
+  [0, 1, 1.0, 3.2, 2.6, 'kiosk'], [0, 1, 4.4, 7.4, 0.4, 'creamwall'],
+  [1, 1, -0.2, 12.4, 0.4, 'oldwall'], [1, 1, 12.2, 4.8, 0.4, 'creamwall'],
+  [2, 1, 0.2, 8.6, 7, 'parking'],
+  [3, 1, 0.3, 8.4, 0.4, 'creamwall'], [3, 1, 8.7, 10.5, 0.4, 'slogan'], [3, 1, 19.2, 12.4, 0.4, 'oldwall'],
+  [3, 1, 31.6, 10.6, 0.4, 'creamwall'], [3, 1, 42.2, 9.5, 7, 'parking'], [3, 1, 51.7, 11.0, 0.4, 'oldwall'],
+  [1, -1, 3.2, 4.0, 5, 'brick'], [1, -1, 7.2, 3.4, 5, 'pink'],
+  [2, -1, 3.2, 5.0, 6, 'green'],
+  [3, -1, 1.0, 3.5, 5, 'yellow'], [3, -1, 4.5, 5.2, 6, 'green'], [3, -1, 9.7, 8.5, 6, 'clinic'], [3, -1, 18.2, 4.9, 5, 'shutter'],
+  [3, -1, 23.1, 6.5, 6, 'stair'], [3, -1, 29.6, 4.2, 6, 'white'], [3, -1, 33.8, 4.0, 5, 'brick'], [3, -1, 37.8, 3.6, 5, 'lilac'],
+  [3, -1, 41.4, 5.5, 6, 'redtile'], [3, -1, 46.9, 3.4, 6, 'pink'], [3, -1, 50.3, 6.0, 6, 'shop'],
+];
+/** where the lane's houses and yards stand (the map's buildings and trees there are taken away) */
+export const laneRings = (): P2[][] => LANE_PLOTS.map((p) => plotRing(p, LANE));
 const ring = (x0: number, x1: number, z0: number, z1: number): P2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-const PLACES: P2[][] = [GROUND, YARD, CREAM, TEMPLE, SUB, ...PLOTS.map(plotRing), ...SOUTH.map(([a, b, f, d]) => ring(a, b, f, f + d))];
+const PLACES: P2[][] = [GROUND, YARD, CREAM, TEMPLE, SUB, ...PLOTS.map((p) => plotRing(p)), ...SOUTH.map(([a, b, f, d]) => ring(a, b, f, f + d))];
 
 /** the map's buildings and its trees on these places: gone */
 export function clearEidgahRow(map: MapData): void {
@@ -285,9 +310,11 @@ const boxRing = (x: number, z: number, w: number, d: number, ry: number): P2[] =
  * Masonry is rough.ts's blocks (chamfered, chipped, out of true) in grime.ts's worn paint, plaster and brick; only what
  * carries a picture (a banner, a lattice) is a flat sheet.
  */
-export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
+/** part 'home': the lane home and its street off inside the arch (stage 3's way home); 'lane': Eidgah Row's other end, the lane from inside (every Harsh Nagar stage) */
+export function buildEidgahRow(world: CollisionWorld | null, part: 'home' | 'lane' = 'home'): THREE.Group {
+  const home = part === 'home';
   const g = new THREE.Group();
-  g.name = 'eidgah_row';
+  g.name = home ? 'eidgah_row' : 'eidgah_lane';
   let seed = 1;
   const add = <T extends THREE.Object3D>(o: T): T => { g.add(o); return o; };
   /** a rough block: its foot's middle at (x, y, z) */
@@ -436,7 +463,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   const earth = grimeMat({ color: '#a8957a', roughness: 1 }, { dirt: 1, grain: 1, bump: 2, crack: 0.8 });
 
   // ---------------- across BS Park Lane, by the junction: the low grey wall, a paan stall, two tree rings
-  {
+  if (home) {
     const u: P2 = [0.562, 0.827], n: P2 = [0.827, -0.562];          // BS Park Lane's way (to the south-east) and its east
     const J: P2 = [353, -437];
     const at = (s: number, o: number): P2 => [J[0] + u[0] * s + n[0] * o, J[1] + u[1] * s + n[1] * o];
@@ -476,7 +503,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- the generator yard (BS Park Lane's east side, under the viaduct)
-  {
+  if (home) {
     const u: P2 = [0.562, 0.827], n: P2 = [0.827, -0.562];
     const ry = Math.atan2(u[0], u[1]) + Math.PI / 2;
     const J: P2 = [353, -437];
@@ -534,7 +561,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- the cream house behind the yard (two floors, orange bands, a black water tank)
-  {
+  if (home) {
     const [x0, z0] = CREAM[0], [x1, z1] = CREAM[2];
     const cream = paint('#e3d8bb');
     body(x0, x1, z0, z1, 3.1, cream);
@@ -554,7 +581,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- Shri Shani Dham, on the corner
-  {
+  if (home) {
     const [x0, z0] = TEMPLE[0], [x1, z1] = TEMPLE[2];
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = 3.0;
     const salmon = paint('#e98d72', { streak: 0.5, dirt: 0.5 });
@@ -611,7 +638,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- the arch over the lane
-  {
+  if (home) {
     const ax = 381.3, zs = -407.9, zn = -414.5, H = 4.3, span = zs - zn;
     const maroon = paint('#8b3b30', { dirt: 0.9 });
     const poster = tex(godPoster());
@@ -631,7 +658,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- the substation's wall, gate, board; inside, the transformers
-  {
+  if (home) {
     const [x0, z0] = SUB[0], [x1, z1] = SUB[2];
     const fz = z1, gx0 = 397.6, gx1 = 401.2, H = 2.3;
     const seg = (a: number, b: number, z: number) => {
@@ -729,7 +756,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- the big ground
-  {
+  if (home) {
     const shape = new THREE.Shape(GROUND.map(([x, z]) => new THREE.Vector2(x, -z)));
     const t = dustTex(); t.repeat.set(1 / 22, 1 / 22);
     const m = add(new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ map: t, roughness: 1 })));
@@ -780,7 +807,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
   }
 
   // ---------------- the houses on the lane's south side
-  {
+  if (home) {
     // 0: granite-clad, a brown gate under an arched grille, the om, a balcony of plants; a white room behind above
     {
       const [a, b, f, d] = SOUTH[0], F = faceN(a, b, f), w = b - a;
@@ -969,6 +996,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
       for (const e of [0.15, w - 0.15]) { const [px, pz] = on(F, s + e, out - 0.1); cyl(0.03, 0.04, y - out * 0.1, std('#5a4a3a', 1), px, 0, pz, 6).rotation.z = (rnd(seed++) - 0.5) * 0.08; }
     };
 
+    let banners = 0;
     const K: Record<string, (F: Face, w: number, d: number) => void> = {
       // bare brick, two floors, never plastered: a cement surround to its iron door, holes left for air, rods up top
       brick: (F, w, d) => {
@@ -1089,10 +1117,36 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
         box(w, 0.07, d, paint('#8f8b82', { dirt: 1, crack: 1 }), x, 0, z, ryOf(F));
         fb(F, w, 2.6, 0.24, paint('#e0c8b4'), w / 2, 0, -d - 0.12);
         solid([on(F, 0, -d), on(F, w, -d), on(F, w, -d - 0.24), on(F, 0, -d - 0.24)], 2.6, true);
-        fplane(F, 2.4, 1.4, tex(coachingTex()), w - 2.0, 1.3, -d + 0.02);
+        if (banners++ === 0) fplane(F, 2.4, 1.4, tex(coachingTex()), w - 2.0, 1.3, -d + 0.02);
+        // on the lane it is cut out of the plot of trees: walled on its sides too
+        if (!home) for (const e of [0.12, w - 0.12]) { fb(F, 0.24, 2.6, d, paint('#e0c8b4'), e, 0, -d / 2); solid([on(F, e - 0.12, 0), on(F, e + 0.12, 0), on(F, e + 0.12, -d), on(F, e - 0.12, -d)], 2.6, true); }
         const h = Math.atan2(F.nx, F.nz);
         park('swift', ...on(F, 1.6, -d + 2.5), h + 0.05); park('maruti', ...on(F, 4.0, -d + 2.4), h - 0.04, 0.75, 3.4); park('autorickshaw', ...on(F, 6.6, -d + 2.2), h + 0.1, 0.7, 2.7);
         { const [x, z] = on(F, w - 0.8, -0.6); box(1.1, 0.9, 0.8, paint('#a8a498', { dirt: 1, crack: 1 }), x, 0, z, 0.3); }
+      },
+      // a cream plastered boundary wall, piers every few metres, a pipe railing along its top in places; the trees behind
+      creamwall: (F, w) => {
+        const cw = paint('#ddd0b2', { dirt: 1, streak: 1 }), h = 2.3 + rnd(seed++) * 0.3;
+        fb(F, w, h, 0.24, cw, w / 2, 0, -0.12);
+        for (let s = 0; s <= w + 0.01; s += 3.1) fb(F, 0.36, h + 0.15, 0.36, cw, Math.min(s, w - 0.18), 0, -0.12);
+        fb(F, w + 0.06, 0.08, 0.32, slab, w / 2, h, -0.12);
+        if (rnd(seed++) < 0.6) { const r0 = w * 0.3, r1 = w * 0.9; for (let s = r0; s <= r1; s += 1.6) { const [x, z] = on(F, s, -0.12); cyl(0.025, 0.025, 0.9, rusty, x, h + 0.08, z, 5); } fb(F, r1 - r0, 0.05, 0.05, rusty, (r0 + r1) / 2, h + 0.95, -0.12); }
+        patch(F, w * 0.4, 0.4, 1.0, 0.6); pipe(F, w - 0.5, h);
+        solid([on(F, 0, 0), on(F, w, 0), on(F, w, -0.24), on(F, 0, -0.24)], h, true);
+      },
+      // the kiosk on the corner: a little room painted green, a cement shade on brackets, posters pasted up (made-up
+      // ones), a sheet hung over its counter, a stool of bricks
+      kiosk: (F, w, d) => {
+        const gk = paint('#3f7a52', { dirt: 1, crack: 1 });
+        ob(F, 0, w, d, 2.5, gk);
+        fb(F, w + 0.5, 0.1, 1.1, slab, w / 2, 2.5, 0.45);
+        fb(F, w - 0.8, 1.2, 0.05, dark, w / 2 + 0.2, 0.9, 0.03);
+        const sheet = fb(F, w - 0.6, 1.0, 0.03, std('#e6e2d6', 1, { side: THREE.DoubleSide }), w / 2 + 0.2, 0.55, 0.35); sheet.rotation.x = 0.08;
+        fb(F, w - 0.4, 0.7, 0.45, paint('#2f6a46', { dirt: 1 }), w / 2 + 0.2, 0, 0.3);
+        fplane(F, 0.6, 0.85, tex(billTex(7)), 0.5, 1.55, 0.02); fplane(F, 0.5, 0.65, tex(billTex(11)), 0.5, 0.6, 0.02);
+        const side: Face = { ...F, ox: F.ox + F.nx * 0, oz: F.oz + F.nz * 0, ux: -F.nx, uz: -F.nz, nx: -F.ux, nz: -F.uz };
+        fplane(side, 0.7, 1.0, tex(billTex(13)), 1.0, 1.4, 0.02);
+        stones(...on(F, w + 0.6, 0.6), 6, 0.4, bare, 0.14);
       },
       // faced in red brick-tiles with white joints, a border of rosettes; an iron gate in an arch; a railing of scrolls above
       redtile: (F, w, d) => {
@@ -1168,7 +1222,7 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
         cyl(0.05, 0.06, 3.4, paint('#a8a498'), ax, 0, az, 7); wire([ax, 1.55, az], [bx, 1.5, bz], 0.12);
         const cl = ['#e8a0b0', '#c8402a', '#6a6a8a', '#b03a4a', '#d8c8b8', '#3a4a7a'];
         for (let i = 0; i < 6; i++) cloth(F, 1.1 + i * 0.75, 0.75 + rnd(i) * 0.2, 0.22, 0.6, 0.7 + rnd(i * 3) * 0.3, cl[i]);
-        const pl = pole(...on(F, w * 0.62, 0.35), 8); wire(pl, [393.6, 7.05, -403.6], 0.7);
+        const pl = pole(...on(F, w * 0.62, 0.35), 8); if (home) wire(pl, [393.6, 7.05, -403.6], 0.7);
         for (let k = 0; k < 3; k++) { const t = add(new THREE.Mesh(new THREE.TorusGeometry(0.22 + k * 0.05, 0.02, 5, 14), dark)); t.position.set(pl[0] + 0.12, 5.2 + k * 0.5, pl[2]); t.rotation.y = k; }
       },
       // an old brick wall painted with a school's advertisement in big hand-lettering (a made-up school and number)
@@ -1203,16 +1257,19 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
       },
     };
     const tops: [number, number, number][] = [];
-    for (const [seg, side, s0, w, d, kind] of PLOTS) {
-      const F = plotFace(seg, side, s0, w);
+    const LINE = home ? ROWC : LANE;
+    for (const [seg, side, s0, w, d, kind] of home ? PLOTS : LANE_PLOTS) {
+      const F = plotFace(seg, side, s0, w, LINE);
       K[kind](F, w, d);
     }
     // kerb stones and an open drain along both sides, a pole every so often with its tangle of wires, things left about
-    for (let seg = 1; seg <= 4; seg++) {
-      const a = ROWC[seg], b = ROWC[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, ry = Math.atan2(-uz, ux);
+    for (let seg = home ? 1 : 0; seg <= LINE.length - 2; seg++) {
+      const a = LINE[seg], b = LINE[seg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, ry = Math.atan2(-uz, ux);
       for (const side of [1, -1]) {
         const mx = side * uz, mz = -side * ux;
-        const s0 = seg === 3 && side === 1 ? 7.5 : 0.5, s1 = seg === 2 ? L - 3.5 : L - 0.3;
+        // (clear of the side streets: here the one by the tank; on the lane the two going off east, the junction)
+        const s0 = home ? (seg === 3 && side === 1 ? 7.5 : 0.5) : seg === 0 ? 2 : side === -1 ? 3.5 : 0.3;
+        const s1 = home ? (seg === 2 ? L - 3.5 : L - 0.3) : seg === 3 ? (side === 1 ? L + 2.4 : L - 0.3) : side === -1 ? L - 3.5 : L + 0.3;
         for (let s = s0; s < s1; s += 0.92) {
           if (rnd(seed++) < 0.08) continue;
           box(0.88, 0.16 + rnd(seed) * 0.03, 0.22, cementLight, a[0] + ux * s + mx * 2.62, 0, a[1] + uz * s + mz * 2.62, ry + (rnd(seed * 3) - 0.5) * 0.06, { edge: 0.035, jitter: 0.02, chip: 0.5 });
@@ -1220,19 +1277,21 @@ export function buildEidgahRow(world: CollisionWorld | null): THREE.Group {
         const dr = add(new THREE.Mesh(new THREE.PlaneGeometry(s1 - s0, 0.3), new THREE.MeshStandardMaterial({ color: '#1f1c18', roughness: 0.2, transparent: true, opacity: 0.8 })));
         dr.rotation.order = 'YXZ'; dr.rotation.y = ry; dr.rotation.x = -Math.PI / 2; dr.position.set(a[0] + ux * (s0 + s1) / 2 + mx * 2.9, 0.06, a[1] + uz * (s0 + s1) / 2 + mz * 2.9);
       }
-      if (seg >= 3) for (let s = 4; s < L; s += 13) { const side = (Math.round(s) % 2) * 2 - 1; tops.push(pole(a[0] + ux * s + side * uz * 2.85, a[1] + uz * s - side * ux * 2.85, 8.2)); }
+      if (seg >= 3 || !home) for (let s = 4; s < L; s += 13) { const side = (Math.round(s) % 2) * 2 - 1; tops.push(pole(a[0] + ux * s + side * uz * 2.85, a[1] + uz * s - side * ux * 2.85, 8.2)); }
     }
     for (let i = 1; i < tops.length; i++) { wire(tops[i - 1], tops[i], 0.7); wire([tops[i - 1][0], tops[i - 1][1] - 0.6, tops[i - 1][2]], [tops[i][0], tops[i][1] - 0.7, tops[i][2]], 1.0); wire(tops[i - 1], [tops[i][0] + 1, tops[i][1] - 1.4, tops[i][2] + 1], 1.3); }
     for (const t of tops) { tbox(0.4, 0.5, 0.25, std('#c9ccc8', 0.5), t[0], 4.2, t[2] + 0.15); for (let k = 0; k < 2; k++) { const c = add(new THREE.Mesh(new THREE.TorusGeometry(0.2 + k * 0.06, 0.018, 5, 14), dark)); c.position.set(t[0] + 0.13, 5.6 + k * 0.6, t[2]); c.rotation.y = k * 1.3; } }
-    const p1 = pole(393.6, -403.6, 7.5);
-    if (tops[0]) wire(p1, tops[0], 1.0);
-    wire(p1, [389.6, 7.6, -415.4], 0.6);
-    // a handcart left by the corner, a heap of sand
+    if (home) {
+      const p1 = pole(393.6, -403.6, 7.5);
+      if (tops[0]) wire(p1, tops[0], 1.0);
+      wire(p1, [389.6, 7.6, -415.4], 0.6);
+    }
+    // a handcart left by the corner (on the lane: by the kiosk, its top bare boards)
     {
-      const [hx, hz] = [408.6, -385.6], wd = paint('#6a5a48', { dirt: 1 });
-      box(2.0, 0.07, 1.1, wd, hx, 0.75, hz, 0.4);
-      for (const [a, b] of [[-0.7, -0.5], [0.7, -0.5], [0.7, 0.5], [-0.7, 0.5]]) { const w = add(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 5, 14), dark)); w.position.set(hx + a * Math.cos(0.4) + b * Math.sin(0.4), 0.36, hz - a * Math.sin(0.4) + b * Math.cos(0.4)); w.rotation.y = 0.4; }
-      world?.addWall(boxRing(hx, hz, 2.0, 1.1, 0.4), 0.9, false);
+      const [hx, hz, hr] = home ? [408.6, -385.6, 0.4] : [534.0, -480.0, 1.3], wd = paint('#6a5a48', { dirt: 1 });
+      box(2.0, 0.07, 1.1, wd, hx, 0.75, hz, hr);
+      for (const [a, b] of [[-0.7, -0.5], [0.7, -0.5], [0.7, 0.5], [-0.7, 0.5]]) { const w = add(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 5, 14), dark)); w.position.set(hx + a * Math.cos(hr) + b * Math.sin(hr), 0.36, hz - a * Math.sin(hr) + b * Math.cos(hr)); w.rotation.y = hr; }
+      world?.addWall(boxRing(hx, hz, 2.0, 1.1, hr), 0.9, false);
     }
   }
 

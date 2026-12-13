@@ -32,6 +32,7 @@ import { Litter } from './world/litter';
 import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
 import { loadSurfaces } from './world/surface';
+import { waterTime } from './world/water';
 import { DAWN, DUSK, LightPool, NIGHT, onNightLevel, setNightLevel, updateGlow } from './world/night';
 import { LampPools, lampColor } from './world/lampPools';
 import { Controls, label } from './game/controls';
@@ -772,6 +773,7 @@ void main() {
     const far = camera.position.y > 50 ? 2500 : 1100;
     if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }         // (the far trees, grass, figures and street things left out)
     updateGlow(dt, camera, innerHeight * renderer.getPixelRatio());
+    waterTime(performance.now() / 1000);
     if (NIGHT || DUSK) lightPool.update(focus.x, focus.z);
     lampPools?.update(camera.position.x, camera.position.z);
     aoDepth?.();

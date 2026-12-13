@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { grimeMat } from './grime';
-import { waterNormal } from './textures';
+import { makeWater } from './water';
 import { pointInPoly, signedArea, type MapData, type P2 } from './types';
 
 /*
@@ -187,30 +187,23 @@ export class Ganga {
     const g = new THREE.ShapeGeometry(shapes);
     g.rotateX(-Math.PI / 2);
     g.translate(0, LEVEL, 0);
-    const nm = waterNormal();
-    nm.repeat.set(1 / 14, 1 / 14);
-    const mat = new THREE.MeshStandardMaterial({
-      color: '#6f776a', roughness: 0.12, metalness: 0.05, normalMap: nm, normalScale: new THREE.Vector2(0.45, 0.45),
-      side: THREE.DoubleSide, transparent: true, opacity: 0.93,
-    });
-    const flow = { value: 0 };
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uFlow = flow;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlow;')
-        .replace('#include <uv_vertex>', `#include <uv_vertex>
-vNormalMapUv = (normalMapTransform * vec3((modelMatrix * vec4(position, 1.0)).xz + vec2(uFlow * 0.6, uFlow * 0.45), 1.0)).xy;`);
-    };
+    // the bed's depth as a map (a cell to a texel), for the water's colour and the froth at its edge
+    const MAX = 6, data = new Uint8Array(this.nx * this.nz);
+    for (let k = 0; k < data.length; k++) data[k] = Math.round(Math.max(0, Math.min(1, (LEVEL - this.h[k]) / MAX)) * 255);
+    const tex = new THREE.DataTexture(data, this.nx, this.nz, THREE.RedFormat);
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    // (a texel's centre is its grid point: the rectangle is half a cell wider all round)
+    const rect: [number, number, number, number] = [this.x0 - GRID / 2, this.z0 - GRID / 2, this.x0 + (this.nx - 0.5) * GRID, this.z0 + (this.nz - 0.5) * GRID];
+    const mat = makeWater({ depth: { tex, rect, max: MAX }, flow: [0.5, 0.38], both: true });
     const m = new THREE.Mesh(g, mat);
     m.name = 'ganga_water';
     m.renderOrder = 1;
-    m.userData.flow = flow;
     return m;
   }
 
   /** the current: the ripples drift downstream (south-east) */
-  update(dt: number): void {
-    (this.water.userData.flow as { value: number }).value += dt;
-  }
+  update(_dt: number): void { /* (the water runs by its own clock: water.ts waterTime) */ }
 }
 
 /** a polygon cut to a rectangle (Sutherland-Hodgman) */

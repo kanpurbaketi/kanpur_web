@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeFacadeMaterial } from './facade';
 import { makeGroundMaterial, SURF } from './ground';
 import { MeshBuilder, offsetLines } from './meshBuilder';
-import { waterNormal } from './textures';
+import { makeWater } from './water';
 import { makeTrees, TreeSpot } from './trees';
 import { clearedForMela, inMela } from './melaSite';
 import { treeClear } from './stage1Site';
@@ -35,7 +35,6 @@ const COL = {
   footpath: C('#a39d92'),
   kerb: C('#c9c4b8'),
   mark: C('#e9e6dc'),
-  water: C('#3a4a3c'),
   park: C('#5d6d3a'),
   rail: C('#6e665c'),
   concrete: C('#b9b5ac'),
@@ -621,17 +620,8 @@ function posterMaterial(): THREE.MeshStandardMaterial {
 }
 
 function makeWaterMaterial(): THREE.MeshStandardMaterial {
-  const nm = waterNormal();
-  nm.repeat.set(1 / 9, 1 / 9);
-  const mat = new THREE.MeshStandardMaterial({
-    color: COL.water, roughness: 0.08, metalness: 0.1, normalMap: nm, normalScale: new THREE.Vector2(0.35, 0.35),
-  });
-  // Planar uv for the normal map (water polygons have no uv): use world xz.
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-vNormalMapUv = (normalMapTransform * vec3((modelMatrix * vec4(position, 1.0)).xz, 1.0)).xy;`);
-  };
-  return mat;
+  // a pond: still, green with weed, small ripples
+  return makeWater({ deep: '#34432f', shallow: '#5d6645', flow: [0.06, 0.04], scale: 0.6 });
 }
 
 function dashes(m: MeshBuilder, pts: P2[], y: number): void {

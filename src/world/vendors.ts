@@ -369,9 +369,13 @@ export class Vendors {
         const kind = pickKind(hash2(px, pz + 11));
         const rr = info(kind).r;
         const [off, y] = roadside(r.w, walk, kind, rr);
-        const x = px + nx * off, z = pz + nz * off;
-        if (!isFree(x, z, rr)) return;
-        place(kind, x, y, z, Math.atan2(-nx, -nz), hash2(x, z));
+        // beside this road, and not on another (a lane's mouth, a junction): there, a little way along instead
+        for (const sl of [0, 6, -6, 11, -11]) {
+          const x = px + nx * off + dx * sl, z = pz + nz * off + dz * sl;
+          if (!isFree(x, z, rr) || !roadSegs.clear(x, z, rr * 0.5)) continue;
+          place(kind, x, y, z, Math.atan2(-nx, -nz), hash2(x, z));
+          break;
+        }
       }, 12 + hash2(r.id, 9) * 20);
     }
 
@@ -386,8 +390,13 @@ export class Vendors {
         const kind: Kind = k === 0 ? 'chai' : (hash2(poi.p[0], poi.p[1]) < 0.5 ? 'paan' : 'chaat');
         const rr = info(kind).r;
         const [off, y] = roadside(near.w, near.walk, kind, rr);
-        const x = near.x + near.nx * off + near.dx * (k ? 4.5 : -1.5), z = near.z + near.nz * off + near.dz * (k ? 4.5 : -1.5);
-        if (isFree(x, z, rr)) place(kind, x, y, z, Math.atan2(-near.nx, -near.nz), hash2(x, z));
+        for (const sl of [0, 6, -6, 11, -11]) {                  // (as along the roads: never on one)
+          const al = (k ? 4.5 : -1.5) + sl;
+          const x = near.x + near.nx * off + near.dx * al, z = near.z + near.nz * off + near.dz * al;
+          if (!isFree(x, z, rr) || !roadSegs.clear(x, z, rr * 0.5)) continue;
+          place(kind, x, y, z, Math.atan2(-near.nx, -near.nz), hash2(x, z));
+          break;
+        }
       }
     }
 

@@ -37,7 +37,7 @@ const STAGE_Y = STAGE_H + 0.03;
 const ME: [number, number] = [-23.0, 41.0];               // Vicky, after his dance
 const FLY: [number, number, number] = [-20.7, -22.1, 44.75];   // past the baksa, in front of the door   // the guard: from x, to x (his fall carries him a metre on), at f
 const PISTOL: [number, number] = [-22.25, 44.0];
-const TEAR_IN: [number, number] = [-21.9, 43.5];
+const TEAR_IN: [number, number] = [-21.9, 44.3];     // at the hole he left (the torn panel's middle, f 44.7), clear of where he lies
 const BIPS: [number, number] = [0.2, 38.7];
 /** the gang (x, f, on the stage, keeps his place): the first holds Bips */
 const GANG: [number, number, boolean, boolean][] = [
@@ -145,6 +145,34 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   d.frame.add(follow);
 
   const tearIt = () => { v.tear(); combat.world.removeWall(park.walls[v.tearWall].ring); };
+  // the cloth he takes with him: strips of the kanat torn out of the hole, flung out after him, turning, and left lying
+  const shreds = () => {
+    const cols = ['#b3262e', '#e2b23a', '#2f7a4a', '#efe6d2', '#b3262e', '#efe6d2', '#e2b23a', '#8f1f26'];
+    const bits = cols.map((c, i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.07 + (i % 3) * 0.04, 0.16 + (i % 4) * 0.07),
+        new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }));
+      m.position.copy(world.worldToLocal(L(-21.5, 44.3 + (i % 5) * 0.2, 0.5 + (i % 4) * 0.35)));
+      m.castShadow = true;
+      world.add(m);
+      // out toward the generator room (the way he went), spread along the sheet, up a little
+      const to = world.worldToLocal(L(-21.9 - 0.25 * i - (i % 3) * 0.3, 44.0 + ((i * 37) % 13) / 13 * 1.5, 0)).sub(m.position);
+      return { m, vx: to.x / 0.7, vz: to.z / 0.7, vy: 1.2 + (i % 3) * 0.7, spin: 4 + (i % 4) * 2.5, rest: 0.02 + i * 0.002 };
+    });
+    const fly = (dt: number) => {
+      let moving = false;
+      for (const b of bits) {
+        if (b.m.position.y <= b.rest && b.vy <= 0) continue;
+        moving = true;
+        b.vy -= 6.5 * dt;                                    // cloth: it falls slowly
+        b.m.position.x += b.vx * dt; b.m.position.z += b.vz * dt; b.m.position.y += b.vy * dt;
+        b.vx *= 1 - 2.2 * dt; b.vz *= 1 - 2.2 * dt;
+        b.m.rotation.x += b.spin * dt; b.m.rotation.z += b.spin * 0.6 * dt;
+        if (b.m.position.y <= b.rest) { b.m.position.y = b.rest; b.vy = 0; b.m.rotation.set(-Math.PI / 2, 0, b.spin); }
+      }
+      if (!moving) d.frame.delete(fly);
+    };
+    d.frame.add(fly);
+  };
   // ---- the shot: a guard through the kanat
   const me = L(ME[0], ME[1]);
   if (skip) tearIt();
@@ -156,6 +184,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     void playSfx('shot', 0.9);
     await d.wait(0.25);
     void playSfx('screams', 0.9, 5);
+    d.shot({ pos: L(-23.3, 46.6, 1.25), look: L(-21.5, 44.5, 1.05), fov: 62 }, 0);   // the sheet's face, where he comes through it
     const a = L(FLY[0], FLY[2]), b = L(FLY[1], FLY[2] + 0.2);      // (angled off the baksa)
     flier.place(a.x, a.z);
     flier.faceTowards(a.x + (a.x - b.x), a.z + (a.z - b.z));       // his back to the kanat: he goes over backwards
@@ -164,7 +193,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     let torn = false;
     await d.tween(0.5, (k) => {
       flier.position.set(a.x + (b.x - a.x) * k, Math.sin(k * Math.PI) * 0.35, a.z + (b.z - a.z) * k);
-      if (!torn && k > 0.3) { torn = true; tearIt(); }
+      if (!torn && k > 0.3) { torn = true; tearIt(); shreds(); }
     });
     if (!torn) tearIt();
     void playSfx('thud', 1);
@@ -203,7 +232,9 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
       p.place(s.x, s.z); p.position.y = 0; p.visible = true; p.walkTo(g.x, g.z, 3.4 + (i % 3) * 0.4);
     });
     void playSfx('screams', 1, 6);
-    d.shot({ pos: L(-21.1, 43.6, 1.7), look: L(-16, 38.5, 1.2), fov: 58 }, 0);   // what he sees through it
+    d.shot({ pos: L(-22.75, 44.45, 1.55), look: L(-14, 40.5, 1.3), fov: 50 }, 0);   // over his shoulder: the hole, and through it the ground inside
+    await d.wait(1.8);
+    d.shot({ pos: L(-22.55, 45.1, 1.2), look: L(-14, 44.6, 1.3), fov: 38 }, 0);    // his eye at the hole: its ragged edge round what he sees
     await d.wait(2.4);
     d.shot({ pos: L(-3.6, 33.2, 2.1), look: L(0.2, 39, 2.0), fov: 44 }, 0);
     await d.wait(2.2);

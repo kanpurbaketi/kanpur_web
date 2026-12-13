@@ -43,12 +43,13 @@ const KANAT_H = 2.4, BARRIER_H = 1.1;
 
 /** the rings (x, f), each an open polyline from one side of its gate round to the other */
 export const OUTER: P2[] = [[-2.8, 4.5], [-17, 4.5], [-30, 12], [-30, 53.5], [26, 53.5], [26, 17], [18, 4.5], [2.8, 4.5]];
-export const INNER: P2[] = [[-2.8, 8.5], [-21.5, 8.5], [-21.5, 42], [-21.5, 45], [-21.5, 49.5], [21.5, 49.5], [21.5, 8.5], [2.8, 8.5]];
+export const INNER: P2[] = [[-2.8, 8.5], [-21.5, 8.5], [-21.5, 43.2], [-21.5, 46.2], [-21.5, 49.5], [21.5, 49.5], [21.5, 8.5], [2.8, 8.5]];
 export const BARRIER: P2[] = [[-2, 12.5], [-15, 12.5], [-15, 45.5], [16.5, 45.5], [16.5, 12.5], [2, 12.5]];
 /** the corridor's barriers (x, f), from the outer sheet in to the barrier's gap; the right one broken by the staff gap */
 export const CORRIDOR: P2[][] = [[[2.8, 4.5], [2.8, 12], [2, 12.5]], [[-2.8, 4.5], [-2.8, 5.9]], [[-2.8, 7.3], [-2.8, 12], [-2, 12.5]]];
 /** the inner kanat's panel that tears (from, to), opposite the generator room's door */
-const TEAR: [P2, P2] = [[-21.5, 42], [-21.5, 45]];
+// (its middle, f 44.7, is where the guard comes through it: stage2f.ts FLY; the hole in the torn cloth is there)
+const TEAR: [P2, P2] = [[-21.5, 43.2], [-21.5, 46.2]];
 /** the generator room: x0..x1, f0..f1; its door on the x1 wall, f from DOOR[0] to DOOR[1] */
 const ROOM = { x0: -28.5, x1: -23.5, f0: 43, f1: 48 }, DOOR = [44.6, 45.9] as const, ROOM_H = 2.8;
 /** the story's places at the generator room (x, f): where Vicky stands for each job and what he faces, where the baksa
@@ -393,14 +394,29 @@ function kanatMaterials() {
   // the torn one: the same cloth with a ragged hole a man went through, hanging flaps
   const [tc, tx] = canvas(256, 256);
   paintKanat(tx, 256, 256);
+  // the hole in the panel's middle, chest high, as big as the man and ragged; round it the cloth's frayed edge, darker
+  // (its threads, its shadow), and rips running out from it
+  const cx = 128, cy = 146;
+  const ragged = (grow: number) => {
+    tx.beginPath();
+    for (let k = 0; k <= 28; k++) {
+      const a = (k / 28) * Math.PI * 2, r = ((k % 2 ? 44 : 66) * (0.8 + 0.4 * Math.abs(Math.sin(k * 7.3))) + grow);
+      tx.lineTo(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 1.3);
+    }
+    tx.closePath();
+  };
+  ragged(7); tx.fillStyle = 'rgba(40,24,16,0.5)'; tx.fill();
+  ragged(3); tx.fillStyle = 'rgba(235,225,200,0.55)'; tx.fill();
   tx.globalCompositeOperation = 'destination-out';
-  tx.beginPath();
-  const cx = 120, cy = 150;
-  for (let k = 0; k <= 24; k++) {
-    const a = (k / 24) * Math.PI * 2, r = (k % 2 ? 46 : 70) * (0.8 + 0.4 * Math.abs(Math.sin(k * 7.3)));
-    tx.lineTo(cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 1.2);
+  ragged(0); tx.fill();
+  tx.lineCap = 'round';
+  for (const [a, len, w] of [[0.5, 46, 5], [2.3, 38, 4], [3.6, 52, 5], [5.4, 34, 4], [1.5, 30, 3]]) {   // rips out from it
+    tx.lineWidth = w;
+    tx.beginPath();
+    tx.moveTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 60);
+    tx.lineTo(cx + Math.cos(a + 0.12) * (40 + len), cy + Math.sin(a + 0.12) * (60 + len));
+    tx.stroke();
   }
-  tx.fill();
   tx.globalCompositeOperation = 'source-over';
   const tornTex = tex(tc);
   const [bc, bx] = canvas(128, 128);

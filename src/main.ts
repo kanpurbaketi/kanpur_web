@@ -467,6 +467,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (route && play?.stage.n === 1) for (const c of route.stalls) c.live = true;   // the story's keepers stand at these (cartKeepers.ts)
   const vendors = new Vendors(map, occupied, [...solid, ...stalls.posts], NIGHT ? lightPool : null, desktop, route?.stalls ?? []);
   scene.add(vendors.group);
+  if (params.has('debug')) Object.assign(window, { __vendors: vendors });   // for test scripts
   for (const [x, z, r] of vendors.posts) world.addPost(x, z, r, 1.15);
   console.log('street life', vendors.stats);
   // stage 1: the food carts' keepers, rigged, for the story to talk to

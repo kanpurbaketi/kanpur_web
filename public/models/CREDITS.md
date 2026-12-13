@@ -51,6 +51,6 @@ licence still to be filled in):
 
 ## Surface textures
 
-public/textures (asphalt, dirt, grass, concrete, plaster, brick: colour and normal maps) are from [Poly Haven](https://polyhaven.com)
-(asphalt_02, grass_path_2, sparse_grass, dirty_concrete, peeling_painted_wall, red_brick_03), CC0. tools/textures/fetch.mjs
+public/textures (asphalt, dirt, grass, concrete, plaster, brick, bark: colour and normal maps) are from [Poly Haven](https://polyhaven.com)
+(asphalt_02, grass_path_2, sparse_grass, dirty_concrete, peeling_painted_wall, red_brick_03, bark_brown_02), CC0. tools/textures/fetch.mjs
 downloads and converts them.

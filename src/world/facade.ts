@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { noiseTexture, signAtlas } from './textures';
 import { nightUniform } from './night';
+import { SURFACE_GLSL, surfaceDecl, surfaceSet } from './surface';
 
 /**
  * Procedural Kanpur facade on top of MeshStandardMaterial (keeps lights, shadows, fog).
@@ -21,6 +22,7 @@ export function makeFacadeMaterial(floorH: number): THREE.MeshStandardMaterial {
     sh.uniforms.noiseTex = { value: noiseTexture() };
     sh.uniforms.signTex = { value: signAtlas() };
     sh.uniforms.uNight = nightUniform;
+    Object.assign(sh.uniforms, surfaceSet('plaster', 'brick'));
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 facade;
@@ -46,8 +48,11 @@ flat varying vec4 vFacade;
 flat varying vec3 vSign;
 varying vec2 vFUv;
 float fhash(float n) { return fract(sin(n) * 43758.5453); }
+${surfaceDecl('plaster', 'brick')}
+${SURFACE_GLSL}
 float fRough = 0.92;
-vec3 fEmit = vec3(0.0);`)
+vec3 fEmit = vec3(0.0);
+vec2 fSlope = vec2(0.0);       // the photographs' normal (its slope across the wall: along it, up it), for the light`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec3 col = diffuseColor.rgb;
@@ -71,6 +76,13 @@ vec3 fEmit = vec3(0.0);`)
   vec2 gy = vec2(dFdy(vFUv.x) / (7.0 * 0.92 * 2.0), -dFdy(vFUv.y) / (floorH * 0.23 * 16.0));
   vec3 signTexel = textureGrad(signTex, vec2((mod(tileU, 2.0) + clamp(suU, 0.0, 1.0)) / 2.0,
                                              (floor(tileU / 2.0) + 1.0 - clamp(svU, 0.0, 1.0)) / 16.0), gx, gy).rgb;
+  // the photographs (surface.ts): cracked old plaster (its light and dark only: the paint's colour stays), brick
+  sMix = smoothstep(0.3, 0.7, bn.g);
+  vec3 dPl = sCol(sPlaster, sPlasterM, vFUv + so, 2.6, 0.0);
+  vec2 nPl = sNor(sPlasterN, vFUv + so, 2.6);
+  sMix = 0.0;                                                     // (bricks are not to be turned on end)
+  vec3 dBr = sCol(sBrick, sBrickM, vFUv, 1.0, 1.0);
+  vec2 nBr = sNor(sBrickN, vFUv, 1.0);
   float fwx = fwidth(vFUv.x), fwy = fwidth(vFUv.y);
   float fine = 1.0 - smoothstep(0.012, 0.035, fwy);     // fade fine patterns (shutter ribs, grilles) with distance
   float fineX = 1.0 - smoothstep(0.03, 0.09, fwx);
@@ -81,7 +93,8 @@ vec3 fEmit = vec3(0.0);`)
     float dirt = (0.55 + 0.75 * fhash(seed + 9.0)) * mix(1.0, 0.3, keptW);   // how long since anyone painted it
     float luma = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, vec3(luma) * vec3(1.04, 0.97, 0.85), (0.42 + 0.25 * bn.r) * mix(1.0, 0.35, keptW));
-    col *= 0.88 + 0.22 * pn.r;
+    col *= mix(vec3(1.0), dPl, 0.9) * (0.95 + 0.1 * pn.r);
+    fSlope = nPl * 0.8;
     col *= mix(mix(0.66, 1.0, bn.g), mix(0.9, 1.0, bn.g), keptW);
     // a bay patched and repainted in a shade that never matched, below the window line
     float fl = floor(vFUv.y / floorH);
@@ -104,19 +117,19 @@ vec3 fEmit = vec3(0.0);`)
     // (an old arcade: much more of it, its front too)
     float arcadeW = step(0.5, vFx.w) * (1.0 - step(1.5, vFx.w));
     float brickW = step(1.5, vFx.w) * (1.0 - keptW);
-    float peel = smoothstep(0.64 - 0.1 * arcadeW, 0.72 - 0.1 * arcadeW, peelN) * (vFacade.w > 0.5 ? mix(0.6, 0.95, arcadeW) : 1.0)
+    float peel = smoothstep(0.64 - 0.1 * arcadeW, 0.72 - 0.1 * arcadeW, peelN + (1.0 - dPl.g) * 0.12) * (vFacade.w > 0.5 ? mix(0.6, 0.95, arcadeW) : 1.0)
                * max(step(0.3, fhash(seed + 5.0)), arcadeW);
     peel = max(peel, smoothstep(0.5, 0.85, splash * pn.g + splash * 0.35) * 0.75) * (1.0 - keptW);
     // never plastered at all: a poor house of bare brick, the mortar smeared over it
     if ((fhash(seed + 11.0) < 0.2 && arcadeW < 0.5 && vFacade.x < 0.5 && keptW < 0.5) || brickW > 0.5) peel = 1.0;
     if (peel > 0.01 && vFacade.y < 1.5) {
-      vec2 bu = vec2(vFUv.x / 0.23, vFUv.y / 0.075);
-      float rowi = floor(bu.y);
-      bu.x += 0.5 * mod(rowi, 2.0);
-      vec2 bf = fract(bu);
-      float mortar = clamp(step(bf.x, 0.07) + step(bf.y, 0.14), 0.0, 1.0);
-      vec3 brick = mix(vec3(0.42, 0.2, 0.12) * (0.65 + 0.6 * fhash(floor(bu.x) + rowi * 31.0 + seed)), vec3(0.5, 0.47, 0.42), mortar);
-      col = mix(col, brick * (0.8 + 0.3 * pn.r) * (1.0 - 0.45 * hang * dirt) * mix(1.0, 0.8, splash), smoothstep(0.35, 0.6, peel));
+      // the bricks from the photograph, each wall its own red; darker and damp low down and under the mould
+      vec3 brick = vec3(0.40, 0.2, 0.125) * mix(0.85, 1.25, fhash(seed + 17.0)) * dBr;
+      float pk = smoothstep(0.35, 0.6, peel);
+      // the plaster's broken edge: a thin shadow under it, the bricks behind
+      col *= 1.0 - 0.35 * smoothstep(0.2, 0.35, peel) * (1.0 - pk);
+      col = mix(col, brick * (1.0 - 0.45 * hang * dirt) * mix(1.0, 0.8, splash), pk);
+      fSlope = mix(fSlope, nBr * 1.3, pk);
     }
   }
   int mode = int(vFacade.y + 0.5);
@@ -283,11 +296,24 @@ vec3 fEmit = vec3(0.0);`)
   } else {
     // roof: stained concrete with dark damp patches and moss toward the edges
     col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.0, 0.97, 0.92), col, 0.12);   // bare concrete, not painted
-    col *= 0.62 * (0.85 + 0.3 * rn.r);
+    col *= 0.62 * (0.9 + 0.2 * rn.r) * dPl;
     col = mix(col, vec3(0.08, 0.08, 0.07), smoothstep(0.6, 0.85, rn.b) * 0.5);
     col = mix(col, vec3(0.1, 0.12, 0.06), smoothstep(0.75, 0.9, rn.g) * 0.4);
   }
+  if (fRough < 0.7 || mode >= 3) fSlope = vec2(0.0);              // glass, steel, canvas: not plaster
   diffuseColor.rgb = col;
+}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  // the wall's own frame in view space: along it (level), up it; the roof's: its own two level directions
+  vec3 upV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+  vec3 T = cross(upV, normal);
+  float tl = length(T);
+  if (tl > 0.3) {
+    T /= tl;
+    vec3 B = cross(normal, T);
+    normal = normalize(normal + (T * fSlope.x + B * fSlope.y) * 0.9);
+  }
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = fRough;`)

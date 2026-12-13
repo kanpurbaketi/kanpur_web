@@ -9,10 +9,10 @@ export interface Stage {
   built: boolean;
   /** the part of Kanpur it plays in */
   area?: string;
-  /** who is played: Ramu as a teenager (stage 1) or grown up (stage 2's Vicky is the grown-up Ramu model) */
+  /** who is played: Ramu as a teenager (stage 1) or grown up (stage 2's Lallan is the grown-up Ramu model) */
   player?: 'teen' | 'adult' | 'srinivas';
   /** the name on the life bar and in the knockout line */
-  lead?: 'ramu' | 'vicky' | 'srinivas';
+  lead?: 'ramu' | 'lallan' | 'srinivas';
   /** 18: an "18+" tag on its card, and a one-time "I am 18 or older" before it starts (src/ui/shell.ts ageCheck) */
   rating?: 18;
   /** its parts' areas, when it moves on to another (part 1 the first; ?part=2 the second) */
@@ -23,10 +23,10 @@ export interface Stage {
 
 export const STAGE_COUNT = 10;
 
-/** stage 2: plans/11-stage2-vicky.md (part 1 still being built: it ends at the park's gate) */
+/** stage 2: plans/11-stage2-lallan.md (part 1 still being built: it ends at the park's gate) */
 const BUILT: Record<number, Omit<Stage, 'n'>> = {
   1: { built: true, area: 'moti_jheel', player: 'teen', lead: 'ramu', steps: 11 },
-  2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'vicky', rating: 18, steps: 12 },
+  2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'lallan', rating: 18, steps: 12 },
   // stage 3: plans/14-stage3-srinivas.md (being built: Atal Ghat and the Ganga barrage, Srinivas the player)
   3: { built: true, area: 'atal_ghat', parts: ['atal_ghat', 'harsh_nagar'], player: 'srinivas', lead: 'srinivas', steps: 3 },
 };

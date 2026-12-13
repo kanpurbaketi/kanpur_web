@@ -1,5 +1,5 @@
 /*
- A job's progress (stage 2: Vicky's work on the generator): a ring filling round a label, low in the middle of the screen,
+ A job's progress (stage 2: Lallan's work on the generator): a ring filling round a label, low in the middle of the screen,
  over the subtitles. progress(label, k) shows it (k 0..1); progress(null) hides it.
 */
 

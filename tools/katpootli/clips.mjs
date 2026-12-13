@@ -15,7 +15,7 @@ const body = (sp = 0, ch = 0, hd = 0, ht = 0, side = 0) => ({ spine: { bend: sp,
 const STAND = M(body(), arms(10, 6, 12), legs(0, 0, 0, 0, 3));
 const SEAT = M(legs(85, 85, 85, 85, 6));
 const WHEEL = M(body(-4, 0, -4), arms(26, 60, 58));
-// stage 2 (Vicky): on his back (hips turned back flat, the legs straight on), sitting on the floor (thighs flat out
+// stage 2 (Lallan): on his back (hips turned back flat, the legs straight on), sitting on the floor (thighs flat out
 // ahead), on the phone (the right hand at the ear), on a ladder, carrying the baksa in the left hand
 const HIPS0 = { hips: { bend: 0, side: 0, turn: 0 } };
 const LIE = M(body(0, 0, 8, 12), { hips: { bend: -90, side: 0, turn: 0 } }, legs(16, 28, 0, 4, 6), ra(10, 10, 20), la(30, 0, 18));
@@ -239,7 +239,7 @@ const C = {
     [1.8, M(body(-9, -6, 28, -4, 3), { hips: { bend: -86 } }, ra(24, 134, 8), la(105, 0, 70), legs(25, 20, 60, 55, 9))],
     [2.4, M(body(-9, -6, 26, 0, -2), { hips: { bend: -88 } }, ra(28, 124, 10), la(70, 35, 35), legs(58, 52, 28, 24, 9))]] },
 
-  // ==== stage 2: Vicky (the grown-up Ramu model; model: 'adult'). Lying and sitting on the floor: the game puts his hips
+  // ==== stage 2: Lallan (the grown-up Ramu model; model: 'adult'). Lying and sitting on the floor: the game puts his hips
   // FLOOR_HIP (about 0.83 m) lower than standing, so these are posed about the hips, the hips turned (-90: on his back)
   // ---- asleep on his back on the tank's roof: one hand on his belly, the other out on the mattress, a knee up, the
   // head turned a little toward the woman on his left; slow breathing

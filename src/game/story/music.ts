@@ -5,7 +5,7 @@ import { audio } from './sfx';
  WebAudio until a royalty-free track is dropped in public/audio/music/show.mp3 (then that plays, looped). No film songs.
    the beat  kaharwa on a dhol (the low "dha" and the slap), tabla strokes over it, a shaker in sixteenths, a synth bass
              walking a minor riff, and a reedy lead (a shehnai-like square wave through a filter) on a pentatonic hook
- start() / stop(fade); `level` (0..1) is set every frame by the story from how far Vicky is from the speaker stacks;
+ start() / stop(fade); `level` (0..1) is set every frame by the story from how far Lallan is from the speaker stacks;
  `beat` is the time in beats since it started (the crowd bobs to it).
 */
 

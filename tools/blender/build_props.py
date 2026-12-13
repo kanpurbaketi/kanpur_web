@@ -516,7 +516,7 @@ PISTOL_TEX = 512
 
 
 def build_pistol(name, zipname, src, length, front, maps=None):
-    """A pistol (the user's pistol_1911.zip: Vicky's against the daakus; pistol.zip, a Beretta: Sharma ji's gift): one
+    """A pistol (the user's pistol_1911.zip: Lallan's against the daakus; pistol.zip, a Beretta: Sharma ji's gift): one
     object `name`, `length` long, laid out as the revolver is (its origin where the fist closes on the grip, under the
     back of the slide; the barrel along +z, up +y). `front`: which way along the file's y the muzzle is (+1 / -1); up
     is the file's +z. `maps`: the textures (base, metal, rough, normal) where the file does not link them. Prints the

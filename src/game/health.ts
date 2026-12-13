@@ -14,8 +14,8 @@ export class Health {
   private flash: HTMLElement;
   private banner: HTMLElement;
 
-  /** `vicky`: stage 2's lead (the bar's name and the knockout line); `srinivas`: stage 3's */
-  constructor(private onKnockedOut: () => void, who: 'ramu' | 'vicky' | 'srinivas' = 'ramu') {
+  /** `lallan`: stage 2's lead (the bar's name and the knockout line); `srinivas`: stage 3's */
+  constructor(private onKnockedOut: () => void, who: 'ramu' | 'lallan' | 'srinivas' = 'ramu') {
     const root = document.createElement('div');
     root.id = 'life';
     root.innerHTML = '<span class="life-name"></span><div class="life-track"><div class="life-fill"></div></div><span class="life-num"></span>';

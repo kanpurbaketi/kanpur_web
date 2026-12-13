@@ -19,16 +19,16 @@ import { aimBeam, beamGeometry, beamMat, type Cast, type Show } from './stage2d'
 /*
  Stage 2, part 2, beats 23-27 (plans/12-stage2-part2.md): the blackout and mission 5.
    blackout   the floods, the spots, the bulb strings and the music go all at once (the music slurring down); the crowd boos
-   Bahubali   his torch finds Vicky, the only light: "Aee electrician, ka bawaal macha rakkhe ho? ... Bhaag ke jaao
-              generator pe!" "Ji bhaiya." Vicky's phone torch comes on
+   Bahubali   his torch finds Lallan, the only light: "Aee electrician, ka bawaal macha rakkhe ho? ... Bhaag ke jaao
+              generator pe!" "Ji bhaiya." Lallan's phone torch comes on
    mission 5  out through the staff gap to the generator room, in the dark. Behind a stack of drums: two daakus have cut the
               cable at the joint outside the door, a lantern on the ground. The one with the toz lays it on the tipped drum
               and rubs khaini in his palm; the other crouches at the cable with a big pair of cutters.
-              A stone at Vicky's feet: E takes it; the punch key throws it along the arc (src/game/stone.ts). A head hit
-              lays the toz man out; the other comes at Vicky, a fist fight (src/game/brawl.ts), and the toz man gets up and
-              joins in with his fists. A miss: he takes up his gun and shoots Vicky dead; failed, again from the stone.
+              A stone at Lallan's feet: E takes it; the punch key throws it along the arc (src/game/stone.ts). A head hit
+              lays the toz man out; the other comes at Lallan, a fist fight (src/game/brawl.ts), and the toz man gets up and
+              joins in with his fists. A miss: he takes up his gun and shoots Lallan dead; failed, again from the stone.
               Laid out in the fight: failed, again from the stone. Both down: E at the joint, the ring filling; the lights
-              and the music come back, the crowd cheers, Vicky dances
+              and the music come back, the crowd cheers, Lallan dances
  Test start 7: the show on, just before the blackout. Then stage2f.ts (the daakus take the show).
 */
 
@@ -36,7 +36,7 @@ type L = (x: number, f: number, y?: number) => THREE.Vector3;
 
 const HIDE: [number, number] = [-24.6, 38.4];        // behind the drums, where the stone lies
 const DRUMS: [number, number][] = [[-24.25, 39.55], [-24.95, 39.7], [-24.6, 40.15]];
-const TOZ: [number, number] = [-22.9, 43.45];         // the man with the gun, his back half to Vicky
+const TOZ: [number, number] = [-22.9, 43.45];         // the man with the gun, his back half to Lallan
 const CUTTER: [number, number] = [-22.45, 45.15];     // the man at the cable joint, crouched
 const LANTERN: [number, number] = [-23.05, 44.5];
 const GUN_ON: [number, number, number] = [-22.4, 42.6, 0.6];   // on the tipped drum (bsVenue.ts)
@@ -44,7 +44,7 @@ const GUN_ON: [number, number, number] = [-22.4, 42.6, 0.6];   // on the tipped 
 export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THREE.Object3D, hooks: StoryHooks, c: Cast, show: Show, start = 0): Promise<void> {
   const L: L = (x, f, y = 0) => park.at(f, x, y);
   if (start >= 8) {
-    // the gunfight's test start: the lights back, Vicky at the generator room
+    // the gunfight's test start: the lights back, Lallan at the generator room
     const me = L(-23.0, 41.0);
     ramu.standUp(me.x, me.z, 0);
     return stage2f(d, ramu, park, world, hooks, c, show, start);
@@ -52,7 +52,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
   const v = park.venue;
   const { bahubali } = c;
 
-  // ---- the lights this part brings: Bahubali's torch, Vicky's phone, the daakus' lantern (made now, all off)
+  // ---- the lights this part brings: Bahubali's torch, Lallan's phone, the daakus' lantern (made now, all off)
   const torch = new THREE.SpotLight('#fff3dc', 0, 30, 0.22, 0.5, 2);
   const torchBeam = new THREE.Mesh(beamGeometry(), beamMat('#fff3dc', 0.22));
   torchBeam.visible = false;
@@ -103,7 +103,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
     await d.wait(0.6);
     void playSfx('boo', 0.85, 4.5);
     await d.wait(2.2);
-    // the torch: from behind Bahubali, onto Vicky's face
+    // the torch: from behind Bahubali, onto Lallan's face
     bahubali.faceTowards(ramu.position.x, ramu.position.z);
     bahubali.lookAt(ramu);
     torchUp(true);
@@ -113,7 +113,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
     d.shot(d.front(bahubali, { dist: 2.0, side: 0.6, drop: 0.2, fov: 40 }), 0);
     await d.say('bahubali', bahubali.face, 'bb_torch');
     d.shot(d.front(ramu, { dist: 2.0, side: -0.5, drop: 0.15, fov: 38 }), 0);
-    await d.say('vicky', ramu.face, 'ji_bhaiya_b');
+    await d.say('lallan', ramu.face, 'ji_bhaiya_b');
   });
   torchUp(false);
   bahubali.lookAt(null);
@@ -146,7 +146,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
     if (fight) { fists.update(dt); toz.update(dt); cut.update(dt); }
     else { tozMan.update(dt); cutMan.update(dt); }
     if (cutHeld.held) cutHeld.update();
-    // the gun taken up: from his right fist, the barrels on Vicky's chest
+    // the gun taken up: from his right fist, the barrels on Lallan's chest
     if (gunUp && tozHand) {
       tozMan.actor.root.updateMatrixWorld(true);
       tozHand.getWorldPosition(_f);
@@ -156,7 +156,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
       gun.position.copy(world.worldToLocal(_f.clone()));
       gun.quaternion.copy(world.getWorldQuaternion(_q).invert().multiply(_q2.setFromRotationMatrix(_m)));
     }
-    // the toz man's khaini: rubbing it in his palm, now and then; still (his head a fair mark) once Vicky has the stone
+    // the toz man's khaini: rubbing it in his palm, now and then; still (his head a fair mark) once Lallan has the stone
     if (toz.state === 'wait' && !gunUp && !stone.inHand && !stone.inAir && !tozMan.busy && Math.random() < dt * 0.5) tozMan.gesture(Math.random() < 0.5 ? 'take' : 'give', `kh${Math.random()}`, 1.8);
   });
   const atPosts = () => {
@@ -192,14 +192,14 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
     ramu.faceTowards(L(TOZ[0], TOZ[1]).x, L(TOZ[0], TOZ[1]).z);
     ramu.yaw = ramu.facing;
     d.shot({ pos: L(HIDE[0] - 0.7, HIDE[1] - 1.0, 1.45), look: L(-22.7, 44.2, 0.9), fov: 44 }, 0);
-    await d.say('vicky', ramu.face, 'daaku_dekh');
+    await d.say('lallan', ramu.face, 'daaku_dekh');
     d.shot({ pos: L(-23.6, 46.6, 1.2), look: L(CUTTER[0], CUTTER[1], 0.6), fov: 42 }, 0);
     await d.say('daaku', cutMan.face, 'kat_gaya');
     d.shot(d.front(tozMan, { dist: 1.7, side: 0.4, drop: 0.35, fov: 42 }), 0);
     tozMan.gesture('take', 'khaini', 1.8);
     await d.say('daaku', tozMan.face, 'khaini');
     d.shot(d.front(ramu, { dist: 1.6, side: 0.5, drop: 0.2, fov: 40 }), 0);
-    await d.say('vicky', ramu.face, 'ek_patthar');
+    await d.say('lallan', ramu.face, 'ek_patthar');
   });
 
   // the stone, the fight: again from the stone on a miss or a knock-out
@@ -271,7 +271,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
   await d.mission(5, 'm.s2.fix', [{ at: [joint.x, joint.z], hint: 'm.s2.fix.h1', done: () => joined }]);
   d.prompt = null;
   phoneUp(false);
-  // the lights back, the music, the cheer; Vicky dances
+  // the lights back, the music, the cheer; Lallan dances
   await d.scene(async () => {
     ramu.standUp(joint.x, joint.z, 0);
     const out = L(-23.0, 41.0), south = L(-23.0, 30);
@@ -283,7 +283,7 @@ export async function stage2e(d: Director, ramu: Ramu, park: BsPark, world: THRE
     void playSfx('applause', 1, 5);
     await d.wait(1.6);
     d.shot(d.front(ramu, { dist: 3.0, side: 0.4, drop: 0.5, fov: 44 }), 0);
-    await d.say('vicky', ramu.face, 'jai_ho');
+    await d.say('lallan', ramu.face, 'jai_ho');
     ramu.sitAt(ramu.position.x, 0, ramu.position.z, ramu.facing, 'dance_silly');
     await d.wait(4.2);
   });

@@ -23,7 +23,7 @@ import { stage2e } from './stage2e';
    the dance   Bips dances across the stage to the music from the speakers (src/game/story/music.ts, louder near the
                stacks), the two follow spots on their tripods tracking her (beams and a real spot), the audience up on
                their feet and bobbing to the beat
-   mission 4   people climb the steel barrier and run for the foot of the stage: Vicky's shove throws one back over it
+   mission 4   people climb the steel barrier and run for the foot of the stage: Lallan's shove throws one back over it
                (src/game/crowdControl.ts, Jumpers). Five who reach the stage = failed, and it starts again. 60 s
  Test start 6: the show (everyone in place, the arrivals skipped). Test start 7: the blackout (stage2e.ts).
 */
@@ -61,7 +61,7 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
   mic.holder(anchorA.root);
   d.frame.add((dt) => { if (anchor.visible) { anchor.update(dt); mic.update(); } });
 
-  // ---- the music, from the stacks: as loud as Vicky is near them
+  // ---- the music, from the stacks: as loud as Lallan is near them
   const music = new ShowMusic();
   const spk = L(SPEAKERS[0], SPEAKERS[1]);
   d.frame.add(() => {
@@ -144,7 +144,7 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
   };
   const restAside = () => { const aside = L(5.8, STAGE_F0 + 1.0, stageY); anchor.place(aside.x, aside.z); anchor.position.y = stageY; anchor.visible = true; anchor.floor = () => stageY; anchor.faceTowards(L(0, 38).x, L(0, 38).z); anchor.idle(); };
   if (from >= 7) {
-    // the blackout's test start: the show on, Vicky by the sofas
+    // the blackout's test start: the show on, Lallan by the sofas
     restAside();
     lightsUp(true);
     music.start();
@@ -193,7 +193,7 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
     await d.wait(4.5);
     d.shot(d.front(bips, { dist: 3.2, side: 0.6, drop: 0.5, fov: 40 }), 0);
     await d.wait(2.5);
-    // the crowd on its feet; Vicky watching
+    // the crowd on its feet; Lallan watching
     d.shot({ pos: L(-6, 19, 2.6), look: L(4, 27, 1.2), fov: 54 }, 0);
     await d.wait(2.5);
   });
@@ -217,7 +217,7 @@ export async function stage2d(d: Director, ramu: Ramu, park: BsPark, world: THRE
     v.lookAt(null);
     v.faceTowards(L(3.3, 20).x, L(3.3, 20).z);
     d.shot(d.front(ramu, { dist: 2.0, side: 0.6, drop: 0.2, fov: 40 }), 0);
-    await d.say('vicky', ramu.face, 'ji_bhaiya_b');
+    await d.say('lallan', ramu.face, 'ji_bhaiya_b');
   });
   const jumpers = new Jumpers(c.fans, ramu);
   jumpers.points = jumpPoints(L);

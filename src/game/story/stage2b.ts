@@ -16,7 +16,7 @@ import type { StoryHooks } from './stage1';
 
 /*
  Stage 2, part 2 (plans/12-stage2-part2.md): the programme at Brijendra Swaroop Park. Built so far:
-   the PA      (beats 13-14) inside the arch as Vicky comes in: where the generator room is, Bips at seven, Sharma ji after
+   the PA      (beats 13-14) inside the arch as Lallan comes in: where the generator room is, Bips at seven, Sharma ji after
    mission 3   the power: in at the gate, the staff gap, between the two kanats to the generator room (src/world/
                bsVenue.ts); three jobs, each on E with a ring filling: the fuses on the panel board, the cable joint
                outside the door, the generator's start (it coughs, catches and runs: its throb, its exhaust's smoke). The
@@ -95,11 +95,11 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
     d.prompt = null;
     await d.scene(async () => {
       d.shot(d.front(ramu, { dist: 2.2, side: 0.8, drop: 0.2, fov: 42 }), 0);
-      await d.say('vicky', ramu.face, 'chalu');
+      await d.say('lallan', ramu.face, 'chalu');
     });
     await evening(d, ramu, park);
   } else {
-    // the night test starts (4: at the generator room's door; 5: at the gate, the guests coming): the work done, the generator running, the box at the door, Vicky outside it
+    // the night test starts (4: at the generator room's door; 5: at the gate, the guests coming): the work done, the generator running, the box at the door, Lallan outside it
     putDown(baksa, world, ramu, L(SPOT.baksa[0], SPOT.baksa[1]));
     void engine.start();
     setNightLevel(1);
@@ -121,7 +121,7 @@ export async function stage2b(d: Director, ramu: Ramu, park: BsPark, world: THRE
 /**
  Beats 13-14: the PA comes out from the metal detectors to meet him under the arch: he's late; the generator room is on the
  stage's right, outside the inner kanat; Bips at seven, Sharma ji after her. "Ho jayega sir." The PA goes back to his
- place; Vicky has the run of it.
+ place; Lallan has the run of it.
 */
 async function paScene(d: Director, ramu: Ramu, park: BsPark, pa: Person): Promise<void> {
   const L = (x: number, f: number, y = 0) => park.at(f, x, y);
@@ -130,7 +130,7 @@ async function paScene(d: Director, ramu: Ramu, park: BsPark, pa: Person): Promi
   ramu.model.rotation.y = Math.atan2(-park.inward.x, -park.inward.z);
   const meet = L(0.5, 0.2);
   await d.scene(async () => {
-    // over Vicky's shoulder, through the arch: the PA coming out to him
+    // over Lallan's shoulder, through the arch: the PA coming out to him
     d.shot({ pos: L(-0.6, -4.2, 1.75), look: L(0.8, 4, 1.5), fov: 44 }, 0);
     pa.walkTo(meet.x, meet.z, 1.4);
     await d.wait(2.6);
@@ -139,14 +139,14 @@ async function paScene(d: Director, ramu: Ramu, park: BsPark, pa: Person): Promi
     d.shot({ pos: L(-1.6, -1.6, 1.6), look: L(0.5, -0.5, 1.55), fov: 40 }, 0);
     await d.say('pa_live', pa.face, 'pa_aa');
     d.shot(d.front(ramu, { dist: 1.8, side: -0.5, drop: 0.2, fov: 38 }), 0);
-    await d.say('vicky', ramu.face, 'bas');
+    await d.say('lallan', ramu.face, 'bas');
     // the PA turns to show him: the stage's right, past the kanats
     d.shot({ pos: L(1.6, -2.6, 1.7), look: L(-0.4, 0.4, 1.5), fov: 44 }, 0);
     pa.gesture('give', 'show', 1.6);
     await d.say('pa_live', pa.face, 'pa_gen');
     await d.say('pa_live', pa.face, 'pa_shaam');
     d.shot(d.front(ramu, { dist: 1.7, side: 0.5, drop: 0.2, fov: 38 }), 0);
-    await d.say('vicky', ramu.face, 'ho_jayega');
+    await d.say('lallan', ramu.face, 'ho_jayega');
     pa.lookAt(null);
     pa.walkTo(L(1.3, 7.4).x, L(1.3, 7.4).z, 1.2);
     await d.wait(0.8);

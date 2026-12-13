@@ -1,6 +1,6 @@
 """
-Grown-up Ramu (Vicky, stage 2) without his shirt: his texture with the shirt painted out, for the bed scene on the
-water tank (plans/11-stage2-vicky.md: the vest texture). The mesh keeps its shape; only the paint changes.
+Grown-up Ramu (Lallan, stage 2) without his shirt: his texture with the shirt painted out, for the bed scene on the
+water tank (plans/11-stage2-lallan.md: the vest texture). The mesh keeps its shape; only the paint changes.
 
   /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/blender/make_vest.py
   -> assets/ramu_adult/ramu_adult_vest.png (full size) and public/models/looks/ramu_adult_vest.jpg (2048, the game's)

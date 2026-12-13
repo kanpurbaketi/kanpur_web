@@ -2,19 +2,19 @@
 
 ## Context
 Part 2 is built (`plans/12-stage2-part2.md`). It ends at the gate:
-- Vicky kills the three daakus covering the arch, and the leader drives off with Sharma ji in the Eeco.
-- In slow motion, Vicky has three rounds to put a head shot through the rear glass.
-- Behind the stopped Eeco, Sharma ji gives Vicky his Beretta, and Bips kisses him and walks off.
+- Lallan kills the three daakus covering the arch, and the leader drives off with Sharma ji in the Eeco.
+- In slow motion, Lallan has three rounds to put a head shot through the rear glass.
+- Behind the stopped Eeco, Sharma ji gives Lallan his Beretta, and Bips kisses him and walks off.
 
 The user has rewritten the end (2026-12-07, their points 1–9). This plan replaces the slow-motion shot and the old end:
-1. After the venue gunfight, Bips kisses Vicky and goes to hide behind the stage.
-2. Vicky goes out to save Sharma ji. The daakus start the Eeco. A bike is parked nearby: Vicky rides it after the Eeco,
+1. After the venue gunfight, Bips kisses Lallan and goes to hide behind the stage.
+2. Lallan goes out to save Sharma ji. The daakus start the Eeco. A bike is parked nearby: Lallan rides it after the Eeco,
    up the lane toward Palika Stadium.
 3. The Eeco breaks Palika Stadium's gate and drives in.
-4. Vicky follows it inside.
-5. **Mission:** the daakus there open fire. Vicky kills them all; then their leader comes, and Vicky kills him.
-6. On the stadium's stand, Sharma ji's PA holds a gun on Sharma ji. Vicky has to shoot the PA.
-7. Sharma ji gives Vicky his gun and leaves in his car. Mission passed.
+4. Lallan follows it inside.
+5. **Mission:** the daakus there open fire. Lallan kills them all; then their leader comes, and Lallan kills him.
+6. On the stadium's stand, Sharma ji's PA holds a gun on Sharma ji. Lallan has to shoot the PA.
+7. Sharma ji gives Lallan his gun and leaves in his car. Mission passed.
 8. Palika Stadium is to the left of the venue when you come out of its gate.
 9. The stadium is built from the web and from the user's ten street photos.
 
@@ -50,27 +50,27 @@ The map's small buildings inside the compound are taken out of the city build (a
 ## The script, beat by beat
 | # | Beat | In the game |
 |---|------|-------------|
-| 31b | **The kiss** | After the venue gunfight (mission 6's first half), Bips runs to Vicky, kisses his cheek (the old end's lean-in) and says she will hide. She runs behind the stage and is gone. Vicky: *"Ab netaji."* |
-| 32 | **The gate** | As now: the leader walks Sharma ji out in a headlock, and three men cover the arch. Vicky kills the three. Bips no longer follows him. |
-| 33 | **The Eeco goes** | The leader shoves Sharma ji in and drives off up the lane. No slow motion. Vicky: *"Bike!"* A bike (a pulsar) stands at the kerb by the arch, unlocked. **Mission 7: "Follow the Eeco"**; E gets on the bike. |
-| 34 | **The chase** | The Eeco drives a fixed line up BS Park Lane to Gate 1, about 290 m. Its speed eases off when Vicky falls behind and picks up when he is close, so the chase stays tight without being a race. A distance bar shows the gap. **Failed** if he is more than 70 m behind for 4 s, or if he leaves the lane's corridor; restart at the bike. |
+| 31b | **The kiss** | After the venue gunfight (mission 6's first half), Bips runs to Lallan, kisses his cheek (the old end's lean-in) and says she will hide. She runs behind the stage and is gone. Lallan: *"Ab netaji."* |
+| 32 | **The gate** | As now: the leader walks Sharma ji out in a headlock, and three men cover the arch. Lallan kills the three. Bips no longer follows him. |
+| 33 | **The Eeco goes** | The leader shoves Sharma ji in and drives off up the lane. No slow motion. Lallan: *"Bike!"* A bike (a pulsar) stands at the kerb by the arch, unlocked. **Mission 7: "Follow the Eeco"**; E gets on the bike. |
+| 34 | **The chase** | The Eeco drives a fixed line up BS Park Lane to Gate 1, about 290 m. Its speed eases off when Lallan falls behind and picks up when he is close, so the chase stays tight without being a race. A distance bar shows the gap. **Failed** if he is more than 70 m behind for 4 s, or if he leaves the lane's corridor; restart at the bike. |
 | 35 | **Gate 1** | **Cutscene:** the Eeco rams the gate. Both leaves burst off their posts (a tween, then they lie on the ground), sparks, a crash. It drives in across the ground and stops by the stand. The leader drags Sharma ji out and up into the stand. |
-| 36 | **Inside** | Vicky rides in through the broken gate (the cutscene ends with him at it, on the bike). **Mission 8: "Clear Palika Stadium"**. Seven daakus open fire from cover: behind the parked bikes, the generator, the sight screen, the stand's walls and the Eeco. This is the venue gunfight's AI (`Daakus.placed` with cover spots), with a count. Vicky shot down: failed, again from the gate on foot. |
+| 36 | **Inside** | Lallan rides in through the broken gate (the cutscene ends with him at it, on the bike). **Mission 8: "Clear Palika Stadium"**. Seven daakus open fire from cover: behind the parked bikes, the generator, the sight screen, the stand's walls and the Eeco. This is the venue gunfight's AI (`Daakus.placed` with cover spots), with a count. Lallan shot down: failed, again from the gate on foot. |
 | 37 | **The leader** | When the seven are down, the leader comes down from the stand, shooting. He takes 4 body hits or one head shot. Down: *"Khel khatam."* |
-| 38 | **The PA** | **Cutscene:** up on the stand, Sharma ji's PA holds him in a headlock with a pistol at his temple (`headlock` from `hostages.ts`, the PA's own rig `pa`). PA: *"Sharma ji ki kursi ab meri hai, Bicky. Bandook neeche."* Sharma ji: *"Tum?! Itne saal..."* Then control comes back: **"Shoot the PA. Not Sharma ji!"** A 20 s timer. A bullet in Sharma ji, or the timer running out (the PA fires): failed, again from the start of this beat. A head shot or two body hits on the PA wins. |
-| 39 | **The end** | Sharma ji comes down the stand's steps to Vicky. He gives Vicky his Beretta (the old end's give and take scene, moved here): *"Aaj se tum hamare aadmi ho."* His white SUV (the escort's car) drives in through the broken gate. He gets in, and it leaves. **Mission passed:** "Sharma ji is safe, and Vicky is his man now". |
+| 38 | **The PA** | **Cutscene:** up on the stand, Sharma ji's PA holds him in a headlock with a pistol at his temple (`headlock` from `hostages.ts`, the PA's own rig `pa`). PA: *"Sharma ji ki kursi ab meri hai, Lallan. Bandook neeche."* Sharma ji: *"Tum?! Itne saal..."* Then control comes back: **"Shoot the PA. Not Sharma ji!"** A 20 s timer. A bullet in Sharma ji, or the timer running out (the PA fires): failed, again from the start of this beat. A head shot or two body hits on the PA wins. |
+| 39 | **The end** | Sharma ji comes down the stand's steps to Lallan. He gives Lallan his Beretta (the old end's give and take scene, moved here): *"Aaj se tum hamare aadmi ho."* His white SUV (the escort's car) drives in through the broken gate. He gets in, and it leaves. **Mission passed:** "Sharma ji is safe, and Lallan is his man now". |
 
 Every cutscene can be skipped and lands in the same end state, as before.
 
 ### Lines (English and Hindi, in `src/i18n.ts`)
 Drafts, for the user to edit:
-- **Bips:** "Thank you, Bicky. I'll hide behind the stage. Go, save Sharma ji!" / "थैंक यू बिक्की। मैं स्टेज के पीछे छुप जाती हूँ। जाओ, शर्मा जी को बचाओ!"
-- **Vicky:** "Now for netaji." / "अब नेताजी।"
-- **Vicky:** "A bike!" / "बाइक!"
-- **Vicky** (at the broken gate): "Palika Stadium..." / "पालिका स्टेडियम..."
+- **Bips:** "Thank you, Lallan. I'll hide behind the stage. Go, save Sharma ji!" / "थैंक यू लल्लन। मैं स्टेज के पीछे छुप जाती हूँ। जाओ, शर्मा जी को बचाओ!"
+- **Lallan:** "Now for netaji." / "अब नेताजी।"
+- **Lallan:** "A bike!" / "बाइक!"
+- **Lallan** (at the broken gate): "Palika Stadium..." / "पालिका स्टेडियम..."
 - **The leader:** "Finish him!" / "ख़त्म करो इसे!"
-- **Vicky** (the leader down): "Game over." / "खेल ख़त्म।"
-- **The PA:** "Sharma ji's chair is mine now, Bicky. Gun down." / "शर्मा जी की कुर्सी अब मेरी है, बिक्की। बंदूक नीचे।"
+- **Lallan** (the leader down): "Game over." / "खेल ख़त्म।"
+- **The PA:** "Sharma ji's chair is mine now, Lallan. Gun down." / "शर्मा जी की कुर्सी अब मेरी है, लल्लन। बंदूक नीचे।"
 - **Sharma ji:** "You?! All these years..." / "तुम?! इतने साल..."
 - **Sharma ji:** the old end's gift line.
 - **Sharma ji** (getting in): "Come and see me tomorrow." / "कल मिलने आना।"
@@ -88,7 +88,7 @@ Drafts, for the user to edit:
    step, the cover spots, and the way in.
 2. **The map:** the site's `dress` takes the small map buildings inside the compound out of the city build.
 3. **The Eeco's line:** a polyline from the arch's kerb up the lane to Gate 1, then across the ground to the stand.
-   The Eeco moves along it with a speed set from Vicky's gap (rubber band), turning to its tangent, and its wheels turn.
+   The Eeco moves along it with a speed set from Lallan's gap (rubber band), turning to its tangent, and its wheels turn.
 4. **The bike:** a `pulsar` pinned at the kerb by the arch (`Traffic.pin`), unlocked for the story. Riding uses the
    existing `Driving` code. While the chase is on, the street traffic is held back from the lane so the chase can't be
    blocked.
@@ -124,11 +124,11 @@ Drafts, for the user to edit:
 Steps 4–6 were built together in `src/game/story/stage2h.ts`; `stage2g.ts` now ends at the Eeco pulling away and hands
 over. The old slow-motion shot, the glass shards and the stop on the lane are gone, along with their texts.
 - **The chase:** the bike is a traffic pulsar pinned at the kerb (`Traffic.standFor`, the `bike` story hook). The Eeco
-  waits until Vicky is on the bike (or 6 s), then follows a Catmull-Rom line up the lane, in through Gate 1 and across to
+  waits until Lallan is on the bike (or 6 s), then follows a Catmull-Rom line up the lane, in through Gate 1 and across to
   the stand. Its speed comes from the gap: 12.5 m/s at 14 m, down to 3 m/s. The bar shows the gap. More than 70 m behind
   for 4 s: failed, back at the bike. The street traffic is not held back from the lane (not needed so far).
 - **Gate 1:** the leaves swing in, then fall flat (the direction is found from the geometry). Their walls are removed.
-  Vicky is then on foot inside the gate, and the bike is parked outside it.
+  Lallan is then on foot inside the gate, and the bike is parked outside it.
 - **The fight:** seven daakus at the stadium's cover, picked spread out 14–80 m from the gate, then the leader in front
   of the stand. He takes 3 body hits, the gang's leader rule; the plan said 4. The count shows 8.
 - **The PA:** `headlock` gained a `side` step, so the PA stands 0.3 m to Sharma ji's right with his head out past Sharma
@@ -157,7 +157,7 @@ match:
 - **Kept but not seen in the video:** the four floodlights (from the news report). No courts were added.
 - **The story:** the Eeco stops in front of the pavilion; the leader drags Sharma ji up the outside stair; the PA holds
   him on the seating steps; Sharma ji comes down the stair at the end. Daakus are placed 14–95 m from the gate and start
-  facing Vicky.
+  facing Lallan.
 
 ## BS Park Lane's side from the user's map and street photos
 
@@ -190,42 +190,42 @@ The user asked for these changes after playing it:
   verandah's ends and on the gate office.
 - **Vehicles and walls:** the viaduct's piers on a narrow lane stand aside, clear of the carriageway, and are posts
   in the collision world. The Eeco's and the Ambassador's scripted ways keep off walls (and the gate's walls).
-- **The leader:** Vicky's killing bullet is followed in slow motion (the bullet cam).
+- **The leader:** Lallan's killing bullet is followed in slow motion (the bullet cam).
 - **The PA**, in place of the 20 s headlock:
   1. **The shove and the shot:** the PA shoves Sharma ji along the front walkway to the parapet ("Enough of your
      speeches. Go!"), raises his revolver and fires at his back. The game slows to a fifth. The bullet is drawn
      bigger than life and glows.
-  2. **Bullet on bullet:** Vicky has to hit the PA's bullet before it reaches Sharma ji (mission 9, "Stop the
-     bullet"). If it reaches him or Vicky shoots Sharma ji, the attempt fails and the shove plays again (without
+  2. **Bullet on bullet:** Lallan has to hit the PA's bullet before it reaches Sharma ji (mission 9, "Stop the
+     bullet"). If it reaches him or Lallan shoots Sharma ji, the attempt fails and the shove plays again (without
      the talk).
-  3. **The hang:** Sharma ji goes over the parapet and hangs by his hands from its edge ("Vicky! I can't hold
-     on!"). The PA: "Now you, Bicky!"
-  4. **The fight:** the PA shoots at Vicky from the walkway, two or three shots at a time, then ducks behind the
-     parapet and moves along. Vicky has 30 s to kill him. If the time runs out, Sharma ji falls. If Vicky shoots
+  3. **The hang:** Sharma ji goes over the parapet and hangs by his hands from its edge ("Lallan! I can't hold
+     on!"). The PA: "Now you, Lallan!"
+  4. **The fight:** the PA shoots at Lallan from the walkway, two or three shots at a time, then ducks behind the
+     parapet and moves along. Lallan has 30 s to kill him. If the time runs out, Sharma ji falls. If Lallan shoots
      Sharma ji or is knocked out, the attempt fails. Either way the hang plays again.
-  5. **The pull-up:** the PA goes down. Vicky goes up ("Give me your hand, Sharma ji!") and pulls Sharma ji up over the
+  5. **The pull-up:** the PA goes down. Lallan goes up ("Give me your hand, Sharma ji!") and pulls Sharma ji up over the
      parapet.
-- **The end** as before, except that Sharma ji walks round Vicky to the car instead of through him.
+- **The end** as before, except that Sharma ji walks round Lallan to the car instead of through him.
 
 
 ## Rework 4: the daakus hunt him, and he arrives on the bike
-- **Twelve daakus:** eleven men and then their leader. They hunt Vicky (`Daakus.hunt`): they always know where he
+- **Twelve daakus:** eleven men and then their leader. They hunt Lallan (`Daakus.hunt`): they always know where he
   is, see him from 110 m and shoot from 75 m (hits are rarer far off). They move from cover to cover, each place
   nearer him; every third man runs straight at him and shoots from 26 m. Their way round the hall is the shortest
   path over points off its corners and the forecourt's drive. A man held up steps aside and goes on.
-- **On the bike:** Vicky rides in at the broken gate and stays on the bike ("E — get off"). He is taken off it only
+- **On the bike:** Lallan rides in at the broken gate and stays on the bike ("E — get off"). He is taken off it only
   for the PA's scene or a retry. Taken off a bike, he always stands upright again (he used to stay leaning).
 
 ## Rework 5: up the stand, the bullets' clash, an agile PA
 - **Up the stand:** after the leader falls, mission 9 is "Go up the stand". The PA holds Sharma ji in a headlock up
-  on the roof, where he can be seen from the ground. Once Vicky is on the roof, the scene starts with him on the top
+  on the roof, where he can be seen from the ground. Once Lallan is on the roof, the scene starts with him on the top
   step, beside the way the PA's bullet will go.
 - **The shot:** the PA shoves Sharma ji off the first step down to the parapet and fires. The game slows to a fifth;
-  Vicky has 5 s (real time) and 3 shots to hit the bullet. If he misses three times, or the time runs out, or he hits
+  Lallan has 5 s (real time) and 3 shots to hit the bullet. If he misses three times, or the time runs out, or he hits
   Sharma ji, it is failed and the shove plays again.
 - **The clash:** close up and side-on, the two rounds come together slowly and burst: a flash, sparks and bits of
   brass flying out. The blast throws Sharma ji over the parapet and he hangs from its edge.
 - **The PA:** the quickest gun in the game. He fires bursts of 3 to 5 shots about 0.3–0.5 s apart, then runs to
-  another place on the first three steps (sometimes the moment Vicky fires) or ducks for a moment. One head shot or
+  another place on the first three steps (sometimes the moment Lallan fires) or ducks for a moment. One head shot or
   five to the body kills him, and he goes over the parapet to the ground. The 30 s for Sharma ji's grip stays.
 - **The camera** keeps to real time in slow motion, so control comes back to the player at once.

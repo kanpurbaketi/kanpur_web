@@ -20,12 +20,12 @@ import { stage2g } from './stage2g';
 /*
  Stage 2, part 2, beats 28-31 (plans/12-stage2-part2.md): the daakus take the show.
    the shot     a gunshot inside; one of Sharma ji's guards comes flying backwards out through the inner kanat beside
-                Vicky, tearing it, and lies dead at his feet, his pistol (a 1911) by him
+                Lallan, tearing it, and lies dead at his feet, his pistol (a 1911) by him
    the gun      E takes it up (Gun, through hooks.combat: its gun slot, the 1911's model)
    the tear     through it: the crowd running; on the stage Bips with her hands up, a daaku's toz at her back; at the
                 sofas Sharma ji and Bahubali with theirs up, the daakus' leader on them. The leader takes Sharma ji off
                 (to the gate: beats 32-34, the next part); Bahubali runs
-   mission 6    the man on Bips first (he keeps his place, and shoots back); down, she runs to Vicky and keeps behind
+   mission 6    the man on Bips first (he keeps his place, and shoots back); down, she runs to Lallan and keeps behind
                 him. The rest of them (src/game/daakus.ts: they see him, come for him, shoot) in any order. A bullet
                 of his in Bips, or laid out by theirs: failed, again from the tear, the gun in his hand
  Test start 8: at the generator room, the lights back, just before the shot. Then stage2g.ts (the gate, the Omni).
@@ -34,7 +34,7 @@ import { stage2g } from './stage2g';
 type L = (x: number, f: number, y?: number) => THREE.Vector3;
 
 const STAGE_Y = STAGE_H + 0.03;
-const ME: [number, number] = [-23.0, 41.0];               // Vicky, after his dance
+const ME: [number, number] = [-23.0, 41.0];               // Lallan, after his dance
 const FLY: [number, number, number] = [-20.7, -22.1, 44.75];   // past the baksa, in front of the door   // the guard: from x, to x (his fall carries him a metre on), at f
 const PISTOL: [number, number] = [-22.25, 44.0];
 const TEAR_IN: [number, number] = [-21.9, 44.3];     // at the hole he left (the torn panel's middle, f 44.7), clear of where he lies
@@ -68,7 +68,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
   const face = (p: Person, x: number, f: number) => { const q = L(x, f); p.faceTowards(q.x, q.z); };
   const at = (p: Person, x: number, f: number, y = 0) => { const q = L(x, f); p.place(q.x, q.z); p.position.y = y; p.visible = true; p.idle(); };
 
-  // ---- the leader (a person of the story's: he takes Sharma ji off), the guard's pistol (a 1911: Vicky's for the fight)
+  // ---- the leader (a person of the story's: he takes Sharma ji off), the guard's pistol (a 1911: Lallan's for the fight)
   const [[leaderA], revScene, tozScene] = await Promise.all([makeActors('daaku_leader', 1),
     gltfLoader().loadAsync('models/pistol_1911.glb').then((g) => g.scene), gltfLoader().loadAsync('models/toz.glb').then((g) => g.scene)]);
   const leader = new Person(leaderA, 0, 0, 0, 0);
@@ -89,7 +89,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     if (leaderAim && leader.visible) { const s = sharma.position; gunAt(leader, tozScene, world, new THREE.Vector3(s.x, s.y + 1.2, s.z)); }
   });
 
-  // ---- the tableau, set while Vicky is out at the generator room (nobody sees it till the tear)
+  // ---- the tableau, set while Lallan is out at the generator room (nobody sees it till the tear)
   show.stop();
   c.audience.clear();
   c.pa.visible = false;
@@ -204,7 +204,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     revScene.visible = true;
     await d.wait(1.6);
     d.shot({ pos: L(-21.9, 42.6, 1.4), look: L(-22.8, 44.8, 0.2), fov: 52 }, 0);
-    await d.say('vicky', ramu.face, 'goli');
+    await d.say('lallan', ramu.face, 'goli');
   });
 
   // mission 6: the gun, the tear
@@ -242,7 +242,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
     await d.say('daaku', leader.face, 'hilna_mat');
     await d.say('daaku', leader.face, 'chalo_netaji');
     d.shot(d.front(ramu, { dist: 1.8, side: 0.5, drop: 0.15, fov: 40 }), 0);
-    await d.say('vicky', ramu.face, 'bachana');
+    await d.say('lallan', ramu.face, 'bachana');
   });
   // the leader takes Sharma ji off to the gate (the next part finds them there); Bahubali runs; the crowd is out
   for (const p of [leader, sharma, bahubali, ...runners]) p.visible = false;
@@ -390,7 +390,7 @@ export async function stage2f(d: Director, ramu: Ramu, park: BsPark, world: THRE
       })();
       await d.wait(3.0);
       d.shot(d.front(ramu, { dist: 1.8, side: 0.5, drop: 0.15, fov: 40 }), 0);
-      await d.say('vicky', ramu.face, 'ab_netaji');
+      await d.say('lallan', ramu.face, 'ab_netaji');
     });
     kiss = 0;
     await d.wait(0.15);

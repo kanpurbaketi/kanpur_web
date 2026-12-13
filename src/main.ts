@@ -90,7 +90,7 @@ const params = new URLSearchParams(location.search);
 /** a test start (menu → Testing, development only): the mission to begin the stage at */
 /** Explore world (menu → Explore world): free roam as grown-up Ramu, with weapons (src/player/gun.ts) */
 const EXPLORE = params.has('explore');
-/** whose world is explored: 1 Moti Jheel as Ramu (the daakus), 2 Harsh Nagar as Vicky (?explore=2: on the road, by day) */
+/** whose world is explored: 1 Moti Jheel as Ramu (the daakus), 2 Harsh Nagar as Lallan (?explore=2: on the road, by day) */
 const EXPLORE_N = EXPLORE ? Number(params.get('explore')) || 1 : 0;
 /** m from the mela's edge at which its people start loading (they take a few seconds to come in) */
 const MELA_NEAR = 150;
@@ -299,7 +299,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   console.log(`city built in ${(performance.now() - t0).toFixed(0)} ms`, city.stats);
 
   // Spawn: near the Moti Jheel metro on the nearest road point.
-  // (Harsh Nagar, stage 2: by the paan shop on Chandra Gupta Road, until the stage starts Vicky on the water tank)
+  // (Harsh Nagar, stage 2: by the paan shop on Chandra Gupta Road, until the stage starts Lallan on the water tank)
   // (another area: where its site says, stage 2's at the foot of the water tank)
   const m = map.landmarks.moti_jheel_metro ?? [0, 0];
   const siteSpawn = site.spawn(map, built);
@@ -310,7 +310,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   // a stage starts where it starts (stage 1: the chowk); roaming free, where menu → Places says (the chowk unless changed)
   const part2 = (import.meta.env.DEV && params.has('debug') && ['2', '3'].includes(params.get('part') ?? '')) || TEST_FROM >= 4;   // test starts inside the mela: stage 1's parts 2, 3
-  const road = !play && EXPLORE_N === 2 && built?.paan ? built.paan.front : null;   // Explore world 2: Vicky on the road, by the paan shop
+  const road = !play && EXPLORE_N === 2 && built?.paan ? built.paan.front : null;   // Explore world 2: Lallan on the road, by the paan shop
   const spawnMode = play ? (!site.mela ? 'site' : part2 ? 'inside' : 'shivaji') : params.get('spawn') ?? (site.mela ? startChoice() : road ? 'road' : siteSpawn ? 'site' : null);
   if (spawnMode === 'road' && road) {   // a few steps up the road from the counter (clear of the pole beside it)
     const f = built!.paan!.frontFace;

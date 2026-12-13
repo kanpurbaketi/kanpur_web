@@ -1,16 +1,16 @@
-# Stage 2, part 1: Vicky ("Bicky"), the water tank, the paan shop, on to Brijendra Swaroop Park
+# Stage 2, part 1: Lallan, the water tank, the paan shop, on to Brijendra Swaroop Park
 
 ## Context
 Stage 2 has a new lead character and a new part of Kanpur.
 
 **The lead:**
-- Vicky, whom everyone calls "Bicky", is a grown man who does lighting and electrics for events.
+- Lallan is a grown man who does lighting and electrics for events.
 - He wakes up on top of Harsh Nagar's water tank after a night of drinking.
 - A call from the PA of a local politician (Sharma ji) gets him moving. Tonight's programme at Brijendra Swaroop Park needs its lights and power, and he can't mess it up.
 
 **The setting:** Stage 1 plays in `moti_jheel`. Stage 2 plays in a new OSM part around Harsh Nagar, built with the existing pipeline in `tools/osm/`, so the streets between the tank, the paan shop and the park are the real ones.
 
-This part covers the story up to Vicky reaching the park, which is decorated for the political event (a local politician coming, a dance performance). What happens at the park is a later plan.
+This part covers the story up to Lallan reaching the park, which is decorated for the political event (a local politician coming, a dance performance). What happens at the park is a later plan.
 
 ## Open questions (needed before building)
 1. ~~Exact places.~~ **Given by the user:**
@@ -19,7 +19,7 @@ This part covers the story up to Vicky reaching the park, which is decorated for
    - Brijendra Swaroop Park (gate) 26.477626, 80.323775.
 
    OSM has none of them, and Chandra Gupta Road is unnamed there (way 34814310). The park's outline is my reading of the map: the open corner north of the gate, between the main road and the road to the north-east, up to just past the metro line. It's in `areas.json` (`extra_parks`) and easy to change if the real park is bigger or elsewhere.
-2. ~~Vicky's look.~~ **Decided:** Vicky is the grown-up Ramu model (`ramu_adult_rig`) as it is.
+2. ~~Lallan's look.~~ **Decided:** Lallan is the grown-up Ramu model (`ramu_adult_rig`) as it is.
 3. ~~The baksa.~~ **Decided:** his electrician's tin box (dented, with a handle), carried in one hand.
 4. ~~Rating.~~ **Decided:** stage 2 is marked 18+. The stage card and the intro show an "18+" tag (`Stage.rating` in `stages.ts`, i18n `stage.rating18`). The stage starts only after a one-time "I am 18 or older" confirmation, kept with the account and in the browser.
 
@@ -27,16 +27,16 @@ This part covers the story up to Vicky reaching the park, which is decorated for
 | # | Beat | In the game |
 |---|------|-------------|
 | 0 | **Loading → intro card** | "Stage 2: Bijli ka theka" (working title) in Harsh Nagar, with the 18+ tag (and the confirmation, the first time). Start. |
-| 1 | **Dawn on the tank** (cutscene) | **Opening shot:** a slow push-in across Harsh Nagar's rooftops to the top of the water tank, at early light with a low sun and haze. **On the flat top:**<ul><li>a thin mattress (gadda) and a blanket;</li><li>Vicky asleep on his back, the blanket over his legs only, in his vest (the model's shirtless texture, see 4);</li><li>beside him, a woman asleep on her side, facing away, her bare back to the camera and the blanket up to her waist; her face is never seen;</li><li>3–5 empty and half-empty bottles (a desi tharra bottle, a beer bottle on its side), a steel glass and a namkeen packet;</li><li>his phone next to his head.</li></ul>**Framing rule:** the woman is only ever seen from behind, at a distance or soft-focused. Nothing more is shown. |
-| 2 | **The call** | The phone buzzes and rings: a ringtone plus a vibration rattle on the tank's steel. The screen lights up "Unknown". Lying down, eyes shut, he gropes for it and answers. *Vicky: "Kaun hai bhai, subah subah call pel raha hai?"* · *Caller (voice only, phone filter): "PA bol rahe hain."* · *Vicky: "Kiska PA, dada?"* · *Caller: "Sharma ji ka PA."* |
-| 3 | **He sits up** | He sits up straight, wide awake, the blanket sliding off his legs: *"Namaste sir! Kaise yaad kiya?"* · *Caller: "Aaj program hai. Lighting aur bijli tumhe dekhni hai. Yaad rahe, gadbad nahi honi chahiye."* · *Vicky: "Are maalik, ek mauka diya hai, niraash nahi karenge."* The call cuts (a beep). He looks at the phone. |
+| 1 | **Dawn on the tank** (cutscene) | **Opening shot:** a slow push-in across Harsh Nagar's rooftops to the top of the water tank, at early light with a low sun and haze. **On the flat top:**<ul><li>a thin mattress (gadda) and a blanket;</li><li>Lallan asleep on his back, the blanket over his legs only, in his vest (the model's shirtless texture, see 4);</li><li>beside him, a woman asleep on her side, facing away, her bare back to the camera and the blanket up to her waist; her face is never seen;</li><li>3–5 empty and half-empty bottles (a desi tharra bottle, a beer bottle on its side), a steel glass and a namkeen packet;</li><li>his phone next to his head.</li></ul>**Framing rule:** the woman is only ever seen from behind, at a distance or soft-focused. Nothing more is shown. |
+| 2 | **The call** | The phone buzzes and rings: a ringtone plus a vibration rattle on the tank's steel. The screen lights up "Unknown". Lying down, eyes shut, he gropes for it and answers. *Lallan: "Kaun hai bhai, subah subah call pel raha hai?"* · *Caller (voice only, phone filter): "PA bol rahe hain."* · *Lallan: "Kiska PA, dada?"* · *Caller: "Sharma ji ka PA."* |
+| 3 | **He sits up** | He sits up straight, wide awake, the blanket sliding off his legs: *"Namaste sir! Kaise yaad kiya?"* · *Caller: "Aaj program hai. Lighting aur bijli tumhe dekhni hai. Yaad rahe, gadbad nahi honi chahiye."* · *Lallan: "Are maalik, ek mauka diya hai, niraash nahi karenge."* The call cuts (a beep). He looks at the phone. |
 | 4 | **Getting dressed** | He gets up, picks his shirt off the railing, puts it on (one arm, then the other) and buttons two buttons. Phone into his pocket. |
-| 5 | **The girl** | Without turning round, the woman says: *"Jaate jaate bus ka kiraya dekar jaao."* · Vicky, already walking: *"Are hato."* A dismissive wave. |
-| 6 | **Stage starts** | Control goes to Vicky on the tank top. **Mission 1:** "Get to the paan shop". |
+| 5 | **The girl** | Without turning round, the woman says: *"Jaate jaate bus ka kiraya dekar jaao."* · Lallan, already walking: *"Are hato."* A dismissive wave. |
+| 6 | **Stage starts** | Control goes to Lallan on the tank top. **Mission 1:** "Get to the paan shop". |
 | 7 | **Down the ladder** | At the tank's rim, a steel ladder on one side goes down to the gallery ring under the bowl. "E — climb down" plays the climb (a ladder clip, locked to the rungs, camera behind). |
 | 8 | **The spiral stair** | From the gallery, a circular stair winds round the tank's central shaft to the ground. He walks it freely, a ramp for collision as on the maut ka kuan, with the rail stopping falls. Waypoint at the stair's foot. |
 | 9 | **To the paan shop** | Out of the tank compound's gate onto the road, then along real Harsh Nagar streets (OSM) to the paan gumti. Morning street life: milk cycles, a sweeper, autos. |
-| 10 | **At the paan shop** (within about 2.5 m of the counter) | **Cutscene:** *Vicky: "Paan lagao ek, aur humara baksa de do."* The paanwala folds a paan (leaf, katha, chuna, supari: the fold-and-hand clip) and hands it over. Vicky puts it in his mouth and chews (`chew` loop, a cheek bulge if the face rig allows). The paanwala reaches under the counter and thumps the baksa onto it. Vicky picks it up in his left hand. |
+| 10 | **At the paan shop** (within about 2.5 m of the counter) | **Cutscene:** *Lallan: "Paan lagao ek, aur humara baksa de do."* The paanwala folds a paan (leaf, katha, chuna, supari: the fold-and-hand clip) and hands it over. Lallan puts it in his mouth and chews (`chew` loop, a cheek bulge if the face rig allows). The paanwala reaches under the counter and thumps the baksa onto it. Lallan picks it up in his left hand. |
 | 11 | **Mission 2** | "Go to Brijendra Swaroop Park". The baksa stays in his hand from here on: an upper-body carry layer, so he still walks and runs, and the box swings. Waypoint at the park gate. |
 | 12 | **Arrival** | At the gate: a short cutscene of the decorated park. Banners with the (fictional) neta's face, flags and bunting, a shamiana, rows of plastic chairs, a stage with a dance floor and speaker stacks, a generator, and loose cables everywhere. *"Chalo, kaam shuru."* Part 1 ends here (`hooks.step(2)`); part 2 continues inside the park. |
 
@@ -90,15 +90,15 @@ Every cutscene can be skipped (Skip / Enter), landing in the same end state, as 
 **The roof's dressing** (`storyProps.ts`): gadda, blanket, bottles, glass, namkeen packet, phone, and the shirt on the railing.
 
 ### 4. Characters
-- **Vicky (player):**
+- **Lallan (player):**
   - the grown-up Ramu model, `ramu_adult_rig`, unchanged (user's decision). He keeps all 82 clips, the gun layer and his face;
   - the model is one mesh with one material (`ramu_adult`). For the bed scene he gets a second texture, `ramu_adult_vest`: the shirt painted as a white vest and bare arms, the trousers kept. The texture swaps back to the normal one partway through `shirt_on`, at the moment the shirt goes over the shoulders;
-  - `src/player/ramu.ts` is generalised with a `character` option (`ramu` | `vicky`). No new player class.
+  - `src/player/ramu.ts` is generalised with a `character` option (`ramu` | `lallan`). No new player class.
 - **The woman:** a static posed mesh (lying on her side, back to camera) under a cloth-simulated blanket, baked in Blender. She isn't a rig (she doesn't move except a slow breathing scale), and nothing below the blanket is modelled.
 - **The paanwala:** an `uncle_rig` variant (vest, gamchha on the shoulder, a red-stained mouth) behind a paan gumti (a new prop: a wooden box shop, betel leaves in a wet cloth, brass and steel tins, a mirror, hanging gutka strips).
 - **The PA:** voice only (phone-filtered audio).
 
-### 5. Animations (Mixamo / katpootli, baked by `build_ramu_rig.py` for Vicky's rig)
+### 5. Animations (Mixamo / katpootli, baked by `build_ramu_rig.py` for Lallan's rig)
 - **Lying and phone:**
   - `lie_sleep` (on his back, breathing);
   - `lie_phone` (reaching for the phone, holding it to his ear);
@@ -127,7 +127,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
 - **Entrance:** a gate arch of marigold and cloth, and banners and hoardings with a fictional neta, "Sharma ji", and a fictional party (no real party symbols or real politicians).
 - **Seating:** a shamiana over rows of red plastic chairs, and a VIP sofa row.
 - **The stage:** a raised stage with a backdrop, a dance floor, truss lights and speaker towers.
-- **Power:** a diesel generator on a trolley, with cables snaking to the stage. These are Vicky's job in part 2.
+- **Power:** a diesel generator on a trolley, with cables snaking to the stage. These are Lallan's job in part 2.
 - **People:** a few workers setting chairs, a tent-house man, and early arrivals. More come in part 2.
 - **This part ends at the gate.** The interior is built here because the arrival shot sees it.
 
@@ -138,7 +138,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
 
 ## Critical files
 - **New:**
-  - `plans/11-stage2-vicky.md`
+  - `plans/11-stage2-lallan.md`
   - `src/game/story/stage2.ts`
   - `src/world/sites/{motiJheel,harshNagar,bsPark}.ts`
   - `tools/blender/build_tank.py`
@@ -153,7 +153,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
   - `src/player/ramu.ts` (character option)
   - `src/world/storyProps.ts`
   - `src/world/handProp.ts`
-  - `src/game/story/director.ts` (`Who`: `vicky`, `pa`, `girl`, `paanwala`)
+  - `src/game/story/director.ts` (`Who`: `lallan`, `pa`, `girl`, `paanwala`)
   - `src/game/story/sfx.ts`
   - `tools/blender/build_props.py`, `build_ramu_rig.py`
 
@@ -166,7 +166,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
    - Opens with `?debug&area=harsh_nagar` (development only), with Ramu by the paan shop until stage 2 exists. 60 fps there.
 3. **Sites refactor** (done):
    - `src/world/sites.ts`: each area's place name, crowd and spawn, and whether it has the mela. `main.ts` uses it instead of the `moti_jheel` checks; the mela's own checks in `src/world` stay, since the mela is only in that map.
-   - `stages.ts`: stage 2 (`harsh_nagar`, the adult model, "VICKY" on the life bar, 18+, 2 missions; development only until it's finished); test starts 1–2.
+   - `stages.ts`: stage 2 (`harsh_nagar`, the adult model, "LALLAN" on the life bar, 18+, 2 missions; development only until it's finished); test starts 1–2.
    - Stage 2 plays by day.
    - `src/game/story/stage2.ts`: the two missions (out of the compound → the paan shop; → the park gate), then "Mission passed".
    - The 18+ tag on the card, and a one-time "I am 18 or older" (`shell.ts ageCheck`, kept in the browser; it isn't stored with the account yet).
@@ -183,7 +183,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - "E — climb down/up the ladder" (`hang_idle` until step 5 gave it its own clip).
      - Mission 1's hints: ladder → round the gallery to the stair's top → down and out of the gate → the paan shop.
    - **Checked** with the game's own collision: the gallery, the stair and the gate all walkable from roof to road; the short way is railed; the compound wall holds. 60 fps.
-5. **Vicky** (done): adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
+5. **Lallan** (done): adult Ramu as the player in stage 2, the vest texture, and the new clips baked into `ramu_adult_rig`.
    - **12 clips** posed in Katpootli (`tools/katpootli/clips.mjs`, `model: 'adult'`, one clip per session with the hips keyed), baked by `build_ramu_rig.py --char ramu_adult`:
      - lie_sleep, lie_phone, lie_talk, sit_up, sit_talk, floor_rise, shirt_on;
      - ladder (one cycle = two rungs, 0.6 m);
@@ -227,7 +227,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - a normal start plays the opening;
      - Skip lands him dressed at the railing with mission 1;
      - the Testing menu's mission 1 start (`from=1`) runs it fast-forwarded to the same place.
-   - **Lines:** `line.s2.*` and `who.vicky/pa/woman`, in English and Hindi.
+   - **Lines:** `line.s2.*` and `who.lallan/pa/woman`, in English and Hindi.
    - **Director:** `frame` (per-frame hooks for props in hands).
 7. **The paan shop** and mission 1 (beats 6–10) (done).
    - **`src/world/paanShop.ts`:** a gumti built in code at the `paan_shop` pin.
@@ -235,16 +235,16 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - **The gumti:** planks in old green paint on a brick plinth, a tin roof, a propped shutter and a painted board ("मुन्ना पान भंडार", a made-up shop).
      - **On the counter:** betel leaves on a wet red cloth, the katha and chuna tins with their spoons, a supari tray and a brass lota.
      - **Inside and outside:** shelves of tins and packets, a mirror and a bulb; strings of sachets (made-up names) down both sides of the opening.
-     - **Props:** `paan()` (the folded leaf with a clove) and `baksa()` (a dented blue tin box with a handle, hasp, padlock and a stencilled "VICKY ELECTRICALS").
+     - **Props:** `paan()` (the folded leaf with a clove) and `baksa()` (a dented blue tin box with a handle, hasp, padlock and a stencilled "LALLAN ELECTRICALS").
    - **The paanwala** is the uncle's body (one of his looks), standing behind the counter all through the stage.
    - **The scene** (`stage2.ts` `paanScene`):
      1. "paan lagao ek, aur humara baksa de do"; the paanwala answers.
-     2. He folds the paan (`ticket_check`, hands together over the leaves), then holds it out (`give`); it goes from his palm to Vicky's (`take`).
+     2. He folds the paan (`ticket_check`, hands together over the leaves), then holds it out (`give`); it goes from his palm to Lallan's (`take`).
      3. `eat_pan` (the paan gone at the mouth), then `chew`.
      4. The paanwala bends under the counter (`pick_up`), and the baksa thumps onto it (the `thud` sound): "ye lo tumhara baksa".
-     5. `take_box`: it goes into Vicky's left hand by its handle, and stays there through mission 2.
+     5. `take_box`: it goes into Lallan's left hand by its handle, and stays there through mission 2.
 
-     The shots are over Vicky's shoulder into the gumti, down on the paanwala's hands, and from inside the gumti for the eating and the box (a street pole stands at Vicky's left).
+     The shots are over Lallan's shoulder into the gumti, down on the paanwala's hands, and from inside the gumti for the eating and the box (a street pole stands at Lallan's left).
    - **Starts:** mission 1 now ends at the counter's front. Skip, and the Testing menu's mission 2 start, land him with the box in hand.
    - **`HandProp`** can now hold things in the left hand (`side`); the mic stays in the right.
    - **Stage 2 is playable** (`built: true`), open to every player (`OPEN_STAGES` in `api/_lib/users.ts`, with stage 1). Part 1 ends at the park's gate.
@@ -256,7 +256,7 @@ The real park polygon from OSM, dressed for a political rally with a dance progr
      - the stage with its backdrop, truss and par cans, the speakers, and a diesel generator behind it with its cables.
    - **The ground is cleared:** `Site.clear` tells `City` where not to plant trees.
    - **Workers:** three uncles setting up, on the stage, among the chairs and at the generator.
-   - **The arrival:** mission 2 ends at the gate. The shots go through the arch, then a crane over the chairs under the shamiana toward the stage, then the generator, then Vicky: "Chalo, kaam shuru." Then Mission passed.
+   - **The arrival:** mission 2 ends at the gate. The shots go through the arch, then a crane over the chairs under the shamiana toward the stage, then the generator, then Lallan: "Chalo, kaam shuru." Then Mission passed.
 9. **Tuning:** shots, timings, Hindi and English, phone layout. **Done:**
    - **Dawn** (`DAWN` in `src/world/night.ts`, stage 2 unless `?time=day`): a low sun from the east-south-east, warm and a little weaker, a warm haze, a paler sky, a stronger sky light. **Morning birds** take the crickets' place (`CityAmbience`, made in WebAudio).
    - **The generator** moved to the stage's left, because the metro's viaduct crosses its right and a pier hid it in every shot. The park's `at()` side axis matched to the group's own +x (it was mirrored).

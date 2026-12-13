@@ -25,7 +25,7 @@ import type { StoryHooks } from './stage1';
    Sharma ji   his black Ambassador with the red light, Bahubali and two guards: up the aisle to his sofa, the same again
    keep clear  fans keep coming at both of them (the foot of the stage, the sofas) for 45 s
  The fans (the user's map): the poor crowd by the gate, either side of the corridor and at the barrier's front by its
- gap, climbs the steel barrier at the VIPs. Vicky's shove while one is on it throws him back over.
+ gap, climbs the steel barrier at the VIPs. Lallan's shove while one is on it throws him back over.
  The fans' pressure bar full: failed, and that part starts again. Test start 5: at the gate, the guests on their way.
 */
 
@@ -128,7 +128,7 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
     arrive: async () => {
       await d.say('audience', null, 'bips_aayi');
       d.shot(d.front(ramu, { dist: 2.0, side: 0.6, drop: 0.2, fov: 40 }), 0);
-      await d.say('vicky', ramu.face, 'peeche');
+      await d.say('lallan', ramu.face, 'peeche');
     },
     setFans: (on) => { fansOn = on; }, failed: () => hooks.note('fail.s2.fans'),
   });
@@ -217,7 +217,7 @@ export async function stage2c(d: Director, ramu: Ramu, park: BsPark, world: THRE
   hooks.step(4);
   hooks.note('story.s2.part2b');
   } else {
-    // the show's test start: everyone in their places, Vicky by the stage
+    // the show's test start: everyone in their places, Lallan by the stage
     bipsUp(); bipsGuardsAside(); seatSharma(); placeSharmaMen();
     const v = L(4.0, 34.9);          // between the sofas and the stage (clear of the shamiana pole at 5, 34)
     ramu.standUp(v.x, v.z, 0);

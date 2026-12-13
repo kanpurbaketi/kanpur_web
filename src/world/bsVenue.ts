@@ -52,7 +52,7 @@ export const CORRIDOR: P2[][] = [[[2.8, 4.5], [2.8, 12], [2, 12.5]], [[-2.8, 4.5
 const TEAR: [P2, P2] = [[-21.5, 43.2], [-21.5, 46.2]];
 /** the generator room: x0..x1, f0..f1; its door on the x1 wall, f from DOOR[0] to DOOR[1] */
 const ROOM = { x0: -28.5, x1: -23.5, f0: 43, f1: 48 }, DOOR = [44.6, 45.9] as const, ROOM_H = 2.8;
-/** the story's places at the generator room (x, f): where Vicky stands for each job and what he faces, where the baksa
+/** the story's places at the generator room (x, f): where Lallan stands for each job and what he faces, where the baksa
  goes down, the exhaust's top */
 export const SPOT = {
   panel: { stand: [-24.3, 46.6], face: [-23.6, 46.6] },

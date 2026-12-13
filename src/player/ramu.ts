@@ -32,7 +32,7 @@ const ARMED_SIDE = 0.75, ARMED_LIFT = 0.12;
 export interface Body { model: string; eye: number }
 export const TEEN: Body = { model: 'models/ramu_rig.glb', eye: EYE };
 export const ADULT: Body = { model: 'models/ramu_adult_rig.glb', eye: 1.55 };
-/** stage 3: Srinivas, Ramu's and Vicky's father (assets/shreeniwas) */
+/** stage 3: Srinivas, Ramu's and Lallan's father (assets/shreeniwas) */
 export const SRINIVAS: Body = { model: 'models/shreeniwas_rig.glb', eye: 1.52 };
 
 /**
@@ -1002,7 +1002,7 @@ export class Ramu {
   private looks = new Map<string, Promise<THREE.Texture>>();
 
   /**
-   * Another paint on him, the same model (stage 2: Vicky in his vest, his shirt painted out: models/looks/ramu_adult_vest.jpg,
+   * Another paint on him, the same model (stage 2: Lallan in his vest, his shirt painted out: models/looks/ramu_adult_vest.jpg,
    * tools/blender/make_vest.py), or his own again (null). Loads it the first time (preload() to have it ready).
    */
   async setLook(url: string | null): Promise<void> {

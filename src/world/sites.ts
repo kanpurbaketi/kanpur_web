@@ -1,7 +1,7 @@
 /*
- What differs between the parts of Kanpur a stage can play in (plans/11-stage2-vicky.md, step 3).
+ What differs between the parts of Kanpur a stage can play in (plans/11-stage2-lallan.md, step 3).
    moti_jheel   stage 1 and roaming free: the mela, its route from the Shivaji Putla gate, the crowd three times a street's
-   harsh_nagar  stage 2: Vicky's water tank, the paan shop on Chandra Gupta Road, Brijendra Swaroop Park dressed for the programme (all three built here);
+   harsh_nagar  stage 2: Lallan's water tank, the paan shop on Chandra Gupta Road, Brijendra Swaroop Park dressed for the programme (all three built here);
                 Benajhabar Road as it is, divided under the metro (src/world/dualRoads.ts), and old bazaar arcades among its shops;
                 Chandra Gupta Road's market from the paan shop to the lights (src/world/chandraGupta.ts)
  main.ts picks the site by the map's area; a part of the city grid (src/game/parts.ts) has none of these and gets the

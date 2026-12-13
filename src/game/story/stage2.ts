@@ -5,7 +5,7 @@ import { HandProp } from '../../world/handProp';
 import type { BsPark } from '../../world/bsPark';
 import { BAKSA_GRIP, baksa, paan as paanMesh, type PaanShop } from '../../world/paanShop';
 import { Person } from '../../world/person';
-import { BED_VICKY_W, RoofBed } from '../../world/roofBed';
+import { BED_LALLAN_W, RoofBed } from '../../world/roofBed';
 import type { MapData } from '../../world/types';
 import { TANK, type WaterTank } from '../../world/waterTank';
 import type { Director } from './director';
@@ -15,7 +15,7 @@ import type { StoryHooks } from './stage1';
 import { stage2b, type Baksa } from './stage2b';
 
 /*
- Stage 2, part 1 (plans/11-stage2-vicky.md): Vicky, "Bicky", in Harsh Nagar. Built so far:
+ Stage 2, part 1 (plans/11-stage2-lallan.md): Lallan, in Harsh Nagar. Built so far:
    the opening on the roof (beats 1-5): the morning after, the call from Sharma ji's PA, the shirt, "bus ka kiraya"
                (src/world/roofBed.ts: the bed, the bottles, the woman; ./phone.ts: the ring)
    the paan    at the counter (beat 10; src/world/paanShop.ts): the paan, the baksa into his left hand
@@ -42,7 +42,7 @@ const BED_A = 1.15, BED_R = 3.4;
 
 /**
  `from`: 0 the stage from its start (the opening); else the mission to start at (a test start, from the Testing menu):
- Vicky is put where the one before leaves him
+ Lallan is put where the one before leaves him
 */
 export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterTank | null, shop: PaanShop | null, bsPark: BsPark | null, hooks: StoryHooks, from = 0): Promise<void> {
   const park = map.landmarks.bs_park_gate;
@@ -103,7 +103,7 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
 }
 
 /**
- Beats 1-5: dawn on the tank (a push in over Harsh Nagar to the roof), Vicky asleep in his vest beside the woman; the
+ Beats 1-5: dawn on the tank (a push in over Harsh Nagar to the roof), Lallan asleep in his vest beside the woman; the
  phone rings, the PA's call (he sits up at "Sharma ji"), he gets up, takes his shirt off the railing and puts it on; she
  asks for the bus fare, "are hato", and he turns for the ladder. Skipped, it lands in the same place: dressed, standing
  by the railing, the blanket off his side, the phone in his pocket.
@@ -111,7 +111,7 @@ export async function stage2(d: Director, ramu: Ramu, map: MapData, tank: WaterT
 */
 async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): Promise<void> {
   const top = bed.top, roof = TANK.roofY;
-  const V = bed.at(0, BED_VICKY_W, top - LIE);
+  const V = bed.at(0, BED_LALLAN_W, top - LIE);
   const at = (u: number, w: number, y: number) => bed.at(u, w, y);
   const head = new THREE.Vector3();
   const headAt = () => (ramu.headPosition(head) ? head.clone() : V.clone().setY(top + 0.2));
@@ -129,7 +129,7 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
   };
 
   await ramu.setLook(VEST);
-  ramu.sitAt(V.x, V.y, V.z, bed.vickyFace, 'lie_sleep');
+  ramu.sitAt(V.x, V.y, V.z, bed.lallanFace, 'lie_sleep');
   await d.scene(async () => {
     // 1. dawn over Harsh Nagar, in to the roof
     d.shot({ pos: at(-35, 110, roof + 16), look: at(0, 0, roof + 0.5), fov: 38 }, 0);
@@ -146,7 +146,7 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
     d.shot({ pos: at(0.35, -1.05, top + 0.5), look: ph, fov: 30 }, 0);
     await d.wait(2.6);
     // he gropes for it, eyes shut, and answers
-    d.shot({ pos: at(0.45, -1.7, top + 0.85), look: at(0.3, BED_VICKY_W, top + 0.15), fov: 40 }, 0);
+    d.shot({ pos: at(0.45, -1.7, top + 0.85), look: at(0.3, BED_LALLAN_W, top + 0.15), fov: 40 }, 0);
     await once('lie_phone', 1.2);
     phone.holder(ramu.model);
     d.frame.add(inHand);
@@ -156,18 +156,18 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
     ramu.holdClip('lie_talk');
     const face = () => ({ pos: at(-0.15, -1.0, top + 0.7), look: headAt(), fov: 32 });
     d.shot(face(), 0);
-    await d.say('vicky', ramu.face, 'kaun');
+    await d.say('lallan', ramu.face, 'kaun');
     await d.say('pa', null, 'pa1');
-    await d.say('vicky', ramu.face, 'kiska');
+    await d.say('lallan', ramu.face, 'kiska');
     await d.say('pa', null, 'pa2');
     // 3. "Sharma ji": he sits bolt upright, the blanket off his legs
-    d.shot({ pos: at(-1.95, BED_VICKY_W - 0.55, top + 1.0), look: at(-0.1, BED_VICKY_W, top + 0.8), fov: 38 }, 0);
+    d.shot({ pos: at(-1.95, BED_LALLAN_W - 0.55, top + 1.0), look: at(-0.1, BED_LALLAN_W, top + 0.8), fov: 38 }, 0);
     bed.blanketOff();
     await once('sit_up', 1.03);
     ramu.holdClip('sit_talk');
-    await d.say('vicky', ramu.face, 'namaste');
+    await d.say('lallan', ramu.face, 'namaste');
     await d.say('pa', null, 'pa3');
-    await d.say('vicky', ramu.face, 'mauka');
+    await d.say('lallan', ramu.face, 'mauka');
     hangUp();
     bed.phoneState('off');
     await d.wait(1.0);
@@ -175,11 +175,11 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
     phone.holder(null);
     d.frame.delete(inHand);
     bed.phone.visible = false;
-    d.shot({ pos: at(-0.6, -2.8, top + 1.35), look: at(-0.2, BED_VICKY_W, top + 0.85), fov: 46 }, 0);
+    d.shot({ pos: at(-0.6, -2.8, top + 1.35), look: at(-0.2, BED_LALLAN_W, top + 0.85), fov: 46 }, 0);
     await once('floor_rise', 1.63, (k) => { ramu.position.y = top - LIE * (1 - THREE.MathUtils.smoothstep(k, 0.15, 0.85)); });
     const [su, sw] = bed.shirtUW;
     d.shot({ pos: at(su - 2.6, sw - 1.4, roof + 1.7), look: at(su * 0.5 - 0.4, sw * 0.5, roof + 1.0), fov: 50 }, 0);
-    await walk(at(-1.35, BED_VICKY_W, roof), top);
+    await walk(at(-1.35, BED_LALLAN_W, roof), top);
     await walk(bed.shirtSpot, roof);
     ramu.sitAt(bed.shirtSpot.x, roof, bed.shirtSpot.z, bed.shirtFace, 'shirt_on');
     bed.shirt.visible = false;
@@ -194,7 +194,7 @@ async function opening(d: Director, ramu: Ramu, tank: WaterTank, bed: RoofBed): 
     await d.wait(0.4);
     await d.say('woman', null, 'kiraya');
     ramu.gesture('head_no');
-    await d.say('vicky', ramu.face, 'hato');
+    await d.say('lallan', ramu.face, 'hato');
   });
   // where it ends (skipped too): dressed, on his feet by the railing, facing the ladder's way
   rings.stop?.();
@@ -230,7 +230,7 @@ function workers(park: BsPark, parent: THREE.Object3D): Person[] {
 
 /**
  Beat 12: at the park's gate. Through the marigold arch, then a crane over the shamiana and its chairs to the stage
- (its truss, the speakers, the generator, the men at work); back to Vicky, the box in his hand: "chalo, kaam shuru".
+ (its truss, the speakers, the generator, the men at work); back to Lallan, the box in his hand: "chalo, kaam shuru".
 */
 async function arrival(d: Director, ramu: Ramu, park: BsPark): Promise<void> {
   const g = park.at(-2.2, 0.4);
@@ -251,7 +251,7 @@ async function arrival(d: Director, ramu: Ramu, park: BsPark): Promise<void> {
     // him, at the gate
     d.shot(d.front(ramu, { dist: 1.9, side: 0.6, drop: 0.25, fov: 40 }), 0);
     await d.wait(0.4);
-    await d.say('vicky', ramu.face, 'kaam');
+    await d.say('lallan', ramu.face, 'kaam');
   });
   ramu.standUp(g.x, g.z, 0);
 }
@@ -266,8 +266,8 @@ async function paanwala(shop: PaanShop, parent: THREE.Object3D): Promise<Person>
 
 /**
  Beat 10: "paan lagao ek, aur humara baksa de do". The paanwala folds a paan (his hands together at the counter), holds it
- out; Vicky takes it, puts it in his mouth and chews; the paanwala bends down under the counter and thumps the baksa on
- it; Vicky takes it in his left hand. Skipped, it lands the same: the paan eaten, the box in his left hand, which it
+ out; Lallan takes it, puts it in his mouth and chews; the paanwala bends down under the counter and thumps the baksa on
+ it; Lallan takes it in his left hand. Skipped, it lands the same: the paan eaten, the box in his left hand, which it
  stays in from here on.
 */
 async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, world: THREE.Object3D): Promise<Baksa> {
@@ -279,7 +279,7 @@ async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, 
   const props = () => { inWala.update(); boxHeld.update(); };
   d.frame.add(props);
   const F = shop.front, K = shop.keeper;
-  const along = new THREE.Vector3(Math.cos(shop.frontFace), 0, -Math.sin(shop.frontFace));   // Vicky's right, at the counter
+  const along = new THREE.Vector3(Math.cos(shop.frontFace), 0, -Math.sin(shop.frontFace));   // Lallan's right, at the counter
   const out = new THREE.Vector3(Math.sin(shop.frontFace), 0, Math.cos(shop.frontFace));      // behind him, to the road
   /** a point `a` to his right, `o` behind him (toward the road; negative: toward the shop), from `p`, at height y */
   const v = (a: number, o: number, y: number, p = F) => p.clone().addScaledVector(along, a).addScaledVector(out, o).setY(y);
@@ -291,7 +291,7 @@ async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, 
     // over his shoulder from the road, into the gumti: the paanwala at his counter
     d.shot({ pos: v(0.7, 1.4, 1.75), look: mid(1.4), fov: 40 }, 0);
     await d.wait(0.5);
-    await d.say('vicky', ramu.face, 'paan');
+    await d.say('lallan', ramu.face, 'paan');
     await d.say('paanwala', wala.face, 'abhi');
     // he folds it: hands together over the leaves
     leaf.visible = true;
@@ -299,7 +299,7 @@ async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, 
     wala.gesture('ticket_check', 'fold', 3.2);
     d.shot({ pos: v(0.4, 0.5, 1.9), look: v(0, 0.3, 1.15, K), fov: 34 }, 0);
     await d.wait(3.2);
-    // and holds it out; Vicky takes it
+    // and holds it out; Lallan takes it
     d.shot({ pos: v(0.95, 0.9, 1.5), look: mid(1.2), fov: 38 }, 0);
     wala.gesture('give', 'give', 2.0);
     ramu.gesture('take');
@@ -317,7 +317,7 @@ async function paanScene(d: Director, ramu: Ramu, shop: PaanShop, wala: Person, 
     ramu.gesture('chew', 1, 2.5);
     // the baksa, from under the counter: thump
     wala.gesture('pick_up', 'pick', 2.6);
-    // from inside the gumti (he is bent down under the counter): the counter between them, Vicky across it
+    // from inside the gumti (he is bent down under the counter): the counter between them, Lallan across it
     d.shot({ pos: v(0.3, -0.35, 1.8, K), look: v(-0.2, -0.45, 1.15), fov: 44 }, 0);
     await d.wait(1.3);
     box.position.copy(world.worldToLocal(shop.boxSpot.clone()));

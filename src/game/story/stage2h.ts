@@ -18,26 +18,26 @@ import type { Cast } from './stage2d';
 
 /*
  Stage 2, part 3, beats 33-39 (plans/13-stage2-part3.md): the chase up BS Park Lane to Palika Stadium, and the end.
-   the chase    the leader drives off with Sharma ji in the Eeco. A bike (a pulsar) stands at the kerb: Vicky rides
+   the chase    the leader drives off with Sharma ji in the Eeco. A bike (a pulsar) stands at the kerb: Lallan rides
                 after it. The Eeco keeps a fixed line up the lane to Gate 1; its speed eases off when he falls behind and
                 picks up when he is close. More than GAP_MAX m behind for GAP_SECS s: failed, again from the bike
    Gate 1       on BS Park Lane at the junction, straight ahead up the lane. The Eeco rams it: both leaves burst off
                 their posts and fall. It drives along the forecourt past the hall, across the ground and stops by the
                 stand (the cut to the stand skips it on past the hall); the leader drags Sharma ji out and up into the
-                stand. Vicky at the broken gate, on foot
+                stand. Lallan at the broken gate, on foot
    the fight    eleven daakus at the stadium's cover (Daakus.placed, as in the venue): the roller, the goals, the hall's
                 corners, the washroom, the pavilion's ends and the parked Eeco. They hunt him (Daakus.hunt): close in
-                from cover to nearer cover, every third straight at him, and shoot from as far as 75 m. Then their leader: Vicky's bullet that
+                from cover to nearer cover, every third straight at him, and shoot from as far as 75 m. Then their leader: Lallan's bullet that
                 kills him is followed in slow motion (the bullet cam)
-   the PA       Vicky goes up the pavilion's stair (the PA has Sharma ji in a headlock up there). On the roof: the PA
-                shoves Sharma ji down to the parapet and fires at him; the game slows (SLOW) and Vicky has DUEL s and
+   the PA       Lallan goes up the pavilion's stair (the PA has Sharma ji in a headlock up there). On the roof: the PA
+                shoves Sharma ji down to the parapet and fires at him; the game slows (SLOW) and Lallan has DUEL s and
                 TRIES shots to hit that bullet with his own. The two meet in slow motion and burst (sparks, bits of
-                brass); the blast throws Sharma ji over the parapet and he hangs from its edge (Vicky's hang clip, his
+                brass); the blast throws Sharma ji over the parapet and he hangs from its edge (Lallan's hang clip, his
                 hands kept on the ledge). The PA fights: bursts of quick shots, off at a run to another step, a moment
                 down; HANG s to kill him (a head shot or PA_HITS to the body) before Sharma ji's grip goes. Shot, he goes
-                over the parapet to the ground; Vicky pulls Sharma ji up
-   the end      Sharma ji comes down to Vicky and gives him his own pistol (a Beretta); his white Ambassador comes in
-                through the broken gate, he walks round Vicky to it, gets in and it leaves. Mission passed
+                over the parapet to the ground; Lallan pulls Sharma ji up
+   the end      Sharma ji comes down to Lallan and gives him his own pistol (a Beretta); his white Ambassador comes in
+                through the broken gate, he walks round Lallan to it, gets in and it leaves. Mission passed
  Test starts: 10 the chase (on foot by the bike), 11 inside the gate, 12 the PA, 13 the end.
 */
 
@@ -69,7 +69,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   const gate = stadium.gate;
   const walls = combat.world;
   const start = g.start;
-  /** Vicky (and the play camera) turned toward x, z */
+  /** Lallan (and the play camera) turned toward x, z */
   const look = (x: number, z: number, pitch = -0.3) => { ramu.faceTowards(x, z); ramu.yaw = ramu.facing; ramu.pitch = pitch; };
 
   // the ground under people on the stand
@@ -185,7 +185,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   };
 
   // ---- the stadium's end state (after the gate scene, played or skipped): the Eeco by the stand, the gate down,
-  // Vicky on foot just inside it
+  // Lallan on foot just inside it
   const inside = gate.mid.clone().addScaledVector(gate.inward, 2.5);
   // the Eeco where it stopped, by the stand: solid (its body stops bullets), and places to crouch behind it
   let eecoRing: [number, number][] | null = null;
@@ -231,7 +231,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       await d.scene(async () => {
         ramu.lowerGun();
         d.shot(d.front(ramu, { dist: 2.2, side: 0.6, drop: 0.1, fov: 42 }), 0);
-        await d.say('vicky', ramu.face, 'bike');
+        await d.say('lallan', ramu.face, 'bike');
       });
       look(bikeAt.x, bikeAt.z);
       for (;;) {
@@ -322,7 +322,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       await d.wait(2.4);
       await d.say('daaku', leader.face, 'khatam_karo');
       await d.wait(0.6);
-      // Vicky at the broken gate
+      // Lallan at the broken gate
       offStage();
       if (riding && bike!.on) bike!.put(inside.x, inside.z, Math.atan2(stadium.middle.x - inside.x, stadium.middle.z - inside.z));
       else {
@@ -331,7 +331,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       }
       await d.wait(0.1);
       d.shot(d.front(ramu, { dist: 2.4, side: 0.7, drop: 0.1, fov: 44 }), 0);
-      await d.say('vicky', ramu.face, 'palika');
+      await d.say('lallan', ramu.face, 'palika');
     });
     const onIt = !!bike?.on;
     if (bike && !onIt) bike.off(gate.mid.x - gate.inward.x * 4 + ld.x * 4, gate.mid.z - gate.inward.z * 4 + ld.z * 4, bikeH);
@@ -382,7 +382,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   function routeBy(ways: THREE.Vector3[]): (from: THREE.Vector3, to: THREE.Vector3) => THREE.Vector3 | null {
     const n = ways.length, link: number[][] = ways.map(() => []);
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (open(ways[i], ways[j])) { link[i].push(j); link[j].push(i); }
-    // (to the place: each way point's distance there, kept a little while: the place is Vicky, who moves)
+    // (to the place: each way point's distance there, kept a little while: the place is Lallan, who moves)
     let cache = { x: NaN, z: NaN, t: 0, dist: [] as number[] };
     const toward = (to: THREE.Vector3): number[] => {
       const now = performance.now();
@@ -474,7 +474,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
         await d.scene(async () => {
           ramu.lowerGun();
           d.shot(d.front(ramu, { dist: 2.0, side: 0.5, drop: 0.15, fov: 40 }), 0);
-          await d.say('vicky', ramu.face, 'khel_khatam');
+          await d.say('lallan', ramu.face, 'khel_khatam');
         });
         gangOn = false;
         break;
@@ -489,18 +489,18 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   }
 
   // ==== the PA (beats 38-39): on the stand's front walkway, Sharma ji in his headlock. He shoves Sharma ji along it and
-  // fires at him: slow motion, and Vicky has to hit that bullet with one of his own (DUEL s to do it). Sharma ji, off
-  // his feet, goes over the parapet and hangs from its edge; the PA shoots at Vicky from the walkway, down behind the
+  // fires at him: slow motion, and Lallan has to hit that bullet with one of his own (DUEL s to do it). Sharma ji, off
+  // his feet, goes over the parapet and hangs from its edge; the PA shoots at Lallan from the walkway, down behind the
   // parapet by turns: HANG s to put him down before Sharma ji's grip goes
   const paGun = (await gltfLoader().loadAsync('models/revolver.glb')).scene;
   paGun.traverse((o) => { o.castShadow = true; });
   paGun.visible = false;
   world.add(paGun);
-  // Sharma ji's hang: the clip Vicky hangs by (his rig's), on Sharma ji's skeleton (the same bones by name)
+  // Sharma ji's hang: the clip Lallan hangs by (his rig's), on Sharma ji's skeleton (the same bones by name)
   const hangClip = await gltfLoader().loadAsync('models/ramu_adult_rig.glb').then((x) => x.animations.find((a) => a.name === 'hang_idle') ?? null).catch(() => null);
   if (hangClip) sharma.actor.borrow('hang_idle', hangClip);
-  // where it happens: up on the pavilion's roof. Vicky comes up its stair at the west end; the PA holds Sharma ji on the
-  // first step PA_S m along; Vicky up on the top step, beside the way the PA's bullet will go (his own crosses it)
+  // where it happens: up on the pavilion's roof. Lallan comes up its stair at the west end; the PA holds Sharma ji on the
+  // first step PA_S m along; Lallan up on the top step, beside the way the PA's bullet will go (his own crosses it)
   const L = stadium.standLength;
   const PA_S = Math.min(1.5, -L / 2 + 11), SHOVE = 3.4, ME_S = PA_S + 2.2;
   const out = stadium.standOut, along = stadium.standAlong;
@@ -512,7 +512,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   const meAt = stadium.standAt(ME_S, 5);
   const UPV = new THREE.Vector3(0, 1, 0);
   let paLock = false, paDown = false;
-  let aimAt: THREE.Vector3 | null = null;                    // (the PA's revolver on it: Sharma ji's back, Vicky)
+  let aimAt: THREE.Vector3 | null = null;                    // (the PA's revolver on it: Sharma ji's back, Lallan)
   d.frame.add(() => {
     if (paLock && pa.visible && sharma.visible) headlock(pa, sharma, paGun, world, 0, 0.3);
     else if (aimAt && pa.visible && paGun.visible) { aimFace(aimAt); gunAt(pa, paGun, world, aimAt); }
@@ -553,7 +553,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   };
   /** the PA's arm out with his revolver: the shooting clip held where the arm is level (it raises, fires and lowers) */
   const aimPose = () => { pa.hold('shotting_pistol', 0, 0.2); pa.actor.holdAt('shotting_pistol', 0.9); };
-  const vickyChest = () => new THREE.Vector3(ramu.position.x, ramu.position.y + 1.3, ramu.position.z);
+  const lallanChest = () => new THREE.Vector3(ramu.position.x, ramu.position.y + 1.3, ramu.position.z);
 
   /** a bullet in flight, drawn bigger than life and glowing (it is seen from some way off), its streak behind */
   const glow = (() => {
@@ -585,7 +585,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   };
   const pb = makeRound(), vb = makeRound();
   const flight = { on: false, k: 0, rate: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), met: false, reached: false };
-  /** the game slowed to this while the PA's bullet flies; the time Vicky has to hit it (s, real), and his shots for it */
+  /** the game slowed to this while the PA's bullet flies; the time Lallan has to hit it (s, real), and his shots for it */
   const SLOW = 0.2, DUEL = 5, TRIES = 3;
   const bulletAt = (k: number) => flight.from.clone().lerp(flight.to, k);
   d.frame.add((dt) => {
@@ -595,7 +595,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     putRound(pb, bulletAt(flight.k), flight.to.clone().sub(flight.from));
     if (flight.k >= 1) { flight.on = false; flight.reached = true; pb.visible = false; }
   });
-  /** where the two bullets met, and which way Vicky's was going */
+  /** where the two bullets met, and which way Lallan's was going */
   const clash = { at: new THREE.Vector3(), dir: new THREE.Vector3() };
   const bulletT: Targets = {
     hard: true,
@@ -696,7 +696,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       return 'dead';
     },
     chestOf(_i, o) { return o.copy(pa.position).setY(pa.position.y + 1.3); },
-    // (a shot of Vicky's: up and shooting, now and then he is off at once)
+    // (a shot of Lallan's: up and shooting, now and then he is off at once)
     scare() { if (fightS.on && !paDown && fightS.phase === 'up' && Math.random() < 0.35) dodge(0); },
   };
   if (dev) Object.assign(dev, { paT, bulletT, flight, hang, pa, combat, clash });
@@ -724,7 +724,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
   }
   const paFire = () => {
     paGun.updateMatrixWorld(true);
-    const muzzle = paGun.localToWorld(MUZZLE.clone()), chest = vickyChest();
+    const muzzle = paGun.localToWorld(MUZZLE.clone()), chest = lallanChest();
     let p = 0.3;
     if (ramu.speed > 3) p *= 0.5;
     const hit = Math.random() < p;
@@ -742,7 +742,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     if (!fightS.on || paDown) return;
     fightS.t -= dt;
     if (fightS.phase === 'up') {
-      aimAt = vickyChest();
+      aimAt = lallanChest();
       if (pa.pose !== 'shotting_pistol') aimPose();
       if (fightS.t <= 0) {
         paFire();
@@ -763,7 +763,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     }
   });
 
-  /** the start of it all: the headlock on the first step; Vicky up on the steps behind (or where he is), revolver out */
+  /** the start of it all: the headlock on the first step; Lallan up on the steps behind (or where he is), revolver out */
   const toPA = (placeMe = true) => {
     if (storyBike?.on) storyBike.off();
     offStage();
@@ -783,7 +783,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     }
     combat.gun.choose('revolver');
   };
-  /** after the bullet: Sharma ji hanging from the ledge, the PA on the steps with his revolver, Vicky behind */
+  /** after the bullet: Sharma ji hanging from the ledge, the PA on the steps with his revolver, Lallan behind */
   const toHang = () => {
     toPA();
     paLock = false;
@@ -941,7 +941,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
           d.shot({ pos: pp.clone().addScaledVector(toMe, 3.5).addScaledVector(out, 1.2).setY(pp.y + 1.5), look: pp.clone().setY(pp.y + 1.4), fov: 40 }, 0);
           pa.faceTowards(meAt.x, meAt.z);
           aimPose();
-          aimAt = vickyChest();
+          aimAt = lallanChest();
           await d.say('pa_live', pa.face, 'pa_ab_tu');
         });
         first = false;
@@ -986,7 +986,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     // he goes down, and off the stand
     await paFallOff();
     hooks.step(11);
-    // ---- Vicky to the parapet, Sharma ji pulled up over it
+    // ---- Lallan to the parapet, Sharma ji pulled up over it
     await d.scene(async () => {
       ramu.lowerGun();
       combat.gun.choose('fists');
@@ -994,7 +994,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       ramu.standUp(v.x, v.z, walkY);
       ramu.faceTowards(grip.x + out.x * 3, grip.z + out.z * 3);
       d.shot({ pos: grip.clone().addScaledVector(out, 4.5).addScaledVector(along, 2.2).setY(grip.y + 0.4), look: grip.clone().setY(grip.y - 0.2), fov: 44 }, 0);
-      await d.say('vicky', ramu.face, 'haath_do');
+      await d.say('lallan', ramu.face, 'haath_do');
       // he bends over the parapet and pulls: Sharma ji straight up outside it, over the railing, down onto the walkway
       d.shot({ pos: grip.clone().addScaledVector(out, 5.5).addScaledVector(along, -2.5).setY(grip.y + 0.2), look: grip.clone().setY(grip.y + 0.1), fov: 42 }, 0);
       ramu.gesture('pick_up', 1);
@@ -1039,7 +1039,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
     amby.traverse((o) => { o.castShadow = true; });
     amby.visible = false;
     world.add(amby);
-    // his pistol, in his right fist as the hand holds it (gunInFist), till it is in Vicky's
+    // his pistol, in his right fist as the hand holds it (gunInFist), till it is in Lallan's
     const gift = (await gltfLoader().loadAsync('models/beretta.glb')).scene;
     gift.traverse((o) => { o.castShadow = true; });
     gift.visible = false;
@@ -1139,7 +1139,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       giveW = 0;
       await d.wait(0.4);
       d.shot({ pos: side(1.6, 1.6), look: me.clone().setY(1.45), fov: 32 }, 0);
-      await d.say('vicky', ramu.face, 'shukriya');
+      await d.say('lallan', ramu.face, 'shukriya');
       // his car in at the broken gate
       amby.visible = true;
       carOn(inLine, 0);
@@ -1152,7 +1152,7 @@ export async function stage2h(d: Director, ramu: Ramu, world: THREE.Object3D, ho
       amby.updateMatrixWorld(true);
       const dl = amby.localToWorld(new THREE.Vector3(1.3, 0, -0.4)), dr = amby.localToWorld(new THREE.Vector3(-1.3, 0, -0.4));
       const door = dl.distanceTo(sharma.position) < dr.distanceTo(sharma.position) ? dl : dr;
-      // round Vicky on the door's side, not through him
+      // round Lallan on the door's side, not through him
       const sd = door.clone().sub(me).dot(across) < 0 ? -1 : 1;
       const by1 = hisAt.clone().addScaledVector(across, sd * 1.7), by2 = me.clone().addScaledVector(across, sd * 1.7).addScaledVector(toStand, -1.2);
       d.shot({ pos: me.clone().addScaledVector(toStand, 1.2).addScaledVector(across, -sd * 1.6).setY(1.7), look: carStop.clone().setY(1.0), fov: 46 }, 0);

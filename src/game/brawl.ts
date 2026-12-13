@@ -4,16 +4,16 @@ import type { Person } from '../world/person';
 
 /*
  A story's fist fight (stage 2, mission 5: the two daakus at the generator; plans/12-stage2-part2.md, 7): a man who
- comes at Vicky, squares up (fight_idle) and throws punches now and then; Vicky's punches that land on him (in front of
+ comes at Lallan, squares up (fight_idle) and throws punches now and then; Lallan's punches that land on him (in front of
  him, within reach, when the fist gets there) knock him about, and after `hp` of them he goes down and stays down.
  Laid out at the start (the stone), he lies `downFor` seconds and gets up to fight.
 */
 
 type State = 'wait' | 'lie' | 'up' | 'close' | 'stance' | 'swing' | 'reel' | 'out';
 
-const REACH = 1.15;           // m: he stops this far from Vicky and swings
-const HIT_RANGE = 1.5;        // m: a swing of his lands on Vicky within this, in front of him
-const RAMU_REACH = 1.55;      // m: a punch of Vicky's lands on him within this, in front of Vicky
+const REACH = 1.15;           // m: he stops this far from Lallan and swings
+const HIT_RANGE = 1.5;        // m: a swing of his lands on Lallan within this, in front of him
+const RAMU_REACH = 1.55;      // m: a punch of Lallan's lands on him within this, in front of Lallan
 
 export class Brawler {
   state: State = 'wait';
@@ -35,7 +35,7 @@ export class Brawler {
     this.state = 'lie'; this.t = secs;
   }
 
-  /** a punch of Vicky's landed on him */
+  /** a punch of Lallan's landed on him */
   struck(): void {
     if (this.state === 'out' || this.state === 'lie' || this.state === 'up') return;
     this.hp--;
@@ -70,7 +70,7 @@ export class Brawler {
         }
         break;
       case 'swing':
-        // the blow lands when his fist gets there, if Vicky is still in front of him
+        // the blow lands when his fist gets there, if Lallan is still in front of him
         if (!this.landed && this.t <= 1.5 - PUNCH_LANDS) {
           this.landed = true;
           const fx = -Math.sin(p.facing), fz = -Math.cos(p.facing);
@@ -87,7 +87,7 @@ export class Brawler {
 }
 
 /**
- Vicky's punches on a set of brawlers: when a punch of his lands (`ramu.punches` counts them; the fist gets there after
+ Lallan's punches on a set of brawlers: when a punch of his lands (`ramu.punches` counts them; the fist gets there after
  `punchDelay`), the nearest of them in front of him within reach takes it. Call every frame.
 */
 export class Fists {

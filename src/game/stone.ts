@@ -3,7 +3,7 @@ import type { Ramu } from '../player/ramu';
 import { HandProp } from '../world/handProp';
 
 /*
- A stone in Vicky's hand (stage 2, mission 5; plans/12-stage2-part2.md, 6). While he holds it a dotted arc shows where
+ A stone in Lallan's hand (stage 2, mission 5; plans/12-stage2-part2.md, 6). While he holds it a dotted arc shows where
  it would go: along the way the camera looks, higher the more the camera looks up (farther, up to 45 degrees), and a
  ring where it comes down. The punch key throws it (Ramu.punchClip 'throw': Throw Object, let go on its frame). It flies
  the arc (gravity, no drag); a head it passes through is hit. Built for one stone or more (pick up again with `take`).

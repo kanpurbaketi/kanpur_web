@@ -29,7 +29,7 @@ export function goStage(n: number): void {
   location.href = u.toString();
 }
 /** Explore world: a stage's part of Kanpur, roaming free with weapons, as that stage's grown-up lead
-    (?explore: stage 1's Moti Jheel as Ramu; ?explore=2: stage 2's Harsh Nagar as Vicky, on the road by the paan shop) */
+    (?explore: stage 1's Moti Jheel as Ramu; ?explore=2: stage 2's Harsh Nagar as Lallan, on the road by the paan shop) */
 export function goExplore(n = 1): void {
   const u = new URL(location.href);
   u.search = '';

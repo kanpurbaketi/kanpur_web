@@ -1,7 +1,7 @@
 # Stage 2, part 2: the programme at Brijendra Swaroop Park
 
 ## Context
-Part 1 is built. Vicky wakes on the water tank, gets his paan and baksa, and walks to Brijendra Swaroop Park. The park is
+Part 1 is built. Lallan wakes on the water tank, gets his paan and baksa, and walks to Brijendra Swaroop Park. The park is
 already dressed (`src/world/bsPark.ts`): the marigold arch, the shamiana over red chairs, the VIP sofas, the stage with its
 truss and speakers, and the generator. Part 1 ends at the gate with "Chalo, kaam shuru" (`hooks.step(2)`).
 
@@ -16,7 +16,7 @@ The user has written the rest of the stage (their points 12–42). It has four m
 ## Open questions
 **Decided (2026-12-06): the defaults in brackets.** The venue follows the user's map (below, in 1).
 
-1. **Is "the minister" Sharma ji,** the local neta whose PA called Vicky? [Yes: one man. The PA, his Bahubali and his
+1. **Is "the minister" Sharma ji,** the local neta whose PA called Lallan? [Yes: one man. The PA, his Bahubali and his
    guards are all Sharma ji's.]
 2. **Bips' look.** [Her own model, from the user: `assets/bips-dancer` → `bips_rig` (1.64 m, rigged in an A-pose). It
    was `anaya_rig` until then. The paanwala likewise wears the user's `assets/panwadi` → `panwadi_rig` (1.66 m), not the
@@ -24,14 +24,14 @@ The user has written the rest of the stage (their points 12–42). It has four m
 3. **Clips I'll ask for from Mixamo** (FBX, without skin; fallbacks key-posed in Katpootli):
    - a female stage dance, 2–3 of them (e.g. "Bollywood Dance" / "Samba Dancing" / "Wave Hip Hop Dance");
    - "Surrender" / "Hands Up" (the VIPs at gunpoint);
-   - a happy dance for Vicky ("Victory" / "Happy Idle" / "Joyful Jump");
+   - a happy dance for Lallan ("Victory" / "Happy Idle" / "Joyful Jump");
    - "Headlock" or a hostage hold, for the leader with the minister;
    - "Climbing" over a barrier, for the fans jumping it ("Climbing" is already in `assets/anims`, possibly enough).
 4. **The music** for Bips' dance. [A beat track made in WebAudio (dhol, tabla, a synth bass) until the user drops a
    royalty-free track in `public/audio/music/`. No film songs.]
-5. **Losing.** [Each mission restarts from its own start: Vicky dying, Bips dying, the minister dying, the crowd getting
+5. **Losing.** [Each mission restarts from its own start: Lallan dying, Bips dying, the minister dying, the crowd getting
    through, or the Omni getting away.]
-6. **Point 42 says "Ramu".** [Read as Vicky.]
+6. **Point 42 says "Ramu".** [Read as Lallan.]
 
 ## The script, beat by beat
 Numbers in brackets are the user's points.
@@ -39,28 +39,28 @@ Numbers in brackets are the user's points.
 | # | Beat | In the game |
 |---|------|-------------|
 | 13 | **The venue** [12–16] | The park's programme area is enclosed by a kanat (cloth sheet wall, 2.4 m, striped panels on bamboo), with its own gate and security (2 guards with a metal-detector frame). Inside: **two tents** left of the stage, a **partition** (kanat) right of it, a **woofer and big speaker stacks** left of the stage, the audience's plastic chairs, the VIP **sofas** in front, and a crowd **barrier** (steel crowd-control fencing) between the sofas and the stage. |
-| 14 | **The PA** [17] | Part 1's arrival now goes on. The PA (in person: kurta, Nehru jacket, phone always at his ear) waits inside the gate. Cutscene: *"Aa gaye Bicky? Generator room stage ke daayein taraf hai, ahaate ke bahar. Jaao, sab theek karo."* **Mission 3a:** "Go to the generator room". |
-| 15 | **Fixing** [18] | The generator room: a tin-roofed brick shed **right of the stage, outside the kanat**, the diesel set inside, the panel board, and cables through a gap in the kanat. Three jobs, each "hold E" with a ring filling while Vicky plays a work clip (`kp_pick_low` / `pick_lock`, the baksa open at his feet): the panel board's fuses, the cable joint, the generator's choke and pull start. It coughs, catches and runs (sound and exhaust smoke from `smoke.ts`). |
+| 14 | **The PA** [17] | Part 1's arrival now goes on. The PA (in person: kurta, Nehru jacket, phone always at his ear) waits inside the gate. Cutscene: *"Aa gaye Lallan? Generator room stage ke daayein taraf hai, ahaate ke bahar. Jaao, sab theek karo."* **Mission 3a:** "Go to the generator room". |
+| 15 | **Fixing** [18] | The generator room: a tin-roofed brick shed **right of the stage, outside the kanat**, the diesel set inside, the panel board, and cables through a gap in the kanat. Three jobs, each "hold E" with a ring filling while Lallan plays a work clip (`kp_pick_low` / `pick_lock`, the baksa open at his feet): the panel board's fuses, the cable joint, the generator's choke and pull start. It coughs, catches and runs (sound and exhaust smoke from `smoke.ts`). |
 | 16 | **Night falls** [19] | A short time-lapse cutscene: the light goes from afternoon gold to dusk to night over the shamiana (see 2), the truss lights and bulb strings come on, people start arriving. |
 | 17 | **To the gate** [20] | **Mission 3:** "Go to the venue gate". Within about 4 m of it, the next scene starts. |
-| 18 | **Bips arrives** [21] | The crowd streams in and sits. A white car (a modelled SUV) stops at the gate; Bips gets out with two bodyguards. Fans surge at her. **Crowd control:** Vicky walks ahead/beside her to the stage (the escort, see 5) and **pushes** fans away (Push clip, F / PUNCH near a fan). The escort walks at its own pace and stops while fans are on her. At the stage's steps she goes up. |
-| 19 | **The minister arrives** [22] | Sharma ji's convoy: his car, Bahubali (big, gold chain, safari suit) and 3 guards. Same again: Vicky escorts him to the sofas through the fans; he sits. |
-| 20 | **Keep them clear** [23] | Fans keep coming at both of them (at the stage's front and the sofas). Vicky pushes them back. A pressure bar shows how close they get (see 5). Lasts about 45 s. |
+| 18 | **Bips arrives** [21] | The crowd streams in and sits. A white car (a modelled SUV) stops at the gate; Bips gets out with two bodyguards. Fans surge at her. **Crowd control:** Lallan walks ahead/beside her to the stage (the escort, see 5) and **pushes** fans away (Push clip, F / PUNCH near a fan). The escort walks at its own pace and stops while fans are on her. At the stage's steps she goes up. |
+| 19 | **The minister arrives** [22] | Sharma ji's convoy: his car, Bahubali (big, gold chain, safari suit) and 3 guards. Same again: Lallan escorts him to the sofas through the fans; he sits. |
+| 20 | **Keep them clear** [23] | Fans keep coming at both of them (at the stage's front and the sofas). Lallan pushes them back. A pressure bar shows how close they get (see 5). Lasts about 45 s. |
 | 21 | **The show** [24–25] | Cutscene: the anchor's swagat (*"Mananeey Sharma ji ka hardik swagat!"*), applause. Bips comes on; the music starts from the speakers (positional audio, the woofer thumping); the audience stands and dances; spotlights follow her across the stage and par cans wash it in colour. |
-| 22 | **The barrier** [26] | **Mission 4:** "Stop people jumping the barrier". Fans climb the crowd barrier toward the stage (Climbing clip). Vicky grabs one who is on it or over it and throws him back (a push with a big knockback: `Shove Reaction`/`Falling`). Five who reach the stage = failed. Lasts about 60 s, the jumpers coming faster. |
+| 22 | **The barrier** [26] | **Mission 4:** "Stop people jumping the barrier". Fans climb the crowd barrier toward the stage (Climbing clip). Lallan grabs one who is on it or over it and throws him back (a push with a big knockback: `Shove Reaction`/`Falling`). Five who reach the stage = failed. Lasts about 60 s, the jumpers coming faster. |
 | 23 | **Blackout** [27] | Everything goes off at once: the truss, the spotlights, the bulb strings, the music (a dying wind-down). The crowd boos (`sfx.boo`). |
-| 24 | **Bahubali** [28–29] | Cutscene: Bahubali's torch finds Vicky (a spotlight from his hand, the only light): *"Aee electrician, ka bawaal macha rakkhe ho? Arey khade-khade mooh ka taak rahe ho be?! Bhaag ke jaao generator pe, dekho ka mar gaya hai usme!"* Vicky: *"Ji bhaiya."* **Mission 5:** "Fix the generator". |
+| 24 | **Bahubali** [28–29] | Cutscene: Bahubali's torch finds Lallan (a spotlight from his hand, the only light): *"Aee electrician, ka bawaal macha rakkhe ho? Arey khade-khade mooh ka taak rahe ho be?! Bhaag ke jaao generator pe, dekho ka mar gaya hai usme!"* Lallan: *"Ji bhaiya."* **Mission 5:** "Fix the generator". |
 | 25 | **The two daakus** [30–32] | At the generator room (in the dark, the torch from his phone): two daakus have cut the cables. One has a toz (a country-made gun), the other a big pair of cable scissors. A short cutscene from behind a stack of drums: the toz man puts his gun down on the drum and rubs khaini (tobacco) in his palm. |
-| 26 | **The stone** [33–34] | A stone at Vicky's feet. **Aim and throw** (see 6): hold aim, an arc shows, release. **Head hit:** the toz man drops; the scissors man comes at Vicky; a fist fight; the toz man gets up and joins in, with his fists (his gun stays on the drum, out of the fight). **Miss:** the toz man grabs his gun and shoots Vicky dead: mission failed, retry from the throw. |
-| 27 | **Fixed** [35–36] | Both daakus down. "Hold E" to join the cut cables. The lights come back, the music picks up again, the crowd cheers. Vicky does a happy dance. |
-| 28 | **The shot** [37] | A gunshot from the venue. A man (one of the minister's guards) comes flying backwards out through the kanat beside Vicky, tearing it, and lands dead at his feet, his gun beside him. |
-| 29 | **Through the hole** [38] | Cutscene: Vicky looks through the tear. On the stage and at the sofas, Bips, Sharma ji, the anchor and the guests stand with their hands up; daakus point guns at them. The crowd scrambles for the exits. |
-| 30 | **Mission 6, the Bips daaku** [39–41.1] | **Mission 6:** "Save Bips and Sharma ji". Vicky picks up the guard's gun (the revolver). First the daaku holding Bips at gunpoint: he shoots back at Vicky too. When he dies, Bips runs to Vicky and keeps behind him (follows, crouches by cover). **No pause:** the game runs on. |
-| 31 | **The rest** [41.2] | The other daakus (the existing `daakus.ts` AI) shoot back from the stage and the chairs; Vicky kills them in any order. Bips must live. The crowd runs out. |
-| 32 | **The gate** [41.3] | When the last of them dies, the daaku leader is at the gate with Sharma ji in a headlock, walking him to a parked **Maruti Omni**, with 3 more daakus covering. Vicky kills them. Then the leader pushes Sharma ji into the Omni, gets in, and it pulls away. |
-| 33 | **Three bullets** [41.3–41.4] | Slow motion (`Director.timeScale` 0.15). The Omni moves off slowly; Vicky has **3 bullets**. A head shot on the leader through the rear glass: the bullet cam (`Gun.onHitting`) follows it in slow motion, the glass shatters, the leader slumps. Three misses = the Omni gets away: failed, retry from the gate. |
+| 26 | **The stone** [33–34] | A stone at Lallan's feet. **Aim and throw** (see 6): hold aim, an arc shows, release. **Head hit:** the toz man drops; the scissors man comes at Lallan; a fist fight; the toz man gets up and joins in, with his fists (his gun stays on the drum, out of the fight). **Miss:** the toz man grabs his gun and shoots Lallan dead: mission failed, retry from the throw. |
+| 27 | **Fixed** [35–36] | Both daakus down. "Hold E" to join the cut cables. The lights come back, the music picks up again, the crowd cheers. Lallan does a happy dance. |
+| 28 | **The shot** [37] | A gunshot from the venue. A man (one of the minister's guards) comes flying backwards out through the kanat beside Lallan, tearing it, and lands dead at his feet, his gun beside him. |
+| 29 | **Through the hole** [38] | Cutscene: Lallan looks through the tear. On the stage and at the sofas, Bips, Sharma ji, the anchor and the guests stand with their hands up; daakus point guns at them. The crowd scrambles for the exits. |
+| 30 | **Mission 6, the Bips daaku** [39–41.1] | **Mission 6:** "Save Bips and Sharma ji". Lallan picks up the guard's gun (the revolver). First the daaku holding Bips at gunpoint: he shoots back at Lallan too. When he dies, Bips runs to Lallan and keeps behind him (follows, crouches by cover). **No pause:** the game runs on. |
+| 31 | **The rest** [41.2] | The other daakus (the existing `daakus.ts` AI) shoot back from the stage and the chairs; Lallan kills them in any order. Bips must live. The crowd runs out. |
+| 32 | **The gate** [41.3] | When the last of them dies, the daaku leader is at the gate with Sharma ji in a headlock, walking him to a parked **Maruti Omni**, with 3 more daakus covering. Lallan kills them. Then the leader pushes Sharma ji into the Omni, gets in, and it pulls away. |
+| 33 | **Three bullets** [41.3–41.4] | Slow motion (`Director.timeScale` 0.15). The Omni moves off slowly; Lallan has **3 bullets**. A head shot on the leader through the rear glass: the bullet cam (`Gun.onHitting`) follows it in slow motion, the glass shatters, the leader slumps. Three misses = the Omni gets away: failed, retry from the gate. |
 | 34 | **Sharma ji** [41.5] | The Omni rolls to a stop. Sharma ji climbs out, shaken. |
-| 35 | **The end** [42] | Cutscene: Sharma ji gives Vicky his own revolver (*"Aaj se tum hamare aadmi ho."*). Bips kisses him on the cheek and walks away. **Mission passed.** Stage 2 done. |
+| 35 | **The end** [42] | Cutscene: Sharma ji gives Lallan his own revolver (*"Aaj se tum hamare aadmi ho."*). Bips kisses him on the cheek and walks away. **Mission passed.** Stage 2 done. |
 
 Every cutscene can be skipped (Skip / Enter), landing in the same end state, as in part 1.
 
@@ -121,7 +121,7 @@ a switch:
 | **Daakus** | `daaku_member_rig`, `daaku_leader_rig` (Explore's) | the leader in his red pagdi |
 | **Fans and audience** | the existing crowd rigs (`pedestrians.ts`, `figures.ts`) | seated, standing and dancing; fans are crowd actors with a target |
 
-### 4. Clips (Vicky's rig, and the others through `build_ramu_rig.py` / Katpootli)
+### 4. Clips (Lallan's rig, and the others through `build_ramu_rig.py` / Katpootli)
 - **Already there:** `Push`, `Shove Reaction`, `Climbing`, `Throw Object`, `Hip Hop Dancing`, `Silly Dancing`, `Sitting
   Clap`, `Yelling`, `Angry Point`, the punches and hits, the gun clips, `kp_car_in/out/sit`, `kp_pick_*`, `Falling*`,
   `Knocked Out`, `Getting Up`.
@@ -142,9 +142,9 @@ a switch:
 - **The push:** F / PUNCH near a fan in these missions is a **push**, never a punch (no damage, nobody hurt). The fan
   staggers 2–3 m back (`Shove Reaction`), falls now and then, and gets up and comes again after a while.
 - **The escort:** the VIP and the guards walk a fixed path (gate → stage steps; gate → sofa). The VIP stops while a fan is
-  on him or her and goes on when clear. The guards push too, but slowly; Vicky does most of it.
+  on him or her and goes on when clear. The guards push too, but slowly; Lallan does most of it.
 - **Mission 4's barrier:** jumpers come to the barrier's climbing points, climb (2 s), drop over, then run for the stage
-  steps. Vicky can throw them while they are on it or over it. A count on the HUD, "3/5 on the stage", and fail at 5.
+  steps. Lallan can throw them while they are on it or over it. A count on the HUD, "3/5 on the stage", and fail at 5.
 - The spawn rates rise over each phase. Fans come from the seated audience, which refills from the gate.
 
 ### 6. The stone throw (`src/player/gun.ts`: a third weapon, `stone`)
@@ -165,8 +165,8 @@ a switch:
 - **The daakus:** `src/game/daakus.ts` as in Explore (seeing, cover, shooting, head shot kills).
   - Placed as the script asks: one holding Bips at gunpoint on the stage, 5–6 among the chairs and the sofas, 3 at the gate
     with the leader.
-  - The one on Bips doesn't move until shot at or Vicky shows himself.
-- **Bips:** once freed, a follower (stays 2 m behind Vicky, crouches when he stops, runs when he runs, never in his line of
+  - The one on Bips doesn't move until shot at or Lallan shows himself.
+- **Bips:** once freed, a follower (stays 2 m behind Lallan, crouches when he stops, runs when he runs, never in his line of
   fire). She has health. Bips dead = failed.
 - **The crowd:** panics and runs for the gates and the kanat's tears (pedestrians' flee), and is cleared from the venue.
 - **The hostage:** the leader walks Sharma ji along a path to the Omni, the minister in front of him (a shot that would hit
@@ -244,7 +244,7 @@ a switch:
    *Changed (2026-12-07), from the user's map:* the gate's corridor is fenced with barriers from the outer sheet to the
    main barrier's gap (`CORRIDOR` in `bsVenue.ts`; the left one broken at the staff gap, f 5.9–7.3), the poor crowd stands
    either side of it in both bands, and the fans come from there: they walk to a point on the corridor's barrier or the
-   main barrier's front near the gate, climb it (grab, then over) and run for the VIP. Vicky's shove on a climber throws
+   main barrier's front near the gate, climb it (grab, then over) and run for the VIP. Lallan's shove on a climber throws
    him back over (he lies, gets up and goes home); one already over is shoved as before. Thrown and shoved are counted.
    Keep-clear uses the same climbers, running through the gap to the stage and the sofas. The fans in the chairs are gone.
 6. **The show and mission 4** (beats 21–22): the swagat, the dance, spotlights, music, the barrier jumpers.
@@ -257,12 +257,12 @@ a switch:
 7. **The blackout, Bahubali, mission 5** (beats 23–27): the torch, the two daakus, the stone, the fight, the fix, the happy
    dance.
    *Built (2026-12-07):* `src/game/story/stage2e.ts` (the blackout: lights, spots and music wind down, boos;
-   Bahubali's torch on Vicky and his line; Vicky's phone torch; mission 5 out through the staff gap to a stack of drums
+   Bahubali's torch on Lallan and his line; Lallan's phone torch; mission 5 out through the staff gap to a stack of drums
    by the generator room; the two daakus by a lantern, one with cutters at the joint, the other with his toz laid on the
    drum, rubbing khaini; the stone, E to take it, an arc to aim with the camera, the punch key throws), `src/game/stone.ts`
    (the throw, the arc, a head hit), `src/game/brawl.ts` (the fist fight; the toz man up after 6.5 s to join in),
    Ramu's `throw` punch clip. A miss: he takes up the toz and shoots, failed, again from the stone; knocked out in the
-   fight, the same. Then E at the joint, the ring, the lights and music back, applause, Vicky's dance. Test start 7.
+   fight, the same. Then E at the joint, the ring, the lights and music back, applause, Lallan's dance. Test start 7.
 8. **The shot, the tear, mission 6 first half** (beats 28–31): the flying guard, the hostages, the gun, Bips following,
    the daakus.
    *Built (2026-12-07):* `src/game/story/stage2f.ts` (a shot, Sharma ji's guard flying backwards out through the inner
@@ -270,15 +270,15 @@ a switch:
    in the story; through the tear, the crowd running, Bips and the anchor with their hands up on the stage, a daaku at her
    back; Sharma ji and Bahubali at the sofas with the leader's toz on them; the leader takes Sharma ji off, Bahubali
    runs, the audience is gone), `src/game/hostages.ts` (hands up by the arms' IK, as no clip came; a toz aimed from a
-   fist; hostages Vicky's bullets can hit), `Daakus.placed` in `src/game/daakus.ts` (six men placed in the venue, two on
-   the stage keeping their places). Bips, freed, keeps behind him and to his left. A bullet in Bips or Vicky shot down:
+   fist; hostages Lallan's bullets can hit), `Daakus.placed` in `src/game/daakus.ts` (six men placed in the venue, two on
+   the stage keeping their places). Bips, freed, keeps behind him and to his left. A bullet in Bips or Lallan shot down:
    failed, again from the tear. Test start 8. Ammo is not counted yet (step 9's three bullets).
 9. **The Omni** and the gate (beats 32–34): its model, the hostage walk, slow motion, three bullets, the glass.
    *Built (2026-12-07):* `src/game/story/stage2g.ts`. The Omni is `models/omni.glb` (`build_vehicles.py omni`: a lofted
    shell with the windows cut out, the rear glass its own mesh, painted off-white in the game). At the arch the leader
    holds Sharma ji in a headlock (`headlock` in `src/game/hostages.ts`: arm IK round the throat, the toz at his temple;
    Sharma ji's hands up by IK) and walks him to the Omni's sliding door. Three daakus cover them (`Daakus.placed`);
-   mission 6 goes on, "Stop the leader at the gate", with a count. A bullet in Sharma ji, or Vicky shot down: failed,
+   mission 6 goes on, "Stop the leader at the gate", with a count. A bullet in Sharma ji, or Lallan shot down: failed,
    again from the gate. Then the leader pushes Sharma ji in, takes the wheel (parented to the Omni, `sitting_talking`)
    and drives off along the kerb; slow motion at 0.15, the revolver loaded with three rounds (`Gun.ammo`, shown on the
    HUD; empty, the trigger clicks). A shot within 0.15 m of his head through the back: the bullet cam (looking in through
@@ -288,11 +288,11 @@ a switch:
    Also fixed: after aiming, a clip that holds the arm still (his idle) left it raised, because the mixer only writes a
    bone whose value changed; the gun now puts back the clip's pose on bones the mixer skipped.
 10. **The end** (beat 35), Mission passed; fail and retry checkpoints for every mission.
-   *Built (2026-12-07):* the end of `src/game/story/stage2g.ts`. Behind the stopped Omni Sharma ji tells Vicky "Aaj se
+   *Built (2026-12-07):* the end of `src/game/story/stage2g.ts`. Behind the stopped Omni Sharma ji tells Lallan "Aaj se
    tum hamare aadmi ho" and holds out his own revolver (his arm's IK: the rigs' `give`/`take` squat to the floor), held in
-   his fist (`gunInFist`); Vicky reaches for it (`offer`) and it is his (the guard's put away first). Sharma ji steps
-   back, Bips comes to Vicky's side and leans in to his cheek (her spine and neck bent: no clip), then walks off back
-   through the arch while he watches. Mission passed: "Sharma ji is safe, and Vicky is his man now". Stage 2 has 9 steps;
+   his fist (`gunInFist`); Lallan reaches for it (`offer`) and it is his (the guard's put away first). Sharma ji steps
+   back, Bips comes to Lallan's side and leans in to his cheek (her spine and neck bent: no clip), then walks off back
+   through the arch while he watches. Mission passed: "Sharma ji is safe, and Lallan is his man now". Stage 2 has 9 steps;
    test start 10 (the end, the Omni 14 m up the kerb). The scenes after the Omni stops are played behind it and from
    the road side: a few metres up the kerb a wall runs 2.4 m off its kerb side. The Omni is gone 9 m before the lane's
    end (about 13 m, not 42), and rolls to a stop short of it. `ClipGuard` (`hostages.ts`): the clip's pose put back on
@@ -302,8 +302,8 @@ a switch:
 11. **Tuning:** shots, timings, both languages, phone layout, frame rate with the full venue crowd.
    *Changes from the user's list (2026-12-07):*
    - **The guards' sheet:** the daakus cannot see through tall cam-less walls (`sightLine` in `collide.ts`, walls of 1.9 m
-     and up). The flying guard tears the inner kanat; Vicky sees in through the tear.
-   - **Bips' man first:** the gang is blind (`Daakus.blind`) till Vicky's first shot. If that shot hits any other daaku
+     and up). The flying guard tears the inner kanat; Lallan sees in through the tear.
+   - **Bips' man first:** the gang is blind (`Daakus.blind`) till Lallan's first shot. If that shot hits any other daaku
      while the man on Bips is up, he shoots her: she falls and, 1.8 s later, mission 6 fails ("Get him first!").
    - **Guns:** the guard's gun is the user's 1911 (`models/pistol_1911.glb`), and Sharma ji's gift is the user's Beretta
      (`models/beretta.glb`). Both are built by `build_props.py` (`build_pistol`). The gun slot's model is swapped
@@ -317,8 +317,8 @@ a switch:
    - **Guards:** they walk at a walking pace, with hysteresis, so they don't stop and start.
    - **The dance:** the crowd claps, dances, cheers and whistles: new baked poses in `build_figures.py`, a whistle
      stand-in sound, and applause.
-   - **One punch:** it shoves every fan in a cone in front of Vicky. The ones hit go home.
-   - **Solid people:** fans keep apart from each other, from the seated crowd, from Vicky and from walls (chair rows,
+   - **One punch:** it shoves every fan in a cone in front of Lallan. The ones hit go home.
+   - **Solid people:** fans keep apart from each other, from the seated crowd, from Lallan and from walls (chair rows,
      poles). They are routed through the aisles, and a stuck fan tries the other lane.
 
 ## Verification

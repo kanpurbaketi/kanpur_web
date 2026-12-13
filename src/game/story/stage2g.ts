@@ -16,7 +16,7 @@ import type { Cast } from './stage2d';
 /*
  Stage 2, part 2, beat 32 (plans/12-stage2-part2.md, plans/13-stage2-part3.md): the gate. The leader walks Sharma ji out
  through the arch in a headlock (his arm round the neck, the toz at the temple: hostages.ts headlock) to a white Maruti
- Eeco at the kerb (models/eeco.glb; `omni` below, the story's Maruti van), three of his men covering the gate. Vicky
+ Eeco at the kerb (models/eeco.glb; `omni` below, the story's Maruti van), three of his men covering the gate. Lallan
  kills the three (a bullet in Sharma ji: failed); then the leader shoves Sharma ji in through the sliding door, gets in
  at the wheel, and stage2h.ts takes over: the chase up the lane to Palika Stadium, and the end there.
  Test start 9: at the front of the chairs, the venue's gang dead. Test starts 10 on: straight to stage2h.ts.
@@ -31,7 +31,7 @@ export interface Gate {
   leader: Person; toz: THREE.Object3D; hostages: Hostages; combat: Combat;
   /** the test start (10: straight to the end) */
   start: number;
-  /** Bips no longer keeping behind Vicky */
+  /** Bips no longer keeping behind Lallan */
   unfollow: () => void;
 }
 
@@ -179,7 +179,7 @@ export async function stage2g(d: Director, ramu: Ramu, park: BsPark, world: THRE
       toz.visible = false;
       seat(true);                                            // round to the wheel
       d.shot(d.front(ramu, { dist: 2.0, side: 0.5, drop: 0.15, fov: 40 }), 0);
-      await d.say('vicky', ramu.face, 'omni_bhaga');
+      await d.say('lallan', ramu.face, 'omni_bhaga');
     });
   };
   await getIn();

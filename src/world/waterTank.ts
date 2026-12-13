@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Geo, rnd } from './geo';
 
 /*
- Harsh Nagar's water tank (stage 2, plans/11-stage2-vicky.md step 4): an overhead tank of the Jal Sansthan's kind, in a
+ Harsh Nagar's water tank (stage 2, plans/11-stage2-lallan.md step 4): an overhead tank of the Jal Sansthan's kind, in a
  walled compound.
    eight concrete columns on a ring, tied by ring beams, carry the tank 16 m up;
    the tank: a flat slab whose edge runs on round it as a gallery (railed), the round wall (weathered paint, a blue band

@@ -1,14 +1,14 @@
 # Stage 3: Srinivas at Atal Ghat
 
 ## Context
-Stage 2 (Vicky, Harsh Nagar) is built. Stage 3 is the user's (2026-12-07), with two maps:
+Stage 2 (Lallan, Harsh Nagar) is built. Stage 3 is the user's (2026-12-07), with two maps:
 - **Map 1** numbers the story's places: 1, the kid thrown off the barrage; 2, Srinivas dives at Atal Ghat; 3, he takes the
   scooter; 4 and 7, bombs to dodge on Sitapur–Kanpur Road; 5, cars parked as a barrier by the Chacha Bhatija Chokha
   Baati restaurant; 6, the U-turn.
 - **Map 2** is the ride home, from Prakhar Hospital in Arya Nagar to home, a lane off Palika Stadium Lane / Eidgah Road
   near Ravi Jan Seva.
 
-Srinivas is Ramu's and Vicky's father. The player plays him all stage.
+Srinivas is Ramu's and Lallan's father. The player plays him all stage.
 
 User decisions:
 - **The police station** is the real Kohna thana (Kohna Avenue, Purana Kanpur; the user's pin 26.493858, 80.319809). The chase rides back into the city to it.

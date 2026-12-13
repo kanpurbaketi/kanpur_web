@@ -4,8 +4,8 @@ import { makeActors, type Actor } from './actors';
 import { TANK, type WaterTank } from './waterTank';
 
 /*
- Stage 2's opening (plans/11-stage2-vicky.md, beat 1): the morning after, on the water tank's roof.
-   a durrie, a thin gadda on it, one printed blanket over the two of them (Vicky's legs only; the woman to her shoulders),
+ Stage 2's opening (plans/11-stage2-lallan.md, beat 1): the morning after, on the water tank's roof.
+   a durrie, a thin gadda on it, one printed blanket over the two of them (Lallan's legs only; the woman to her shoulders),
    the bottles (two desi tharra, a beer on its side), a steel glass, a torn namkeen packet, his phone by his head, his
    shirt thrown over the railing
    the woman: asleep on her side, half over on her front, facing away from him; only her hair, the back of her head
@@ -18,10 +18,10 @@ import { TANK, type WaterTank } from './waterTank';
 
 /** the gadda: across, along, thick */
 const GW = 1.45, GL = 1.95, GT = 0.09;
-/** where the gadda's middle is along the bed's line (the bed's origin is where Vicky's hips lie) */
+/** where the gadda's middle is along the bed's line (the bed's origin is where Lallan's hips lie) */
 const G0 = -0.05;
-/** across: Vicky's hips, the woman's body's line */
-export const BED_VICKY_W = -0.33, BED_HER_W = 0.33;
+/** across: Lallan's hips, the woman's body's line */
+export const BED_LALLAN_W = -0.33, BED_HER_W = 0.33;
 /** her feet along the bed; how tall her body is */
 const HER_FEET = -0.78, HER_H = 1.58;
 
@@ -36,8 +36,8 @@ export class RoofBed {
   /** the same in the bed's frame: [along, across] */
   readonly shirtUW: [number, number];
   readonly shirtFace: number;
-  /** which way Vicky faces lying down (his feet that way; his head the other) */
-  readonly vickyFace: number;
+  /** which way Lallan faces lying down (his feet that way; his head the other) */
+  readonly lallanFace: number;
   woman: Actor | null = null;
   private blanket: THREE.Mesh;
   private screen: THREE.MeshStandardMaterial;
@@ -57,7 +57,7 @@ export class RoofBed {
     this.W = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));        // across: out toward the railing
     this.group.position.copy(this.O);
     this.group.rotation.y = -a;                                      // its x is W, its z is U
-    this.vickyFace = Math.atan2(this.U.x, this.U.z);                 // facing -U: lying, his head toward +U
+    this.lallanFace = Math.atan2(this.U.x, this.U.z);                 // facing -U: lying, his head toward +U
 
     // ---- the durrie and the gadda
     const durrie = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.6).rotateX(-Math.PI / 2),
@@ -117,7 +117,7 @@ export class RoofBed {
     return this.O.clone().addScaledVector(this.U, u).addScaledVector(this.W, w).setY(y);
   }
 
-  /** the woman, laid down (the girl's body for now): asleep on her right side, her back to Vicky */
+  /** the woman, laid down (the girl's body for now): asleep on her right side, her back to Lallan */
   async addWoman(parent: THREE.Object3D): Promise<void> {
     const [a] = await makeActors('girl', 1);
     a.play('idle', 0, 0);                    // still: asleep
@@ -189,10 +189,10 @@ function blanketGeometry(off: boolean): THREE.BufferGeometry {
       for (const side of [-1, 1]) {
         // each leg from his hip (10 cm out) to his foot (19 cm out)
         const along = THREE.MathUtils.clamp((0.05 - u) / 0.85, 0, 1);
-        const lw = BED_VICKY_W + side * THREE.MathUtils.lerp(0.1, 0.19, along);
+        const lw = BED_LALLAN_W + side * THREE.MathUtils.lerp(0.1, 0.19, along);
         const r = THREE.MathUtils.lerp(0.35, 0.25, along);        // (his clip keeps his legs as high as his hips)
         if (u < 0.15 && u > -0.95) h = Math.max(h, r * g2(w - lw, 0.12 + r * 0.4));
-        h = Math.max(h, 0.4 * g2(w - BED_VICKY_W - side * 0.19, 0.11) * g2(u + 0.86, 0.14));     // his feet, toes up
+        h = Math.max(h, 0.4 * g2(w - BED_LALLAN_W - side * 0.19, 0.11) * g2(u + 0.86, 0.14));     // his feet, toes up
       }
     } else {
       // the part pushed off him: a soft roll along the middle

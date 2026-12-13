@@ -9,7 +9,7 @@ import type { Person } from '../world/person';
    handsUp     their arms raised (no clip for it: both hands put up over the shoulders with the arm's IK, the palms
                forward), laid over whatever their clip has them doing; call after their update, every frame
    gunAt       a toz held at the hip in a man's right fist, its barrels on somebody (the daakus' leader at the sofas)
-   Hostages    Vicky's bullets find them as they find anybody (Targets): a hostage shot is the story's to answer (onShot)
+   Hostages    Lallan's bullets find them as they find anybody (Targets): a hostage shot is the story's to answer (onShot)
 */
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -55,7 +55,7 @@ export function gunAt(p: Person, gun: THREE.Object3D, world: THREE.Object3D, at:
 
 /** people a bullet can hit who are not in the fight: the hostages */
 export class Hostages implements Targets {
-  /** a bullet of Vicky's in hostage `i` */
+  /** a bullet of Lallan's in hostage `i` */
   onShot: (i: number) => void = () => {};
   constructor(readonly people: Person[]) {}
 

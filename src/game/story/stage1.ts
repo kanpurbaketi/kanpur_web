@@ -60,7 +60,7 @@ export interface StoryHooks {
   stadium?(): PalikaStadium | null;
 }
 
-/** the story's bike: whether Vicky is on it, where it is, how fast; back to its spot (him off it) */
+/** the story's bike: whether Lallan is on it, where it is, how fast; back to its spot (him off it) */
 export interface StoryBike {
   readonly on: boolean;
   readonly x: number;
@@ -68,9 +68,9 @@ export interface StoryBike {
   readonly speed: number;
   readonly heading: number;
   reset(): void;
-  /** Vicky off it (it stays, parked: where it is, or at x, z, heading if given): where he steps down, or null if he was not on it */
+  /** Lallan off it (it stays, parked: where it is, or at x, z, heading if given): where he steps down, or null if he was not on it */
   off(x?: number, z?: number, heading?: number): [number, number] | null;
-  /** it (and Vicky, if he is on it) moved to x, z, turned to heading, standing still */
+  /** it (and Lallan, if he is on it) moved to x, z, turned to heading, standing still */
   put(x: number, z: number, heading: number): void;
   /** him on it now, sitting (a story's start) */
   mount?(): void;

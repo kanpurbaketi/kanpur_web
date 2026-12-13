@@ -4,14 +4,14 @@ import type { MapData } from './types';
 import { buildVenue, GEN_F, GEN_X, type Venue } from './bsVenue';
 
 /*
- Brijendra Swaroop Park dressed for tonight's programme (stage 2, beat 12; plans/11-stage2-vicky.md): Sharma ji's
+ Brijendra Swaroop Park dressed for tonight's programme (stage 2, beat 12; plans/11-stage2-lallan.md): Sharma ji's
  (a made-up neta, no real party, no symbols) "rangarang sanskritik sandhya". Laid out along the line from the park's gate
  (the bs_park_gate pin) into the park (toward the middle of its outline):
    the gate      an arch of marigold strings and pink and white cloth, two hoardings either side facing the road
    the seating   a shamiana (red, white and yellow panels) over rows of red plastic chairs, an aisle down the middle,
                  a row of white sofas in front for the VIPs
    the stage     1.2 m up, its skirt, a carpet, the backdrop; a lighting truss over it with its par cans (not lit yet:
-                 that is Vicky's job), speaker stacks either side
+                 that is Lallan's job), speaker stacks either side
    the power     a diesel generator on its trolley behind the stage, its cables snaking across the grass to it
    the rest      bunting strung from the arch to the shamiana and along it, flags on poles along the way in
  Static, merged by material (and the chairs and the marigolds instanced): a few dozen draw calls. Its walls (the stage,

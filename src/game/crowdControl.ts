@@ -5,17 +5,17 @@ import type { Actor } from '../world/actors';
 import { Person } from '../world/person';
 
 /*
- Crowd control (stage 2, beats 18-20; plans/12-stage2-part2.md, 5): fans who run at a VIP (Bips, Sharma ji), and Vicky's
+ Crowd control (stage 2, beats 18-20; plans/12-stage2-part2.md, 5): fans who run at a VIP (Bips, Sharma ji), and Lallan's
  shove, which sends them reeling back. Nobody is hurt.
    Fans     a pool of rigged crowd people. One comes out of the poor crowd by the gate (the user's map: either side of
             the corridor, in both bands, and the barrier's front by its gap), goes to the steel barrier, climbs it and
-            runs at a VIP; once on them, presses (arms going, shouting) until shoved off. Vicky's shove while one is on the
+            runs at a VIP; once on them, presses (arms going, shouting) until shoved off. Lallan's shove while one is on the
             barrier throws him back over it (he lands outside, gets up, goes back into the crowd); once over, it sends
             him reeling (now and then falling), after which he gives up (out by the arch) or comes again.
    VIPs     whoever the fans want: where they run to (`reach`, the foot of the stage for Bips up on it), and whether
             anybody is on them (an escort stops while a fan is on its VIP).
    pressure how close they get: each fan on a VIP fills it, none lets it drain; full is the mission failed.
-   guards   the VIPs' own guards shove a fan off now and then, slowly; Vicky does most of it.
+   guards   the VIPs' own guards shove a fan off now and then, slowly; Lallan does most of it.
  The shove is Ramu's punch key with `punchClip = 'shove'` (src/player/ramu.ts): when his hands meet, the fan in front of
  him within reach goes.
 */
@@ -51,7 +51,7 @@ interface Fan {
   inside: boolean;
   /** the climb's and the throw's ends */
   a: THREE.Vector3; b: THREE.Vector3;
-  /** pushed off by Vicky: once on his or her feet, gives up and goes */
+  /** pushed off by Lallan: once on his or her feet, gives up and goes */
   beaten: boolean;
   /** held up on the way (s), and so going the other way round (the next lane) */
   stuck: number; alt: boolean;
@@ -60,7 +60,7 @@ interface Fan {
 }
 
 const PRESS_R = 1.05;           // m from a VIP: a fan this close is on them
-const SHOVE_REACH = 1.9;        // m in front of Vicky
+const SHOVE_REACH = 1.9;        // m in front of Lallan
 const GUARD_EVERY = 5.5;
 const GUARD_WALK = 2.0;         // m/s at most, an escorting guard catching up (a brisk walk: the walk clip, not the run)        // s between a guard's shoves (each guard)
 const PRESS_FILL = 0.05;        // pressure per second per fan on a VIP
@@ -69,7 +69,7 @@ const PRESS_DRAIN = 0.1;        // pressure lost per second with nobody on them
 const BODY_R = 0.27;
 /** moved by a script of their own (on the barrier, thrown over it, lying): left where they are */
 const FIXED = new Set<State>(['gone', 'grab', 'over', 'thrown', 'lie']);
-/** who Vicky's shove can take: on the barrier (thrown back over), or over it and after a VIP (sent reeling) */
+/** who Lallan's shove can take: on the barrier (thrown back over), or over it and after a VIP (sent reeling) */
 const SHOVABLE = new Set<State>(['grab', 'over', 'run', 'press', 'cool']);
 
 export class Fans {
@@ -92,16 +92,16 @@ export class Fans {
   route: ((p: THREE.Vector3, to: THREE.Vector3, alt?: boolean) => THREE.Vector3 | null) | null = null;
   /** where a fan who is inside leaves by (and is gone) */
   exit: THREE.Vector3 | null = null;
-  /** thrown back over the barrier by Vicky */
+  /** thrown back over the barrier by Lallan */
   thrown = 0;
   /** a spawn is only used this far (m) from the VIP it is for */
   spawnNear = 4.5;
   spawnFar = 16;
-  /** fans shoved off by Vicky */
+  /** fans shoved off by Lallan */
   shoved = 0;
   /** walls and the chairs to keep out of (null: walk through everything) */
   solid: CollisionWorld | null = null;
-  /** others nobody walks through: the VIPs, their guards (Vicky is always one) */
+  /** others nobody walks through: the VIPs, their guards (Lallan is always one) */
   bodies: () => Person[] = () => [];
   private next = 0;
   private seen = -1;
@@ -142,7 +142,7 @@ export class Fans {
     const at = this.reachOf(vip), r = this.ramu.position;
     free.beaten = false; free.stuck = 0; free.alt = false;
     if (this.points.length) {
-      // a place on the barrier nobody is climbing at, near enough to the VIP, its crowd side not right under Vicky's nose
+      // a place on the barrier nobody is climbing at, near enough to the VIP, its crowd side not right under Lallan's nose
       const busy = new Set(this.fans.filter((f) => f.state !== 'gone' && f.pt).map((f) => f.pt));
       const ok = this.points.filter((q) => {
         const d = Math.hypot(q.in.x - at.x, q.in.z - at.z);
@@ -165,7 +165,7 @@ export class Fans {
       free.t = 0;
       return;
     }
-    // a place in the crowd near enough to the VIP, and not right under Vicky's nose
+    // a place in the crowd near enough to the VIP, and not right under Lallan's nose
     const ok = this.spawns.filter((s) => {
       const d = Math.hypot(s.x - at.x, s.z - at.z);
       return d > this.spawnNear && d < this.spawnFar && Math.hypot(s.x - r.x, s.z - r.z) > 2.5;
@@ -386,7 +386,7 @@ export class Fans {
     this.pressure = Math.max(0, Math.min(1, this.pressure + (pressing ? pressing * this.fill : -PRESS_DRAIN) * dt));
   }
 
-  /** nobody through a wall, a row of chairs, or one another (the fans give way: the VIPs, the guards and Vicky do not) */
+  /** nobody through a wall, a row of chairs, or one another (the fans give way: the VIPs, the guards and Lallan do not) */
   private keepApart(): void {
     const loose = this.fans.filter((f) => f.p.visible && !FIXED.has(f.state));
     if (this.solid) for (const f of loose) {
@@ -426,7 +426,7 @@ export class Fans {
     }
   }
 
-  /** a shove of Vicky's landed (a sound, a count) */
+  /** a shove of Lallan's landed (a sound, a count) */
   onShove: (() => void) | null = null;
 
   /** the nearest fan to (x, z) within r who can be shoved (`pressing`: only those on a VIP) */
@@ -499,7 +499,7 @@ export class Escort {
 
 /*
  Mission 4 (beat 22): people jumping the barrier. One comes out of the crowd outside the steel barrier, goes to it,
- climbs over (a bend for the top bar, a jump over it) and runs for the foot of the stage. Vicky's shove on one on the
+ climbs over (a bend for the top bar, a jump over it) and runs for the foot of the stage. Lallan's shove on one on the
  barrier or inside it throws him back over it: he lands outside, falls, gets up and goes back into the crowd. One who
  gets to the stage counts; he dances there a moment and the guards see him off.
 */
@@ -525,7 +525,7 @@ export class Jumpers {
   /** at most this many at once, one every `every` seconds */
   most = 0;
   every = 4;
-  /** how many got to the stage; how many Vicky threw back */
+  /** how many got to the stage; how many Lallan threw back */
   reached = 0;
   thrown = 0;
   speed = 2.6;
@@ -578,7 +578,7 @@ export class Jumpers {
 
   update(dt: number): void {
     const ramu = this.ramu;
-    // Vicky's shove: who's in front of him and within reach, on the barrier or over it, goes back over
+    // Lallan's shove: who's in front of him and within reach, on the barrier or over it, goes back over
     if (this.seen < 0) this.seen = ramu.punches;
     if (ramu.punches !== this.seen) {
       this.seen = ramu.punches;

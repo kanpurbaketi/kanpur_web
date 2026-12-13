@@ -3,14 +3,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { MapData } from './types';
 
 /*
- The paan shop on Chandra Gupta Road (stage 2, beat 10; plans/11-stage2-vicky.md): a wooden gumti at the back of the
+ The paan shop on Chandra Gupta Road (stage 2, beat 10; plans/11-stage2-lallan.md): a wooden gumti at the back of the
  footpath, its counter to the road, built here like the water tank.
    the box       planks in old green paint on a brick plinth, a tin roof jutting out over the front, a shutter propped up
    the counter   a board across the opening; on it the betel leaves in a wet red cloth, the katha and chuna tins with
                  their spoons, a brass lota of water, a little tray of supari and the cut leaves
    inside        shelves of tins and cigarette packets, a mirror, a bulb on its wire
    outside       strings of pan masala and gutka sachets down the sides of the opening, a painted board on the roof
- Things the story hands about: the folded paan (paan()) and Vicky's baksa, his tin electrician's box (baksa()).
+ Things the story hands about: the folded paan (paan()) and Lallan's baksa, his tin electrician's box (baksa()).
  Placed from the map: the landmark's nearest road, the gumti on the landmark's side of it, at the back of the footpath.
 */
 
@@ -21,13 +21,13 @@ const OPEN = 1.95;                       // the opening's top
 
 export class PaanShop {
   readonly group = new THREE.Group();
-  /** where Vicky stands at the counter (world, on the ground), facing it */
+  /** where Lallan stands at the counter (world, on the ground), facing it */
   readonly front: THREE.Vector3;
   readonly frontFace: number;
   /** where the paanwala stands, behind the counter (world: his feet on the gumti's floor), facing out */
   readonly keeper: THREE.Vector3;
   readonly keeperFace: number;
-  /** where the baksa is thumped down: the counter's top, toward Vicky's left (world) */
+  /** where the baksa is thumped down: the counter's top, toward Lallan's left (world) */
   readonly boxSpot: THREE.Vector3;
   readonly walls: { ring: [number, number][]; h: number; base: number; camH: number; thin: boolean }[] = [];
   private out: THREE.Vector3;
@@ -38,7 +38,7 @@ export class PaanShop {
   constructor(x: number, z: number, fx: number, fz: number) {
     this.o = new THREE.Vector3(x, 0, z);
     this.out = new THREE.Vector3(fx, 0, fz).normalize();
-    this.along = new THREE.Vector3(this.out.z, 0, -this.out.x);      // its +x: Vicky's right at the counter
+    this.along = new THREE.Vector3(this.out.z, 0, -this.out.x);      // its +x: Lallan's right at the counter
     this.group.position.copy(this.o);
     this.group.rotation.y = Math.atan2(fx, fz);           // its +z is out (the front)
     const P = (a: number, f: number, y = 0) => this.o.clone().addScaledVector(this.along, a).addScaledVector(this.out, f).setY(y);
@@ -46,7 +46,7 @@ export class PaanShop {
     this.frontFace = Math.atan2(this.out.x, this.out.z);  // facing -out: at the counter
     this.keeper = P(0.15, -0.15, PLINTH);
     this.keeperFace = Math.atan2(-this.out.x, -this.out.z);
-    // (Vicky's left, at the counter, is -along)
+    // (Lallan's left, at the counter, is -along)
     this.boxSpot = P(-0.35, D / 2 + 0.02, COUNTER + 0.025);
     this.build();
     // he walks round it, not through it (the counter's front at the counter's height; the box above)
@@ -217,7 +217,7 @@ export function paan(): THREE.Group {
 /** the handle's top, above the baksa's origin (its bottom's middle): what the hand holds */
 export const BAKSA_GRIP = 0.285;
 
-/** Vicky's baksa: a dented tin box (blue paint chipped to rust), 42 x 20 x 24 cm, a handle on top, a hasp and a padlock */
+/** Lallan's baksa: a dented tin box (blue paint chipped to rust), 42 x 20 x 24 cm, a handle on top, a hasp and a padlock */
 export function baksa(): THREE.Group {
   const g = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({ map: baksaTexture(), roughness: 0.55, metalness: 0.45 });
@@ -307,7 +307,7 @@ function baksaTexture(): THREE.CanvasTexture {
   const [c, x] = canvas(256, 256);
   x.fillStyle = '#2f5d8a'; x.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 55; i++) { x.fillStyle = `rgba(${110 + Math.random() * 50},${55 + Math.random() * 20},30,${0.4 + Math.random() * 0.5})`; x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 9, 1 + Math.random() * 6, Math.random() * 3, 0, 7); x.fill(); }
-  x.fillStyle = 'rgba(240,240,230,0.75)'; x.font = 'bold 26px monospace'; x.textAlign = 'center'; x.fillText('VICKY', 128, 120); x.font = 'bold 18px monospace'; x.fillText('ELECTRICALS', 128, 148);
+  x.fillStyle = 'rgba(240,240,230,0.75)'; x.font = 'bold 26px monospace'; x.textAlign = 'center'; x.fillText('LALLAN', 128, 120); x.font = 'bold 18px monospace'; x.fillText('ELECTRICALS', 128, 148);
   speckle(x, 256, 256, 20);
   return tex(c);
 }

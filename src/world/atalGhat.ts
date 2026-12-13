@@ -32,7 +32,7 @@ const RISE = 0.3, TREAD = 0.55, STEPS = 21;           // down to LEVEL - 0.3
 const U0 = -12, U1 = 22;                               // the steps' sides
 const GATE_V = -40, PARK_V = -64;
 // the colours of the real ghat: pink sandstone treads on dark red risers, red bands, white walls trimmed in red
-const RED2 = '#a84b3e', PLANTER = '#b23a2f', CONC = '#a29e95', WHITE = '#e6e1d6', TRIM = '#b8362c';
+const RED2 = '#99513f', PLANTER = '#9e4a3c', CONC = '#a29e95', WHITE = '#e6e1d6', TRIM = '#b8362c';
 const TREAD_C = '#bf8a7a', RISER_C = '#8f4436', TERRA = '#b8765c', IRON = '#1d1e1f', STEEL = '#d9dde0';
 /** the terrace in the parking (blue mural wall, the curved yellow one, a tin shed on top): its corner, its height */
 const TER = { u0: 26, u1: 46, v0: -60, v1: -48, h: 1.3, R: 6, su0: 40.5, su1: 45 };

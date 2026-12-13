@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cullFar, splitInstances } from './chunks';
 import { walkAlong } from './city';
 import { FOOTPATHS } from './footpaths';
@@ -34,21 +34,25 @@ function white(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
-/** a crumpled lump: a sphere pushed in and out at random, squashed */
-function crumple(r: number, sx: number, sy: number, sz: number, seed: number): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(r, 1);
+/** a crumpled lump: a sphere pushed in and out in soft folds, squashed; `detail` 2 for the ones seen close */
+function crumple(r: number, sx: number, sy: number, sz: number, seed: number, detail = 2): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(r, detail);
   const p = g.getAttribute('position');
   const R = rng(seed);
-  // the same jitter for the same corner (the faces are split, so a corner is several vertices)
-  const bump = new Map<string, number>();
+  const ph = [R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3, R() * 6.3];
   for (let i = 0; i < p.count; i++) {
-    const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
-    let f = bump.get(k);
-    if (f === undefined) bump.set(k, (f = 0.6 + R() * 0.7));
+    const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r;
+    // folds: a few waves over the lump, of different sizes (the same for the same corner: it is by its direction)
+    const f = 0.92 + 0.2 * Math.sin(x * 3.1 + ph[0]) + 0.18 * Math.sin(y * 3.7 + ph[1]) + 0.18 * Math.sin(z * 4.3 + ph[2])
+      + 0.1 * Math.sin((x + z) * 7.1 + ph[3]) + 0.07 * Math.sin((y - x) * 9.3 + ph[4]);
     p.setXYZ(i, p.getX(i) * f * sx, Math.max(p.getY(i) * f * sy, -0.02 * r), p.getZ(i) * f * sz);
   }
-  g.computeVertexNormals();
-  return white(g);
+  // a soft lump, not a cut gem: the corners' normals shared
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  const sm = mergeVertices(g);
+  sm.computeVertexNormals();
+  return white(sm.toNonIndexed());
 }
 
 /** a sheet lying on the ground, creased across the middle and its corners lifted */
@@ -95,10 +99,9 @@ function heapGeometry(): THREE.BufferGeometry {
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
     const y = Math.sqrt(Math.max(0, 1 - d * d)) * 0.34 * (1 + 0.3 * x) * 0.85;
     const r = 0.06 + R() * 0.1;
-    const g = crumple(r, 1 + R() * 0.6, 0.5 + R() * 0.35, 1 + R() * 0.4, R());
+    const g = crumple(r, 1 + R() * 0.6, 0.5 + R() * 0.35, 1 + R() * 0.4, R(), r > 0.11 ? 2 : 1);
     g.rotateY(R() * Math.PI);
     g.translate(x, y, z);
-    g.computeVertexNormals();
     const c = R() < 0.55 ? BITS[Math.floor(R() * BITS.length)] : MUCK[Math.floor(R() * MUCK.length)];
     const v = 0.8 + R() * 0.3;
     const m = 0.2 + R() * 0.4;                                      // (soiled: toward the muck's colour)

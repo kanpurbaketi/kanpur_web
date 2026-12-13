@@ -226,7 +226,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // grass and weeds standing along the verges, the walls' feet and the open ground (not on a site's floors, nor in the river)
   {
     const off = site.keepOff?.(), own = site.clear?.(map);       // (a site's own grounds: its paving, its lawns)
-    const weeds = new Weeds(map, { occupied, desktop, keepOff: (x, z) => Math.abs(world.floorAt(x, z, 0.6)) > 0.06 || !!off?.(x, z, 'tree') || !!own?.(x, z) });
+    const weeds = new Weeds(map, { occupied, desktop, keepOff: (x, z) => Math.abs(world.floorAt(x, z, 0.6)) > 0.06 || !!off?.(x, z, 'tree') || !!own?.(x, z)
+      || (!!mela && x > MELA.x0 - 1 && x < MELA.x1 + 1 && z > MELA.z0 - 1 && z < MELA.z1 + 3) });   // (the mela's ground has its own grass, where its stalls and rides leave room)
     scene.add(weeds.group);
     if (params.has('debug')) Object.assign(window, { __weeds: weeds });
   }

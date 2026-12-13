@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const SETS = { asphalt: 'asphalt_02', dirt: 'grass_path_2', grass: 'sparse_grass', concrete: 'dirty_concrete', plaster: 'peeling_painted_wall', brick: 'red_brick_03' };
+const SETS = { asphalt: 'asphalt_02', dirt: 'grass_path_2', grass: 'sparse_grass', concrete: 'dirty_concrete', plaster: 'peeling_painted_wall', brick: 'red_brick_03', bark: 'bark_brown_02' };
 const dir = process.argv[2] ?? mkdtempSync(join(tmpdir(), 'ph-'));
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const get = async (url) => Buffer.from(await (await fetch(url, { headers: { 'User-Agent': 'texture-fetch' } })).arrayBuffer());

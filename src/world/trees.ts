@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SURFACE_GLSL, surfaceDecl, surfaceSet } from './surface';
 import { cullFar, splitInstances } from './chunks';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { leafTexture } from './textures';
@@ -43,7 +44,28 @@ export function makeTrees(spots: TreeSpot[]): THREE.Object3D[] {
   if (!spots.length) return [];
   const out: THREE.Object3D[] = [];
   const leafMat = leafMaterial();
+  // bark from a photograph (surface.ts): its ridges and cracks (light and dark) over the trunk's colours, the whitewash too;
+  // laid from two sides and crossed by the way the bark faces, so there is no seam round the trunk
   const barkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  barkMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, surfaceSet('bark'));
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bkP;\nvarying vec3 bkN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nbkP = position;\nbkN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 bkP;
+varying vec3 bkN;
+${surfaceDecl('bark')}
+${SURFACE_GLSL}`).replace('#include <color_fragment>', `#include <color_fragment>
+{
+  sMix = 0.0;
+  vec3 a = sCol(sBark, sBarkM, vec2(bkP.x, bkP.y), 0.9, 0.25);
+  vec3 b = sCol(sBark, sBarkM, vec2(bkP.z + 0.37, bkP.y), 0.9, 0.25);
+  float w = abs(bkN.z) / (abs(bkN.x) + abs(bkN.z) + 1e-4);
+  diffuseColor.rgb *= mix(vec3(1.0), mix(b, a, smoothstep(0.3, 0.7, w)), 0.95);
+  // dust and damp at the foot
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.44, 0.36), smoothstep(0.5, 0.0, bkP.y) * 0.8);
+}`);
+  };
   const byVariant: TreeSpot[][] = VARIANTS.map(() => []);
   for (const s of spots) byVariant[s[3] ?? (s[2] < 0.45 ? 0 : s[2] < 0.8 ? 1 : 2)].push(s);
 
@@ -131,12 +153,20 @@ function trunkGeometry(v: Variant, vi: number): THREE.BufferGeometry {
   const rnd = rng(0.71 + vi * 0.13);
   const parts: THREE.BufferGeometry[] = [];
   const gr = v.girth ?? 1;
-  const main = new THREE.CylinderGeometry(0.13 * gr, 0.24 * gr, v.trunkH + (v.branches ? 0.6 : v.crownY - v.trunkH), 8, 3);
+  const main = new THREE.CylinderGeometry(0.13 * gr, 0.24 * gr, v.trunkH + (v.branches ? 0.6 : v.crownY - v.trunkH), 10, 9);
   const mh = main.parameters.height;
   main.translate(0, mh / 2, 0);
-  // slight lean / bend
   const P = main.getAttribute('position');
+  // not a turned post: the foot spreads into its roots (buttresses, a few round it), the girth swells and narrows up it
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x);
+    const flare = 1 + (0.75 + 0.35 * Math.sin(a * 3 + vi * 1.7) + 0.2 * Math.sin(a * 5 + 1.3)) * Math.exp(-y / 0.3);
+    const wob = 1 + 0.07 * Math.sin(y * 2.3 + a * 2 + vi) + 0.05 * Math.sin(y * 5.1 - a * 3);
+    P.setXYZ(i, x * flare * wob, y, z * flare * wob);
+  }
+  // slight lean / bend
   for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) + Math.pow(P.getY(i) / mh, 2) * 0.25);
+  main.computeVertexNormals();
   parts.push(main);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   for (let b = 0; b < v.branches; b++) {

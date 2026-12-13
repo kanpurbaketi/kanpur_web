@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /*
  Photographed surfaces (public/textures, CC0 from polyhaven.com: tools/textures/fetch.mjs): asphalt, trodden dirt with
- weeds, grass, stained concrete, cracked painted plaster, brick. Each a colour map and a normal map, tiled in world metres.
+ weeds, grass, stained concrete, cracked painted plaster, brick, bark. Each a colour map and a normal map, tiled in world metres.
  The shaders that use them (ground.ts, facade.ts, grime.ts, weather.ts) keep their own palette's colour and take from the
  photograph only its detail: the colour divided by the photograph's mean, so a wall stays the colour it was painted and
  gains the cracks, the stains, the grit; the normal map gives the same detail to the light.
@@ -14,6 +14,7 @@ const MEAN = {
   concrete: [0.2532, 0.2299, 0.1904],
   plaster: [0.3061, 0.1505, 0.1087],
   brick: [0.1488, 0.0922, 0.0756],
+  bark: [0.1200, 0.0973, 0.0580],
 } as const;
 export type SurfaceName = keyof typeof MEAN;
 const NAMES = Object.keys(MEAN) as SurfaceName[];

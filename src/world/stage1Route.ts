@@ -1,3 +1,4 @@
+import { grimeMat } from './grime';
 import { FOOTPATHS } from './footpaths';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -327,7 +328,7 @@ export class Stage1Route {
       this.wallRing(a, b, 6);
     });
     walkAlong(line, 1.25, (x, z, dx, dz) => geo.push(stoneBox(x, 1.75, z, 0.6, 0.5, 0.9, Math.atan2(-dz, dx))), 0.6);
-    const m = new THREE.Mesh(mergeGeometries(geo), new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: 0.92 }));
+    const m = new THREE.Mesh(mergeGeometries(geo), grimeMat({ map: stoneTex(), roughness: 0.92 }, { dirt: 0.8, streak: 0.9, crack: 0.5, grain: 0.7, bump: 1.6, edge: 0 }));
     m.castShadow = m.receiveShadow = true;
     this.group.add(m);
   }
@@ -457,7 +458,7 @@ export class Stage1Route {
       stone.push(stoneBox(x, TOP - 1.4 + 0.3, z, 0.65, 0.6, T, ry));
     }
     block(-2.6, 2.6, TOP, TOP + 1.1, T + 0.2);
-    const sm = new THREE.Mesh(mergeGeometries(stone), new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: 0.92 }));
+    const sm = new THREE.Mesh(mergeGeometries(stone), grimeMat({ map: stoneTex(), roughness: 0.92 }, { dirt: 0.8, streak: 0.9, crack: 0.5, grain: 0.7, bump: 1.6, edge: 0 }));
     sm.castShadow = sm.receiveShadow = true;
     this.group.add(sm);
     for (const k of [-1, 1]) this.posts.push(...colliders(P(k * (half + 2.4), 0), 2.4, T, ry, 8));

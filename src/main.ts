@@ -33,6 +33,7 @@ import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
 import { loadSurfaces } from './world/surface';
 import { waterTime } from './world/water';
+import { Weeds, weedWind } from './world/weeds';
 import { DAWN, DUSK, LightPool, NIGHT, onNightLevel, setNightLevel, updateGlow } from './world/night';
 import { LampPools, lampColor } from './world/lampPools';
 import { Controls, label } from './game/controls';
@@ -218,6 +219,13 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const w of built.walls) world.addWall(w.ring, w.h, w.camH > 0 || !!w.bullet, w.camH, w.thin, w.base);
     for (const f of built.floors) world.addFloor(f);
     if (built.ganga) { const g = built.ganga, gh = built.ghat; world.ground = (x, z) => (gh?.land(x, z) ? 0 : g.heightAt(x, z)); }
+  }
+  // grass and weeds standing along the verges, the walls' feet and the open ground (not on a site's floors, nor in the river)
+  {
+    const off = site.keepOff?.();
+    const weeds = new Weeds(map, { occupied, desktop, keepOff: (x, z) => Math.abs(world.floorAt(x, z, 0.6)) > 0.06 || !!off?.(x, z, 'tree') });
+    scene.add(weeds.group);
+    if (params.has('debug')) Object.assign(window, { __weeds: weeds });
   }
   // stage 3: he swims in the Ganga; under its surface the world goes murky green-brown, close
   let underwater: (() => void) | null = null;
@@ -774,6 +782,7 @@ void main() {
     if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }         // (the far trees, grass, figures and street things left out)
     updateGlow(dt, camera, innerHeight * renderer.getPixelRatio());
     waterTime(performance.now() / 1000);
+    weedWind(performance.now() / 1000);
     if (NIGHT || DUSK) lightPool.update(focus.x, focus.z);
     lampPools?.update(camera.position.x, camera.position.z);
     aoDepth?.();

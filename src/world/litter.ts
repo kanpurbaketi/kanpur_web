@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { cullFar, splitInstances } from './chunks';
 import { walkAlong } from './city';
 import { FOOTPATHS } from './footpaths';
+import { grimeMat } from './grime';
 import { DRIVABLE, hash2, type MapData } from './types';
 
 /*
@@ -100,7 +101,8 @@ function heapGeometry(): THREE.BufferGeometry {
     g.computeVertexNormals();
     const c = R() < 0.55 ? BITS[Math.floor(R() * BITS.length)] : MUCK[Math.floor(R() * MUCK.length)];
     const v = 0.8 + R() * 0.3;
-    parts.push(paint(g, [c[0] * v, c[1] * v, c[2] * v]));
+    const m = 0.2 + R() * 0.4;                                      // (soiled: toward the muck's colour)
+    parts.push(paint(g, [c[0] * v + (0.26 - c[0] * v) * m, c[1] * v + (0.23 - c[1] * v) * m, c[2] * v + (0.19 - c[2] * v) * m]));
   }
   for (const g of parts) for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
   return mergeGeometries(parts)!;
@@ -129,7 +131,8 @@ export class Litter {
   readonly heaps: [number, number, number][] = [];
 
   constructor(map: MapData, occupied: (x: number, z: number) => boolean, desktop: boolean) {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+    // rubbish that has lain in the dust: its colours gone dull, dirt on it (grime.ts)
+    const mat = grimeMat({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }, { dirt: 0.9, streak: 0, crack: 0, grain: 0.8, bump: 0.6, edge: 0 });
     const stainMat = new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: 0.6, transparent: true, opacity: 0.55, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -138,8 +141,8 @@ export class Litter {
     const PACKETS = [[0.72, 0.72, 0.75], [0.85, 0.65, 0.12], [0.75, 0.15, 0.12], [0.9, 0.45, 0.1], [0.2, 0.5, 0.25], [0.2, 0.3, 0.7], [0.9, 0.88, 0.82]];
     const PAPER = [[0.78, 0.76, 0.7], [0.7, 0.68, 0.62], [0.82, 0.8, 0.74], [0.6, 0.55, 0.45]];
     const kinds: Record<string, Kind> = {
-      bag: { geo: crumple(0.16, 1, 0.45, 0.85, 0.11), colors: BAGS, far: 90 },
-      bag2: { geo: crumple(0.11, 1.2, 0.5, 0.7, 0.57), colors: BAGS, far: 70 },
+      bag: { geo: crumple(0.13, 1.1, 0.3, 0.85, 0.11), colors: BAGS, far: 90 },
+      bag2: { geo: crumple(0.09, 1.3, 0.34, 0.7, 0.57), colors: BAGS, far: 70 },
       wrapper: { geo: sheet(0.17, 0.11, 0.015), colors: PACKETS, far: 55 },
       paper: { geo: sheet(0.3, 0.22, 0.03), colors: PAPER, far: 80 },
       bottle: { geo: white(new THREE.CylinderGeometry(0.035, 0.035, 0.24, 7).rotateZ(Math.PI / 2).translate(0, 0.035, 0)), colors: [[0.7, 0.8, 0.85], [0.55, 0.75, 0.6], [0.8, 0.82, 0.84]], far: 60 },
@@ -159,7 +162,10 @@ export class Litter {
       const s = scale * (0.8 + R() * 0.45);
       _s.set(s, s, s);
       _p.set(x, y, z);
-      placed[kind].push({ m: new THREE.Matrix4().compose(_p, _q, _s), c: k.colors[Math.floor(R() * k.colors.length)] });
+      // sun and dust: each piece's colour faded toward the dust's, some nearly all the way
+      const c0 = k.colors[Math.floor(R() * k.colors.length)], f = kind === 'heap' || kind === 'stain' ? 0 : 0.25 + hash2(x * 13.7, z * 7.3) * 0.45;   // (not from R: the layout stays as it was)
+      const l = (c0[0] + c0[1] + c0[2]) / 3;
+      placed[kind].push({ m: new THREE.Matrix4().compose(_p, _q, _s), c: c0.map((v, i) => v + ((l * 0.55 + 0.45 * [0.6, 0.54, 0.44][i]) - v) * f) });
     };
     // what a loose piece is: mostly bags and packets, then paper, cups and kulhads, the odd bottle
     const LOOSE: [string, number][] = [['bag', 0.2], ['bag2', 0.17], ['wrapper', 0.27], ['paper', 0.12], ['kulhad', 0.09], ['cup', 0.08], ['bottle', 0.07]];

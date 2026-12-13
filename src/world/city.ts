@@ -524,6 +524,60 @@ function addBuilding(m: MeshBuilder, poly: P2[], base: number, h: number, col: T
       q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0]);
     }
   }
+  // --- the roofline is not a ruled line: what people build on their roofs --------------------------------
+  // an upright block on the roof, x0..x1 by z0..z1, y0 to y1: `e` its facade mode, uv in metres round it
+  const block = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, e: number[], cc: THREE.Color, topE = e) => {
+    const side = (ax: number, az: number, bx: number, bz: number, nrm: V3, u0: number) => {
+      const L = Math.hypot(bx - ax, bz - az), v1 = y1 - y0;
+      m.tri([ax, y0, az], [bx, y0, bz], [bx, y1, bz], nrm, cc, [u0, 0], [u0 + L, 0], [u0 + L, v1], e, sign);
+      m.tri([ax, y0, az], [bx, y1, bz], [ax, y1, az], nrm, cc, [u0, 0], [u0 + L, v1], [u0, v1], e, sign);
+    };
+    const W = x1 - x0, D = z1 - z0;
+    side(x0, z1, x1, z1, [0, 0, 1], 0);
+    side(x1, z1, x1, z0, [1, 0, 0], W);
+    side(x1, z0, x0, z0, [0, 0, -1], W + D);
+    side(x0, z0, x0, z1, [-1, 0, 0], 2 * W + D);
+    m.tri([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [0, 1, 0], cc, [x0, z0], [x1, z0], [x1, z1], topE, sign);
+    m.tri([x0, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], cc, [x0, z0], [x1, z1], [x0, z1], topE, sign);
+  };
+  const [rcx, rcz] = centroid(poly);
+  if (!arcade) {
+    // a room added on the roof years later, in bare brick, never plastered: off to one side of the roof
+    if (area > 70 && H(91) < 0.42 && !kept) {
+      const sx = 3 + H(92) * 2.6, sz = 3 + H(93) * 2.2, rh = floorH * 0.95;
+      for (let k = 0; k < 8; k++) {
+        const ang = (Math.floor(H(94) * 8) + k) * Math.PI / 4, d = 3.6 + H(96 + k) * 3;
+        const ox = rcx + Math.cos(ang) * d, oz = rcz + Math.sin(ang) * d;
+        const fits = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].every(([ax, az]) => pointInPoly(ox + ax * (sx / 2 + 0.5), oz + az * (sz / 2 + 0.5), poly));
+        if (!fits) continue;
+        const keep = m.fx;
+        m.fx = [3, 0, 0, 2];
+        block(ox - sx / 2, ox + sx / 2, oz - sz / 2, oz + sz / 2, top, top + rh, [0, 1, seed, 0], col, [0, 0, seed, 0]);
+        m.fx = keep;
+        break;
+      }
+    }
+    // the next floor's columns left standing above the roof, their rusty bars out of the top: at the corners
+    if (parapet && H(95) < 0.5 && !kept) {
+      const rust = new THREE.Color(0.16, 0.09, 0.055), stub = [0, 2, seed, 0];
+      let put = 0;
+      for (let i = 0; i < n && put < 6; i++) {
+        const prev = poly[(i + n - 1) % n], cur = poly[i], next = poly[(i + 1) % n];
+        if (Math.hypot(next[0] - cur[0], next[1] - cur[1]) < 2.5 || Math.hypot(prev[0] - cur[0], prev[1] - cur[1]) < 2.5) continue;
+        // in from the corner, toward the roof's middle
+        const tx = rcx - cur[0], tz = rcz - cur[1], tl = Math.hypot(tx, tz) || 1;
+        const x = cur[0] + (tx / tl) * 0.45, z = cur[1] + (tz / tl) * 0.45;
+        if (!pointInPoly(x, z, poly)) continue;
+        const hh = parapet + 0.25 + H(120 + i) * 0.7, y1 = top + hh;
+        block(x - 0.13, x + 0.13, z - 0.13, z + 0.13, top, y1, stub, trimCol);
+        for (const [bx, bz] of [[-0.07, -0.07], [0.07, -0.07], [0.07, 0.07], [-0.07, 0.07]]) {
+          const lean = (H(140 + i + bx * 9) - 0.5) * 0.02;
+          block(x + bx - 0.012 + lean, x + bx + 0.012 + lean, z + bz - 0.012, z + bz + 0.012, y1, y1 + 0.35 + H(160 + i + bz * 7) * 0.45, stub, rust);
+        }
+        put++;
+      }
+    }
+  }
   const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
   const roof = [0, 0, seed, 0];
   for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(contour, [])) {

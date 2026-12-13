@@ -84,6 +84,21 @@ vec2 fSlope = vec2(0.0);       // the photographs' normal (its slope across the 
   vec3 dBr = sCol(sBrick, sBrickM, vFUv, 1.0, 1.0);
   vec2 nBr = sNor(sBrickN, vFUv, 1.0);
   float fwx = fwidth(vFUv.x), fwy = fwidth(vFUv.y);
+  // a window is set back in its wall: looking at it from the side or from below, what is seen through the opening is
+  // shifted (fPar, in metres of wall, for a pane 14 cm in), and at its edge the reveal shows. The wall's own directions
+  // (along it, up it) from how its uv and the view position change across the screen.
+  vec2 fPar = vec2(0.0);
+  {
+    vec3 gN = normalize(vNormal);
+    vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition);
+    vec2 du1 = dFdx(vFUv), du2 = dFdy(vFUv);
+    vec3 p2 = cross(dp2, gN), p1 = cross(gN, dp1);
+    vec3 T = p2 * du1.x + p1 * du2.x, B = p2 * du1.y + p1 * du2.y;
+    float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+    vec3 V = normalize(vViewPosition);
+    fPar = -0.14 * vec2(dot(V, T * inv), dot(V, B * inv)) / max(dot(V, gN), 0.3);
+    fPar *= 1.0 - smoothstep(0.02, 0.06, fwy);                    // (far off: not worth it, and it would only shimmer)
+  }
   float fine = 1.0 - smoothstep(0.012, 0.035, fwy);     // fade fine patterns (shutter ribs, grilles) with distance
   float fineX = 1.0 - smoothstep(0.03, 0.09, fwx);
   if (vFacade.y > 0.5) {
@@ -259,14 +274,24 @@ vec2 fSlope = vec2(0.0);       // the photographs' normal (its slope across the 
         col = vec3(0.07, 0.08, 0.09);
         if (fract(fu * 10.0) < 0.12 || fract(fv * 8.0) < 0.1) col = mix(col, vec3(0.2, 0.2, 0.19), fineX); // grille
       }
+    } else if (inBalc && fu > 0.18 && fu < 0.82 && fv > 0.03 && fv < 0.82
+               && (fu + fPar.x / bay < 0.18 || fu + fPar.x / bay > 0.82 || fv + fPar.y / floorH > 0.82)) {
+      col *= fv + fPar.y / floorH > 0.82 ? 0.5 : 0.66;          // the doorway's reveal: its head in shadow, its side
     } else if (inBalc && fu > 0.18 && fu < 0.82 && fv > 0.03 && fv < 0.82) {
+      fu += fPar.x / bay; fv = max(fv + fPar.y / floorH, 0.031);
       // balcony door: painted frame, two glass leaves, grille
       bool frame = fu < 0.22 || fu > 0.78 || fv > 0.78 || abs(fu - 0.5) < 0.014;
       col = frame ? vec3(0.28, 0.2, 0.12) : mix(vec3(0.03, 0.035, 0.04), vec3(0.22, 0.26, 0.3), smoothstep(0.1, 0.78, fv) * 0.55);
       if (!frame) fRough = 0.15;
       if (!frame && fract(fv * 9.0) < 0.07) col = mix(col, vec3(0.16, 0.14, 0.12), fine);
       col *= 1.0 - 0.4 * smoothstep(0.7, 0.78, fv);
+    } else if (fu > 0.28 && fu < 0.72 && fv > 0.3 && fv < 0.76
+               && (fu + fPar.x / bay < 0.28 || fu + fPar.x / bay > 0.72 || fv + fPar.y / floorH < 0.3 || fv + fPar.y / floorH > 0.76)) {
+      // the window's reveal: the thickness of the wall, its head in shadow, the sill catching the light, a side half lit
+      float sv = fv + fPar.y / floorH;
+      col *= sv > 0.76 ? 0.5 : sv < 0.3 ? 1.12 : 0.68;
     } else if (fu > 0.28 && fu < 0.72 && fv > 0.3 && fv < 0.76) {
+      fu += fPar.x / bay; fv += fPar.y / floorH;
       float h = fhash(cell * 7.0 + fl * 13.0 + seed);
       // window recess: reveal shadow on top and one side (sun from the south-west)
       float reveal = max(smoothstep(0.7, 0.76, fv), smoothstep(0.32, 0.28, fu) * 0.6);

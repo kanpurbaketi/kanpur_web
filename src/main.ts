@@ -31,6 +31,7 @@ import { makeOccupancy, StreetDetail } from './world/streetDetail';
 import { Litter } from './world/litter';
 import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
+import { loadSurfaces } from './world/surface';
 import { DAWN, DUSK, LightPool, NIGHT, onNightLevel, setNightLevel, updateGlow } from './world/night';
 import { LampPools, lampColor } from './world/lampPools';
 import { Controls, label } from './game/controls';
@@ -166,6 +167,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const t0 = performance.now();
   site.dress?.(map);
   if (home2) { clearHomeGround(map); clearEidgahRow(map); }   // (Srinivas's house and his lane stand there)
+  const surfaces = loadSurfaces();          // the photographed surfaces (ground, walls): in before the first frame
   const city = new City(map, site.clear?.(map) ?? null, site.ground?.(map) ?? null, site.city);
   if (params.has('debug')) Object.assign(window, { __city: city, __map: map });   // for test scripts
   scene.add(city.group);
@@ -422,6 +424,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   };
 
   // Blender-built props: traffic (buses, autos, e-rickshaws) and panipuri stalls. ?traffic=0 turns traffic off.
+  await surfaces;
   const traffic = params.get('traffic') === '0' ? null : await Traffic.create(map, desktop, route?.parking ?? []);
   if (traffic) {
     scene.add(traffic.group);

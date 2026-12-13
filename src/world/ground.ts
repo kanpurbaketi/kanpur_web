@@ -10,12 +10,16 @@ export const SURF = { concrete: 0, asphalt: 1, dirt: 2, grass: 3, paving: 4 } as
  * asphalt grain, repair patches, cracks and dust toward the kerb; dusty soil; patchy, sun-dried grass;
  * weathered concrete. Vertex colour stays the base tint, so all existing palettes still apply.
  */
+/** where the ground is cut away over the ponds (ponds.ts sets it): a mask over the rect (x0, z0, x1, z1) */
+export const pondMask = { tex: { value: null as THREE.Texture | null }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, on: { value: 0 } };
+
 export function makeGroundMaterial(): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.noiseTex = { value: noiseTexture() };
     Object.assign(sh.uniforms, surfaceSet('asphalt', 'dirt', 'grass', 'concrete'));
-    sh.uniforms.uWet = { value: 0 };     // dry (it was damp at night: the lamps showed in puddles all over the road)
+    sh.uniforms.uWet = { value: 0 };
+    sh.uniforms.gPond = pondMask.tex; sh.uniforms.gPondRect = pondMask.rect; sh.uniforms.gPondOn = pondMask.on;     // dry (it was damp at night: the lamps showed in puddles all over the road)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 varying vec3 vW;
@@ -29,6 +33,9 @@ vSurf = uv;`);
       .replace('#include <common>', `#include <common>
 uniform sampler2D noiseTex;
 uniform float uWet;
+uniform sampler2D gPond;
+uniform vec4 gPondRect;
+uniform float gPondOn;
 varying vec3 vW;
 varying vec3 vWN;
 varying vec2 vSurf;
@@ -37,6 +44,12 @@ ${SURFACE_GLSL}
 float gRough = 0.95;
 vec2 gSlope = vec2(0.0);      // the photographs' normal (its slope across the ground), for the light
 bool gFlat = true;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  // over a pond: no ground (its bed is below, ponds.ts)
+  if (gPondOn > 0.5 && vW.y < 0.3 && abs(vWN.y) > 0.5) {
+    vec2 pu = (vW.xz - gPondRect.xy) / (gPondRect.zw - gPondRect.xy);
+    if (pu.x > 0.0 && pu.y > 0.0 && pu.x < 1.0 && pu.y < 1.0 && texture2D(gPond, pu).r > 0.5) discard;
+  }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   int surf = int(floor(vSurf.x + 0.5));

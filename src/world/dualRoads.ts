@@ -612,6 +612,7 @@ function addPlants(group: THREE.Group, plants: [number, number, number, number][
     // in squares, each drawn only when in view and within 220 m
     const sq = splitInstances(im, 120);
     cullFar(sq, 220);
+    sq.userData.passable = true;   // plants: he brushes through them (autoSolid.ts)
     group.add(sq);
   });
 }

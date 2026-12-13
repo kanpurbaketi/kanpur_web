@@ -6,6 +6,8 @@ interface Seg {
   camH: number;   // the camera is stopped below this height (a railing is low for a walker, but the camera must not cross it)
   base: number;   // its foot (0 = the ground; a person standing on a gallery is in the way only of somebody up there)
   thin: boolean;  // a railing (bars, mesh): it stops a walker and the camera, not a bullet or a look through it
+  post: boolean;  // a post (a pole, a trunk): too slight to stop the camera, but a bullet hits it
+  water: boolean; // a pond's edge: it keeps people and vehicles out, not him (he wades in: ponds.ts)
 }
 
 /** how tall a walker is: something whose foot is above his head does not stop him */
@@ -25,12 +27,12 @@ export class CollisionWorld {
 
   constructor(map: MapData) {
     for (const b of map.buildings) if (!clearedForMela(map.area, b.pts)) this.addRing(b.pts, b.base + b.h);
-    for (const w of map.water) this.addRing(w.pts, 0.6); // can't walk into the lake
+    for (const w of map.water) this.addRing(w.pts, 0.6, false, 0.6, 0, false, false, undefined, true);   // the lakes: nobody walks or drives in but him
   }
 
   /** Square post (pillar, pole, tree trunk, a person who never moves) of half-size r, from `base` up to h. */
   addPost(x: number, z: number, r: number, h = 10, base = 0): void {
-    this.addRing([[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], h, r > 0.5, h, base);
+    this.addRing([[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], h, r > 0.5, h, base, false, true);
     // low enough to jump up on (from the ground, or from whatever it stands on: a table on the stage): it has a top
     if (h - base <= 1.7) {
       const t = { x0: x - r, x1: x + r, z0: z - r, z1: z + r, h };
@@ -46,6 +48,70 @@ export class CollisionWorld {
   /** `base`: where it starts (a railing up on a gallery: walkers below pass under it) */
   addWall(ring: P2[], h: number, cam = true, camH = h, thin = false, base = 0): void {
     this.addRing(ring, h, cam, camH, base, thin);
+  }
+
+  /**
+   * An outline fitted round a solid thing (autoSolid.ts), from `base` up to h; low enough (≤ 1.7 m) and he can get up on
+   * it (its top: the outline's bounds). Returns a switch: off while the thing is hidden or has moved.
+   */
+  addHull(ring: P2[], h: number, base: number): (on: boolean) => void {
+    const segs: Seg[] = [];
+    const wide = Math.max(...ring.map((p) => p[0])) - Math.min(...ring.map((p) => p[0])) > 1 || Math.max(...ring.map((p) => p[1])) - Math.min(...ring.map((p) => p[1])) > 1;
+    this.addRing(ring, h, wide, h, base, false, true, segs);
+    let top: { x0: number; x1: number; z0: number; z1: number; h: number } | null = null;
+    if (h - base <= 1.7) {
+      top = { x0: Math.min(...ring.map((p) => p[0])), x1: Math.max(...ring.map((p) => p[0])), z0: Math.min(...ring.map((p) => p[1])), z1: Math.max(...ring.map((p) => p[1])), h };
+      for (let cx = Math.floor(top.x0 / CELL); cx <= Math.floor(top.x1 / CELL); cx++) for (let cz = Math.floor(top.z0 / CELL); cz <= Math.floor(top.z1 / CELL); cz++) {
+        const k = this.key(cx, cz);
+        let l = this.tops.get(k);
+        if (!l) this.tops.set(k, (l = []));
+        l.push(top);
+      }
+    }
+    let was = true;
+    return (on) => {
+      if (on === was) return;
+      was = on;
+      for (const sg of segs) { sg.h = on ? h : -1e9; sg.camH = on ? h : -1e9; }
+      if (top) top.h = on ? h : -1e9;
+    };
+  }
+
+  /**
+   * Whether something standing in the box (x0..x1, z0..z1, from y0 up to y1) is already kept out by a wall: one runs
+   * through or close by it (within 0.15 m), or it is inside a closed outline (a building, a stall, a platform's sides).
+   */
+  covered(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number): boolean {
+    x0 -= 0.15; z0 -= 0.15; x1 += 0.15; z1 += 0.15;
+    const inside = (x: number, z: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+    const cross = (ax: number, az: number, rx: number, rz: number, s: Seg, open: boolean) => {
+      const sx = s.bx - s.ax, sz = s.bz - s.az, den = rx * sz - rz * sx;
+      if (Math.abs(den) < 1e-9) return false;
+      const t = ((s.ax - ax) * sz - (s.az - az) * sx) / den, u = ((s.ax - ax) * rz - (s.az - az) * rx) / den;
+      return t >= 0 && t <= 1 && u >= 0 && (open ? u < 1 : u <= 1);
+    };
+    for (const s of this.near(x0, z0, x1, z1)) {
+      if (s.h <= y0 + 0.05 || s.base >= y1) continue;
+      if (inside(s.ax, s.az) || inside(s.bx, s.bz)) return true;
+      if (cross(x0, z0, x1 - x0, 0, s, false) || cross(x1, z0, 0, z1 - z0, s, false) || cross(x1, z1, x0 - x1, 0, s, false) || cross(x0, z1, 0, z0 - z1, s, false)) return true;
+    }
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    let odd = 0;
+    for (const [dx, dz] of [[40, 0.37], [-0.41, 40], [-40, -0.29]]) {
+      let c = 0;
+      for (const s of this.near(Math.min(cx, cx + dx), Math.min(cz, cz + dz), Math.max(cx, cx + dx), Math.max(cz, cz + dz))) {
+        if (s.h <= y0 + 0.05 || s.base >= y1) continue;
+        if (cross(cx, cz, dx, dz, s, true)) c++;
+      }
+      if (c % 2) odd++;
+    }
+    return odd >= 2;
+  }
+
+  /** ways through that a piece of the world leaves on purpose (a door in a curtain): autoSolid.ts fits no outline over them */
+  readonly openings: { x0: number; x1: number; z0: number; z1: number }[] = [];
+  keepOpen(r: { x0: number; x1: number; z0: number; z1: number }, pad = 0.5): void {
+    this.openings.push({ x0: r.x0 - pad, x1: r.x1 + pad, z0: r.z0 - pad, z1: r.z1 + pad });
   }
 
   /** a wall taken away (as given to addWall: a sheet torn open) */
@@ -92,10 +158,11 @@ export class CollisionWorld {
     return (cx + 4096) * 8192 + (cz + 4096);
   }
 
-  private addRing(pts: P2[], h: number, cam = true, camH = h, base = 0, thin = false): void {
+  private addRing(pts: P2[], h: number, cam = true, camH = h, base = 0, thin = false, post = false, keep?: Seg[], water = false): void {
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length];
-      const s: Seg = { ax: a[0], az: a[1], bx: b[0], bz: b[1], h, cam, camH, base, thin };
+      const s: Seg = { ax: a[0], az: a[1], bx: b[0], bz: b[1], h, cam, camH, base, thin, post, water };
+      keep?.push(s);
       const x0 = Math.floor(Math.min(a[0], b[0]) / CELL), x1 = Math.floor(Math.max(a[0], b[0]) / CELL);
       const z0 = Math.floor(Math.min(a[1], b[1]) / CELL), z1 = Math.floor(Math.max(a[1], b[1]) / CELL);
       for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
@@ -117,11 +184,12 @@ export class CollisionWorld {
     return out;
   }
 
-  /** Push a circle (x, z, r) at foot height y out of walls. Returns corrected position. */
-  resolve(x: number, z: number, r: number, y: number): [number, number] {
+  /** Push a circle (x, z, r) at foot height y out of walls. Returns corrected position. `wader`: the lakes' edges let him in */
+  resolve(x: number, z: number, r: number, y: number, wader = false): [number, number] {
     for (let iter = 0; iter < 3; iter++) {
       let moved = false;
       for (const s of this.near(x - r, z - r, x + r, z + r)) {
+        if (wader && s.water) continue;
         if (y >= s.h - 0.5) continue; // standing on it, or high enough to clamber up (a jump onto a counter, a platform)
         if (y + HEAD <= s.base) continue; // it is up above (on a gallery)
         const dx = s.bx - s.ax, dz = s.bz - s.az;
@@ -168,7 +236,7 @@ export class CollisionWorld {
     let best = 1;
     const rx = x1 - x0, rz = z1 - z0;
     for (const s of this.near(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))) {
-      if (!s.cam || s.thin) continue;
+      if (s.thin || (!s.cam && !s.post)) continue;     // (railings' gaps, cloth, ropes, the map's invisible edge: through)
       const sx = s.bx - s.ax, sz = s.bz - s.az;
       const den = rx * sz - rz * sx;
       if (Math.abs(den) < 1e-9) continue;

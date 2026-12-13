@@ -32,6 +32,7 @@ export function makeWater(o: WaterOpts = {}): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: '#ffffff', roughness: 0.1, metalness: 0.02, transparent: true, side: o.both ? THREE.DoubleSide : THREE.FrontSide,
   });
+  mat.userData.passable = true;   // water: he goes in it (autoSolid.ts)
   const lin = (h: string) => new THREE.Color(h);
   const u = {
     wTime: clock,

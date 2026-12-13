@@ -9,13 +9,16 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { addSolids } from './world/solid';
+import { AutoSolid } from './world/autoSolid';
+import { Ponds, POND_LEVEL } from './world/ponds';
 import { CollisionWorld } from './player/collide';
 import { ADULT, Ramu, SRINIVAS, TEEN } from './player/ramu';
 import { Gun } from './player/gun';
 import { Daakus } from './game/daakus';
 import { melaPeople, population } from './world/figures';
 import { MissionBox } from './game/story/director';
-import { KUAN, MELA } from './world/melaSite';
+import { KUAN, MELA, STAGE_ENTRY } from './world/melaSite';
 import { Blood } from './world/blood';
 import { CROWD_MAX, loadSettings, onSettingsChange } from './game/settings';
 import { Stats, repairRs } from './game/stats';
@@ -189,7 +192,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   for (const [x, z] of city.pillars) world.addPost(x, z, 1.1);          // (the piers are 2.1 m round)
   world.addFloor((x, z) => FOOTPATHS.at(x, z) || null);           // up on the raised footpaths, not in them
   for (const [x, z, r] of detail.obstacles) world.addPost(x, z, r);
-  for (const [x, z, r] of litter.heaps) world.addPost(x, z, r * 0.75);
+  for (const [x, z, r] of litter.heaps) world.addPost(x, z, r * 0.75, 0.8);   // (a heap: knee-high)
   // Explore world: nobody about but the daakus (the mela, the well, the rides, the street vendors leave their people out)
   // (stage 2's world, Harsh Nagar, keeps its people and traffic: there are no daakus there)
   population.on = !(EXPLORE_N === 1 && !play);
@@ -202,6 +205,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const w of mela.rails) world.addWall(w.ring, w.h, w.camH > 0, w.camH, w.thin);
     for (const f of mela.floors) world.addFloor(f);
     for (const ring of mela.walls) world.addWall(ring, 3.4);
+    world.keepOpen(STAGE_ENTRY);   // the way in through the back of the stage's curtain (stage 1, part 2)
   }
   // the site's own structures (stage 2: Harsh Nagar's water tank, src/world/waterTank.ts)
   const built = site.build?.(map, { pillars: city.pillars }) ?? null;
@@ -221,6 +225,13 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const f of built.floors) world.addFloor(f);
     if (built.ganga) { const g = built.ganga, gh = built.ghat; world.ground = (x, z) => (gh?.land(x, z) ? 0 : g.heightAt(x, z)); }
   }
+  // the lakes and ponds: water he wades and swims in (ponds.ts), a bed under each, the ground cut away over it
+  const ponds = map.water.length ? new Ponds(map.water.map((w) => w.pts)) : null;
+  if (ponds) {
+    scene.add(ponds.group);
+    const prev = world.ground;
+    world.ground = (x, z) => ponds.bedAt(x, z) ?? (prev ? prev(x, z) : 0);
+  }
   // years in the open for everything built of plain painted materials: the sites, the mela, the street's furniture (weather.ts)
   for (const g of [city.group, detail.group, mela?.group, built?.group]) if (g) weatherScene(g);
   // grass and weeds standing along the verges, the walls' feet and the open ground (not on a site's floors, nor in the river)
@@ -228,22 +239,29 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     const off = site.keepOff?.(), own = site.clear?.(map);       // (a site's own grounds: its paving, its lawns)
     const weeds = new Weeds(map, { occupied, desktop, keepOff: (x, z) => Math.abs(world.floorAt(x, z, 0.6)) > 0.06 || !!off?.(x, z, 'tree') || !!own?.(x, z)
       || (!!mela && x > MELA.x0 - 1 && x < MELA.x1 + 1 && z > MELA.z0 - 1 && z < MELA.z1 + 3) });   // (the mela's ground has its own grass, where its stalls and rides leave room)
+    weeds.group.userData.passable = true;   // (grass: through it)
     scene.add(weeds.group);
     if (params.has('debug')) Object.assign(window, { __weeds: weeds });
   }
-  // stage 3: he swims in the Ganga; under its surface the world goes murky green-brown, close
+  // he swims in the Ganga (stage 3) and in the lakes and ponds; under the surface the world goes murky green-brown, close
   let underwater: (() => void) | null = null;
-  if (built?.ganga) {
-    const g = built.ganga, fog = scene.fog as THREE.FogExp2, air = { c: fog.color.clone(), d: fog.density, bg: (scene.background as THREE.Color).clone() };
+  const inRiver = built?.ganga ? ((g, gh) => (x: number, z: number) => g.onRiver(x, z) && !gh?.land(x, z))(built.ganga, built.ghat) : null;
+  if (inRiver || ponds) {
+    const fog = scene.fog as THREE.FogExp2 | THREE.Fog;
+    const air = { c: fog.color.clone(), d: (fog as THREE.FogExp2).density ?? 0, near: (fog as THREE.Fog).near ?? 0, far: (fog as THREE.Fog).far ?? 0, bg: (scene.background as THREE.Color).clone() };
     const murk = new THREE.Color('#3b4633');
     let was = false;
     underwater = () => {
-      const p = camera.position, now = p.y < GANGA_LEVEL - 0.02 && g.onRiver(p.x, p.z);
+      const p = camera.position;
+      const now = (!!inRiver && p.y < GANGA_LEVEL - 0.02 && inRiver(p.x, p.z)) || (!!ponds && p.y < POND_LEVEL - 0.02 && ponds.on(p.x, p.z));
       if (now === was) return;
       was = now;
-      if (now) { air.c.copy(fog.color); air.d = fog.density; air.bg.copy(scene.background as THREE.Color); }   // (the air as it is now: the evening's)
-      fog.color.copy(now ? murk : air.c);
-      fog.density = now ? 0.16 : air.d;
+      const f = scene.fog as THREE.FogExp2 | THREE.Fog;
+      const ex = (f as THREE.FogExp2).isFogExp2 ? (f as THREE.FogExp2) : null, li = ex ? null : (f as THREE.Fog);
+      if (now) { air.c.copy(f.color); air.d = ex?.density ?? 0; air.near = li?.near ?? 0; air.far = li?.far ?? 0; air.bg.copy(scene.background as THREE.Color); }   // (the air as it is now: the evening's)
+      f.color.copy(now ? murk : air.c);
+      if (ex) ex.density = now ? 0.16 : air.d;
+      if (li) { li.near = now ? 0.5 : air.near; li.far = now ? 9 : air.far; }
       (scene.background as THREE.Color).copy(now ? murk : air.bg);
     };
   }
@@ -270,7 +288,10 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);
   scene.add(ramu.root);
   if (params.has('debug')) (window as unknown as { __ramu: Ramu }).__ramu = ramu;   // for test scripts
-  if (built?.ganga) { const g = built.ganga, gh = built.ghat; ramu.water = { level: GANGA_LEVEL, on: (x, z) => g.onRiver(x, z) && !gh?.land(x, z) }; }
+  if (inRiver || ponds) {
+    const atPond = () => !!ponds && ponds.on(ramu.position.x, ramu.position.z);
+    ramu.water = { get level() { return atPond() || !inRiver ? POND_LEVEL : GANGA_LEVEL; }, on: (x, z) => (!!inRiver && inRiver(x, z)) || (!!ponds && ponds.on(x, z)) };
+  }
   // Crowd size comes from the admin portal (admin.html); ?peds=N overrides it for testing.
   const forced = params.has('peds') ? Number(params.get('peds')) || 0 : null;
   // half on touch devices; stage 1's corridor is busier than a street (it is the way to the mela)
@@ -495,6 +516,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const [x, z, r, h] of queue.posts) world.addPost(x, z, r, h);
     if (params.has('debug')) (window as unknown as { __queue: GateQueue }).__queue = queue;
   }
+  // everything solid that the world's pieces tagged (trunks, the sites' things: solid.ts), wherever it stands; again now
+  // and then, for what a story puts down later
+  addSolids(scene, world);
+  let solidsAt = 0;
+  // ... and the rule for all the rest: whatever solid thing stands in a walker's way with no wall of its own gets an
+  // outline fitted round it (autoSolid.ts), worked out a few milliseconds a frame from the first frame on
+  const autoSolid = new AutoSolid(scene, world, [traffic?.group, peds.group, mela?.crowd.group, ramu.root, litter.group, keepers?.group, queue?.group, lampPools?.group]);
+  if (params.has('debug')) Object.assign(window, { __autoSolid: autoSolid });
   if (params.has('debug')) (window as unknown as { __vendors: Vendors }).__vendors = vendors;   // for test scripts
   console.log('props', { stalls: stalls.posts.length, traffic: !!traffic });
   ramu.yaw = spawnMode === 'shivaji' ? Math.PI                                    // facing south, through the gate
@@ -683,6 +712,8 @@ void main() {
     const real = Math.min(0.05, clock.getDelta());
     const dt = real * (director?.timeScale ?? 1);   // (a scene's slow motion)
     built?.update?.(dt);
+    if ((solidsAt += real) > 2) { solidsAt = 0; addSolids(scene, world); }
+    autoSolid.step(4, clock.elapsedTime);
     if (!fixed && ramu.punches !== punchesSeen) {
       punchesSeen = ramu.punches;
       const t = punchTarget();
@@ -730,7 +761,7 @@ void main() {
         [p.x, p.z] = peds.pushOut(p.x, p.z, 0.33, p.y);
         if (queue) [p.x, p.z] = queue.pushOut(p.x, p.z, 0.33);
         if (mela) [p.x, p.z] = mela.crowd.pushOut(p.x, p.z, 0.33, p.y);
-        [p.x, p.z] = world.resolve(p.x, p.z, 0.33, p.y);   // ... nor be pushed by them into a wall
+        [p.x, p.z] = world.resolve(p.x, p.z, 0.33, p.y, true);   // ... nor be pushed by them into a wall (a lake's edge is no wall to him)
       }
     }
     if (blood && !paused) blood.update(dt);

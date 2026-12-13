@@ -113,8 +113,8 @@ export class Ramu {
   private tools: LockTools | null = null;
   /** a cutscene has the camera: he does not move it (src/game/story/cutcam.ts does) */
   cinematic = false;
-  /** the surface of water he can swim in (stage 3: the Ganga, src/world/ganga.ts), and where it is; null: none */
-  water: { level: number; on: (x: number, z: number) => boolean } | null = null;
+  /** the surface of water he can swim in (the Ganga, ganga.ts; the lakes and ponds, ponds.ts) where he is, and where it is; null: none */
+  water: { readonly level: number; on: (x: number, z: number) => boolean } | null = null;
   /** in the water, swimming; `under`: dived under its surface */
   swimming = false;
   under = false;
@@ -395,7 +395,7 @@ export class Ramu {
     const t = (this.bailT += dt), p = this.root.position, m = this.model, A = this.actions;
     // carried on by the car's speed: little drag in the air, a lot once he is rolling on the ground
     this.bailV.multiplyScalar(Math.exp(-(t < LEAP ? 0.4 : t < LEAP + ROLL ? 2.2 : 9) * dt));
-    [p.x, p.z] = this.world.resolve(p.x + this.bailV.x * dt, p.z + this.bailV.y * dt, RADIUS, p.y);
+    [p.x, p.z] = this.world.resolve(p.x + this.bailV.x * dt, p.z + this.bailV.y * dt, RADIUS, p.y, true);
     const floor = this.world.floorAt(p.x, p.z, 0.5);
     const heading = m.rotation.y;
     if (t < LEAP) {
@@ -554,7 +554,7 @@ export class Ramu {
       this.grounded = true;
       if (this.jumpPhase === 2) { this.jumpPhase = 3; this.jumpT = 0; }   // down: the landing
     }
-    [p.x, p.z] = this.world.resolve(p.x, p.z, RADIUS, p.y);
+    [p.x, p.z] = this.world.resolve(p.x, p.z, RADIUS, p.y, true);
 
     // at a lock and not moving off: he steps over to it and turns to it
     const lp = this.lockPick;
@@ -647,7 +647,7 @@ export class Ramu {
       if (p.y < floor + 0.35) p.y = floor + 0.35;
       if (this.diveT > 0.7 && p.y > SURF - 0.05 && !down && (vy > 0 || dir.y >= 0)) { this.under = false; p.y = Math.min(p.y, SURF); }
     }
-    [p.x, p.z] = this.world.resolve(p.x, p.z, RADIUS, p.y);
+    [p.x, p.z] = this.world.resolve(p.x, p.z, RADIUS, p.y, true);
     // facing the way he swims; pitched with it under water (head down diving, up surfacing)
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (hs > 0.15) {

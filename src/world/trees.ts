@@ -7,6 +7,8 @@ import { leafTexture } from './textures';
 /** Shared wind clock; main.ts advances it every frame. */
 export const treeUniforms = { time: { value: 0 } };
 
+import type { Solid } from './solid';
+
 export type TreeSpot = [number, number, number, number?]; // x, z, 0..1 hash (variant, size, rotation, tint), the variant asked for (else from the hash)
 
 interface Variant {
@@ -94,6 +96,9 @@ ${SURFACE_GLSL}`).replace('#include <color_fragment>', `#include <color_fragment
       // in squares, each drawn only when in view, none past TREE_FAR (lost in the haze by then)
       const g = splitInstances(im, 100);
       cullFar(g, TREE_FAR);
+      // the trunk stops whoever walks into it (solid.ts: posts at its foot, the root flare's girth); the leaves do not
+      if (im === trunk) g.userData.solid = list.map(([x, z, h]): Solid => [x, z, Math.max(0.2, 0.27 * (v.girth ?? 1) * (0.8 + ((h * 7.31) % 1) * 0.55)), 12]);
+      else g.userData.passable = true;
       out.push(g);
     }
   });
@@ -267,5 +272,6 @@ export function makeShrubs(lumps: ShrubLump[]): THREE.Mesh | null {
   const m = new THREE.Mesh(mergeGeometries(parts)!, leafMaterial());
   m.castShadow = true;
   m.receiveShadow = true;
+  m.userData.passable = true;   // bushes: he brushes through them (autoSolid.ts)
   return m;
 }

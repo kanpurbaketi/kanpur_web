@@ -675,7 +675,7 @@ function posterMaterial(): THREE.MeshStandardMaterial {
 
 function makeWaterMaterial(): THREE.MeshStandardMaterial {
   // a pond: still, green with weed, small ripples
-  return makeWater({ deep: '#34432f', shallow: '#5d6645', flow: [0.06, 0.04], scale: 0.6 });
+  return makeWater({ deep: '#34432f', shallow: '#5d6645', flow: [0.06, 0.04], scale: 0.6, both: true });   // (seen from under it too: he swims in it)
 }
 
 function dashes(m: MeshBuilder, pts: P2[], y: number): void {

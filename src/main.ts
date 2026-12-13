@@ -33,6 +33,7 @@ import { treeUniforms } from './world/trees';
 import { MapData, project } from './world/types';
 import { loadSurfaces } from './world/surface';
 import { waterTime } from './world/water';
+import { weatherScene } from './world/weather';
 import { Weeds, weedWind } from './world/weeds';
 import { DAWN, DUSK, LightPool, NIGHT, onNightLevel, setNightLevel, updateGlow } from './world/night';
 import { LampPools, lampColor } from './world/lampPools';
@@ -220,10 +221,12 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     for (const f of built.floors) world.addFloor(f);
     if (built.ganga) { const g = built.ganga, gh = built.ghat; world.ground = (x, z) => (gh?.land(x, z) ? 0 : g.heightAt(x, z)); }
   }
+  // years in the open for everything built of plain painted materials: the sites, the mela, the street's furniture (weather.ts)
+  for (const g of [city.group, detail.group, mela?.group, built?.group]) if (g) weatherScene(g);
   // grass and weeds standing along the verges, the walls' feet and the open ground (not on a site's floors, nor in the river)
   {
-    const off = site.keepOff?.();
-    const weeds = new Weeds(map, { occupied, desktop, keepOff: (x, z) => Math.abs(world.floorAt(x, z, 0.6)) > 0.06 || !!off?.(x, z, 'tree') });
+    const off = site.keepOff?.(), own = site.clear?.(map);       // (a site's own grounds: its paving, its lawns)
+    const weeds = new Weeds(map, { occupied, desktop, keepOff: (x, z) => Math.abs(world.floorAt(x, z, 0.6)) > 0.06 || !!off?.(x, z, 'tree') || !!own?.(x, z) });
     scene.add(weeds.group);
     if (params.has('debug')) Object.assign(window, { __weeds: weeds });
   }
@@ -245,12 +248,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   const landmarks = new Landmarks(map);
   scene.add(landmarks.group);
+  weatherScene(landmarks.group);
   for (const [x, z, r] of landmarks.posts) world.addPost(x, z, r);
   for (const ring of landmarks.walls) world.addWall(ring, 6);
   // stage 1: Ramu can only reach the way from the Shivaji Putla gate to the mela (walls, barricades, an invisible edge behind them)
   const route = site.mela ? new Stage1Route(map, NIGHT ? lightPool : null) : null;
   if (route) {
     scene.add(route.group);
+    weatherScene(route.group);
     for (const [x, z, r, h] of route.posts) world.addPost(x, z, r, h);
     for (const [ring, h] of route.walls) world.addWall(ring, h, true, 2.6);
     world.addWall(CORRIDOR, 80, false);

@@ -931,7 +931,7 @@ export class AtalGhat {
     tex.anisotropy = 8;
     const W = u1 - u0, D = v1 - v0;
     tex.repeat.set(W / 6, D / 6);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), grimeMat({ map: tex, roughness: 0.88 }, { dirt: 0.5, streak: 0, crack: 0.55, grain: 0.25, bump: 1.2 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), grimeMat({ map: tex, roughness: 0.88 }, { dirt: 0.85, streak: 0, crack: 0.7, grain: 0.6, bump: 1.2 }));
     const [x0, z0] = this.at((u0 + u1) / 2, (v0 + v1) / 2);
     m.position.set(x0, 0.06, z0);
     m.rotation.set(-Math.PI / 2, this.ry, 0, 'YXZ');

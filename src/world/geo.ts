@@ -24,8 +24,18 @@ export function softBox(sx: number, sy: number, sz: number, edge?: number): THRE
   if (e < 0.012) return new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
   const X = sx / 2, Y = sy / 2, Z = sz / 2;
   // each corner's three points: on its x face, its y face, its z face
+  // worn, not machined: every corner's chamfer its own (0.55x to 1.6x), a different wear along each of its three edges,
+  // by the box's size (so the same box is always the same); here and there a corner knocked right off
+  const seed = sx * 12.9898 + sy * 78.233 + sz * 37.719;
+  const W = (a: number, b: number, c: number, k: number) => {
+    const h = rnd(seed + (a + 1) * 1.7 + (b + 1) * 3.1 + (c + 1) * 5.3 + k * 0.37);
+    const chip = rnd(seed * 1.3 + a * 2.1 + b * 4.7 + c * 9.1) < 0.1 ? 2.2 : 1;
+    return Math.min(e * (0.55 + 1.05 * h) * chip, thin * 0.3);
+  };
   const P = (a: number, b: number, c: number, f: number): number[] =>
-    f === 0 ? [a * X, b * (Y - e), c * (Z - e)] : f === 1 ? [a * (X - e), b * Y, c * (Z - e)] : [a * (X - e), b * (Y - e), c * Z];
+    f === 0 ? [a * X, b * (Y - W(a, b, c, 1)), c * (Z - W(a, b, c, 2))]
+      : f === 1 ? [a * (X - W(a, b, c, 3)), b * Y, c * (Z - W(a, b, c, 4))]
+        : [a * (X - W(a, b, c, 5)), b * (Y - W(a, b, c, 6)), c * Z];
   const pos: number[] = [], nor: number[] = [];
   const poly = (pts: number[][]) => {
     const [p0, p1, p2] = pts;

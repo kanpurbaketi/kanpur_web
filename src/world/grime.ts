@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SURFACE_GLSL, surfaceDecl, surfaceSet } from './surface';
 import { noiseTexture } from './textures';
 
 export interface Grime {
@@ -38,6 +39,7 @@ export function grimeMat(params: THREE.MeshStandardMaterialParameters, o: Grime 
     gBrick: { value: o.brick ? 1 : 0 },
     gBump: { value: o.bump ?? 1 },
     gEdge: { value: o.edge ?? 0.6 },
+    ...surfaceSet('concrete', 'brick'),
   };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -60,6 +62,8 @@ uniform sampler2D gTex;
 uniform float gDirt, gStreak, gCrack, gWater, gGrain, gBrick, gBump, gEdge;
 varying vec3 gW;
 varying vec3 gN;
+${surfaceDecl('concrete', 'brick')}
+${SURFACE_GLSL}
 // the surface's height (m) at p, for the bumps: pits and swells, the grit, the mortar's joints sunk in
 float gHeight(vec2 p) {
   float h = texture2D(gTex, p / 2.7 + 0.31).g * 0.0035 + texture2D(gTex, p / 0.9 + 0.7).r * 0.003 + texture2D(gTex, p / 0.23 + 0.11).r * 0.0024;
@@ -79,15 +83,14 @@ float gHeight(vec2 p) {
   float mid = texture2D(gTex, p / 2.7 + 0.31).g;
   float fine = texture2D(gTex, p / 0.9 + 0.7).r;
   if (gBrick > 0.5) {
-    // courses of 7.5 cm, bricks 23 cm long, every other course half a brick on; the mortar pale, each brick its own red
     vec2 q = isFlat ? p * vec2(1.0, 3.0) : p;
-    float row = floor(q.y / 0.075);
-    float bx = q.x / 0.23 + mod(row, 2.0) * 0.5;
-    vec2 f = vec2(fract(bx), fract(q.y / 0.075));
-    float mortar = max(step(f.x, 0.05), step(f.y, 0.14));
-    float h = fract(sin(dot(vec2(floor(bx), row), vec2(12.9898, 78.233))) * 43758.5453);
-    vec3 bc = mix(vec3(0.50, 0.22, 0.15), vec3(0.70, 0.38, 0.25), h) * (0.85 + 0.3 * fine);
-    diffuseColor.rgb = pow(mix(bc, vec3(0.64, 0.6, 0.53), mortar), vec3(2.2));
+    // the bricks themselves from the photograph (surface.ts: a metre to its tile, thirteen courses), over a brick red
+    sMix = 0.0;
+    diffuseColor.rgb = pow(vec3(0.6, 0.31, 0.21), vec3(2.2)) * sCol(sBrick, sBrickM, q * vec2(1.0, 1.0 / 0.975), 1.0, 1.0) * (0.92 + 0.16 * fine);
+  } else {
+    // old stone, plaster, concrete: the photograph's grit and stains (its light and dark) under the colour
+    sMix = smoothstep(0.3, 0.7, big);
+    diffuseColor.rgb *= mix(vec3(1.0), sCol(sConcrete, sConcreteM, p, 2.6, 0.0), 0.3 + 0.5 * gGrain);
   }
   // dirt: dark, a little brown, in patches (on floors more than on walls)
   float d = smoothstep(0.42, 0.85, big * 0.7 + mid * 0.45) * gDirt * (isFlat ? 1.0 : 0.6);

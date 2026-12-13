@@ -297,8 +297,9 @@ vec2 fSlope = vec2(0.0);       // the photographs' normal (its slope across the 
     // roof: stained concrete with dark damp patches and moss toward the edges
     col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.0, 0.97, 0.92), col, 0.12);   // bare concrete, not painted
     col *= 0.62 * (0.9 + 0.2 * rn.r) * dPl;
-    col = mix(col, vec3(0.08, 0.08, 0.07), smoothstep(0.6, 0.85, rn.b) * 0.5);
-    col = mix(col, vec3(0.1, 0.12, 0.06), smoothstep(0.75, 0.9, rn.g) * 0.4);
+    // (the damp and the moss by the large noise too: a big roof does not repeat its stains every few metres)
+    col = mix(col, vec3(0.08, 0.08, 0.07), smoothstep(0.58, 0.8, rn.b * 0.45 + bn.b * 0.55) * 0.5);
+    col = mix(col, vec3(0.1, 0.12, 0.06), smoothstep(0.68, 0.84, rn.g * 0.45 + bn.g * 0.55) * 0.4);
   }
   if (fRough < 0.7 || mode >= 3) fSlope = vec2(0.0);              // glass, steel, canvas: not plaster
   diffuseColor.rgb = col;

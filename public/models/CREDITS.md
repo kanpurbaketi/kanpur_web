@@ -48,3 +48,9 @@ licence still to be filled in):
 |---|---|---|---|
 | mug.glb | [Soviet Enamel Mug](https://sketchfab.com/3d-models/soviet-enamel-mug-15418a900807467495ea46f574effd20) (assets/common_assets/soviet_enamel_mug.zip; tools/blender/build_props.py --only mug) | [Rusty-exe](https://sketchfab.com/dustyrusty) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) |
 | scooter.glb (its wheels) | [Worn Out Old School Vespa](https://sketchfab.com/3d-models/worn-out-old-school-vespa-358a77040c53419b9bb50c462a160e6f) (assets/common_assets/vespa.zip; tools/blender/vespa_wheels.py) | [Jakob_Forseth](https://sketchfab.com/Jakob_Forseth) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) |
+
+## Surface textures
+
+public/textures (asphalt, dirt, grass, concrete, plaster, brick: colour and normal maps) are from [Poly Haven](https://polyhaven.com)
+(asphalt_02, grass_path_2, sparse_grass, dirty_concrete, peeling_painted_wall, red_brick_03), CC0. tools/textures/fetch.mjs
+downloads and converts them.

@@ -46,6 +46,9 @@ const RANGE = 120;             // m a bullet carries
 const COOLDOWN = 0.32;         // s between shots (a revolver: as fast as the hammer comes back)
 const RECOIL = 0.16;           // radians the arm kicks up, easing back over a fraction of a second
 const SCARE = 70;              // m within which a shot sends people running
+const CURVE_SPEED = 55;        // m/s a curved bullet flies at (slow enough to watch it bend)
+const CURVE_PULL = 0.9;        // how far out along the first aim the curve is pulled, as a share of the range (it hooks in at the end)
+const CURVE_TUBE = 40, CURVE_RADIAL = 5;
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -104,6 +107,10 @@ export interface Targets {
   scare(x: number, z: number, r: number): void;
   /** not flesh (a bullet in the air): a hit sparks and rings off it, no blood */
   hard?: boolean;
+  /** a hard target that makes its own noise when hit (glass): no dust, no ricochet from the gun */
+  silent?: boolean;
+  /** the one of them nearest the line from `o` along `d`, whatever stands between (the curved shot aims at it) */
+  pick?(o: THREE.Vector3, d: THREE.Vector3, max: number): { i: number; t: number; at: THREE.Vector3 } | null;
 }
 
 /**
@@ -182,6 +189,22 @@ export class Gun {
   private upper: { bone: THREE.Object3D; base: THREE.Quaternion; wrote: THREE.Quaternion }[] | null = null;
   private fingers: { bone: THREE.Bone; q: THREE.Quaternion }[] | null = null;
   private wasDrawn = false;
+  /**
+   * The curved shot (stage 4: Lallan bends his bullets). While on, the trigger does not fire when pressed: he holds it,
+   * swings the aim, and lets go. The bullet leaves along the way the crosshair pointed when the trigger went down and
+   * bends round to where it points when it is let go (a target near the crosshair's line counts even with something in
+   * front of it: Targets.pick). The path is drawn while the trigger is held.
+   */
+  curve = false;
+  /** the trigger went down (true) or was let go and the bullet is off (false): the story slows time for it */
+  onCurve: ((held: boolean) => void) | null = null;
+  /** a curved bullet stopped: on a target (true) or on a wall, the ground, nothing (false) */
+  onCurved: ((hit: boolean) => void) | null = null;
+  private drawFrom: THREE.Vector3 | null = null;
+  private wasHeld = false;
+  private arc: THREE.Mesh;
+  private arcEnd: THREE.Sprite;
+  private curved: { path: THREE.QuadraticBezierCurve3; len: number; s: number; prev: THREE.Vector3; mesh: THREE.Mesh; head: THREE.Sprite; fade: number; done: boolean }[] = [];
   /** what the shots have done (tests read it) */
   readonly tally = { shots: 0, hits: 0, kills: 0 };
 
@@ -214,6 +237,16 @@ export class Gun {
       for (const m of [streak, trail]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
       this.bullets.push({ streak, trail, from: new THREE.Vector3(), dir: new THREE.Vector3(), len: 0, t: TRAIL_LIFE, bare: false });
     }
+
+    this.arc = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#aeeaff', transparent: true, opacity: 0.6, depthTest: false, depthWrite: false, fog: false }));
+    this.arc.frustumCulled = false;
+    this.arc.renderOrder = 19;
+    this.arc.visible = false;
+    this.arcEnd = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,255,255,1)', 'rgba(120,220,255,.8)'), depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+    this.arcEnd.scale.setScalar(0.28);
+    this.arcEnd.renderOrder = 19;
+    this.arcEnd.visible = false;
+    scene.add(this.arc, this.arcEnd);
 
     this.hud.id = 'weapon';
     this.cross.id = 'crosshair';
@@ -270,8 +303,11 @@ export class Gun {
     this.holder.add(m);
   }
 
+  /** put away for good (a story's quiet stretch): only his fists until it is unsealed */
+  sealed = false;
+
   choose(w: Weapon): void {
-    if (w === this.weapon) return;
+    if (w === this.weapon || (this.sealed && w !== 'fists')) return;
     this.weapon = w;
     if (w === 'revolver') void playSfx('cock', 0.8);
     this.drawHud();
@@ -289,6 +325,8 @@ export class Gun {
     const sk = r.skeleton;
     const drawn = this.weapon === 'revolver' && !!sk && !r.ride;
     r.armed = this.weapon === 'revolver' && !r.ride;
+    r.holdFire = this.curve && r.armed;
+    if (!drawn && this.drawFrom) this.dropCurve();
     this.holder.visible = drawn && !!this.model;
     document.body.classList.toggle('gun-out', r.armed && !r.cinematic);
     this.cross.classList.toggle('aim', r.aimHeld);
@@ -390,10 +428,133 @@ export class Gun {
     this.holder.quaternion.setFromRotationMatrix(_m);
 
     // shots
+    if (this.curve) { this.curving(dir); r.takeShots(); return; }
     const n = r.takeShots();
     if (n > 0 && this.cool <= 0) {
       if (this.rounds === 0) { void playSfx('cock', 0.5); this.cool = COOLDOWN; }
       else { this.fire(o, dir); if (this.rounds !== null) { this.rounds--; this.drawHud(); } }
+    }
+  }
+
+  /** the curved shot's trigger: held (the path drawn from the muzzle round to where the crosshair points now), let go (fired) */
+  private curving(dir: THREE.Vector3): void {
+    const r = this.ramu, held = r.fireHeld;
+    if (held && !this.wasHeld && !this.drawFrom && this.cool <= 0) {
+      if (this.rounds === 0) { void playSfx('cock', 0.5); this.cool = COOLDOWN; }
+      else { this.drawFrom = dir.clone(); this.onCurve?.(true); }
+    }
+    this.wasHeld = held;
+    if (!this.drawFrom) return;
+    // where it is to end: a target near the crosshair's line (seen or not), else the first thing the line meets
+    const o = this.rayStart(dir);
+    let target = this.aimPoint, near = Infinity;
+    for (const c of this.crowds) { const p = c.pick?.(o, dir, RANGE); if (p && p.t < near) { near = p.t; target = p.at; } }
+    const muzzle = this.holder.localToWorld(GUNS[this.kind].muzzle.clone());
+    const path = new THREE.QuadraticBezierCurve3(muzzle, muzzle.clone().addScaledVector(this.drawFrom, muzzle.distanceTo(target) * CURVE_PULL), target.clone());
+    if (held) {
+      this.arc.geometry.dispose();
+      this.arc.geometry = new THREE.TubeGeometry(path, 28, 0.012, 4, false);
+      this.arc.visible = true;
+      this.arcEnd.position.copy(target);
+      this.arcEnd.visible = true;
+      return;
+    }
+    this.dropCurve();
+    this.fireCurved(path);
+  }
+
+  /** the trigger's hold given up without a shot (the gun put away, a scene begun) */
+  private dropCurve(): void {
+    const was = !!this.drawFrom;
+    this.drawFrom = null;
+    this.arc.visible = this.arcEnd.visible = false;
+    if (was) this.onCurve?.(false);
+  }
+
+  private fireCurved(path: THREE.QuadraticBezierCurve3): void {
+    this.cool = COOLDOWN;
+    this.kick = 1;
+    this.shootT = AIM_CLIP_KICK;
+    this.tally.shots++;
+    if (this.rounds !== null) { this.rounds--; this.drawHud(); }
+    void playSfx('shot', 1);
+    const muzzle = path.v0;
+    this.flash.position.copy(muzzle);
+    this.flash.material.rotation = Math.random() * Math.PI;
+    this.flash.visible = true;
+    this.light.position.copy(muzzle);
+    this.light.intensity = 12;
+    this.flashT = 0.05;
+    for (const c of this.crowds) c.scare(this.ramu.position.x, this.ramu.position.z, SCARE);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, CURVE_TUBE, 0.011, CURVE_RADIAL, false),
+      new THREE.MeshBasicMaterial({ color: '#ffd889', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    mesh.frustumCulled = false;
+    mesh.geometry.setDrawRange(0, 0);
+    const head = new THREE.Sprite(this.flash.material.clone());
+    head.scale.setScalar(0.09);
+    this.scene.add(mesh, head);
+    this.curved.push({ path, len: path.getLength(), s: 0, prev: muzzle.clone(), mesh, head, fade: 0, done: false });
+  }
+
+  /** the curved bullets in flight: each a little further along its path, stopping at the first person, bottle, wall or floor */
+  private flyCurved(dt: number): void {
+    for (let k = this.curved.length - 1; k >= 0; k--) {
+      const b = this.curved[k];
+      if (b.done) {
+        b.fade += dt;
+        (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.85 * (1 - b.fade / TRAIL_LIFE));
+        if (b.fade >= TRAIL_LIFE) { this.scene.remove(b.mesh); b.mesh.geometry.dispose(); this.curved.splice(k, 1); }
+        continue;
+      }
+      const to = Math.min(b.len, b.s + CURVE_SPEED * dt);
+      let hit = false;
+      while (b.s < to && !b.done) {
+        const sn = Math.min(to, b.s + 0.35), p = b.path.getPointAt(sn / b.len, _v);
+        const d = _w.copy(p).sub(b.prev), l = d.length();
+        if (l < 1e-5) { b.s = sn; continue; }
+        d.divideScalar(l);
+        let tw = l, wall = false;
+        const f = this.world.fireLine(b.prev.x, b.prev.y, b.prev.z, p.x, p.y, p.z);
+        if (f < 1) { tw = f * l; wall = true; }
+        if (!wall && p.y <= this.world.floorAt(p.x, p.z, p.y + 0.4)) wall = true;
+        let best: { c: Targets; i: number; t: number; head: boolean } | null = null;
+        for (const c of this.crowds) { const h = c.shoot(b.prev, d, best ? best.t : tw); if (h) best = { c, i: h.i, t: h.t, head: h.head }; }
+        if (best) {
+          const end = b.prev.clone().addScaledVector(d, best.t);
+          this.strike(best.c, best.i, best.head, end, d.clone());
+          b.prev.copy(end); b.done = hit = true;
+        } else if (wall) {
+          const end = b.prev.clone().addScaledVector(d, tw);
+          this.puff(end);
+          if (Math.random() < 0.5) void playSfx('ricochet', 0.5);
+          b.prev.copy(end); b.done = true;
+        } else b.prev.copy(p);
+        b.s = sn;
+      }
+      if (b.s >= b.len) b.done = true;
+      b.mesh.geometry.setDrawRange(0, Math.ceil((b.s / b.len) * CURVE_TUBE) * CURVE_RADIAL * 6);
+      b.head.position.copy(b.prev);
+      if (b.done) { this.scene.remove(b.head); b.head.material.dispose(); this.onCurved?.(hit); }
+    }
+  }
+
+  /** a bullet travelling along `dir` arrives at `end` in person `i` of `crowd` */
+  private strike(crowd: Targets, i: number, head: boolean, end: THREE.Vector3, dir: THREE.Vector3): void {
+    if (crowd.hard) {
+      crowd.shot(i, dir, head);
+      if (!crowd.silent) { this.puff(end); void playSfx('ricochet', 1); }
+      else { this.tally.hits++; this.hitT = 0.25; }
+      return;
+    }
+    this.tally.hits++;
+    this.hitT = 0.25;
+    const what = crowd.shot(i, dir, head);
+    this.blood.spray(end, dir, head);
+    void playSfx('flesh', 0.9);
+    if (what === 'dead') {
+      this.tally.kills++;
+      // a pool under the body once it is down, spreading from the chest
+      this.blood.pool(() => crowd.chestOf(i, new THREE.Vector3()).addScaledVector(UP, -0.4), 1.1 + Math.random() * 0.5, 1.6);
     }
   }
 
@@ -460,19 +621,7 @@ export class Gun {
     for (const c of this.crowds) c.scare(this.ramu.position.x, this.ramu.position.z, SCARE);
     if (hit.crowd) {
       const crowd = hit.crowd, i = hit.i, head = hit.head;
-      const land = () => {
-        if (crowd.hard) { crowd.shot(i, dir, head); this.puff(end); void playSfx('ricochet', 1); return; }
-        this.tally.hits++;
-        this.hitT = 0.25;
-        const what = crowd.shot(i, dir, head);
-        this.blood.spray(end, dir, head);
-        void playSfx('flesh', 0.9);
-        if (what === 'dead') {
-          this.tally.kills++;
-          // a pool under the body once it is down, spreading from the chest
-          this.blood.pool(() => crowd.chestOf(i, new THREE.Vector3()).addScaledVector(UP, -0.4), 1.1 + Math.random() * 0.5, 1.6);
-        }
-      };
+      const land = () => this.strike(crowd, i, head, end, dir);
       // (taken by the bullet cam: it flies its own round, the streak would only blaze past the camera beside it)
       if (this.onHitting?.(crowd, i, muzzle, end, land, head)) shot.bare = true;
       else land();
@@ -525,6 +674,7 @@ export class Gun {
   }
 
   private effects(dt: number): void {
+    this.flyCurved(dt);
     if (this.flashT > 0 && (this.flashT -= dt) <= 0) { this.flash.visible = false; this.light.intensity = 0; }
     for (const f of this.flashes) if (f.t > 0 && (f.t -= dt) <= 0) f.s.visible = false;
     for (const b of this.bullets) {

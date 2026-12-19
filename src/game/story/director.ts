@@ -23,9 +23,9 @@ import { phoneVoice } from './phone';
  people end up, what is set) still happens. update(dt) runs every frame after Ramu's, while the game is not paused.
 */
 
-export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'lallan' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali' | 'daaku' | 'srinivas' | 'friend' | 'kid' | 'constable';
+export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'lallan' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali' | 'daaku' | 'srinivas' | 'friend' | 'kid' | 'constable' | 'pappu' | 'pappu_phone';
 /** heard through a phone (their recordings filtered as a phone line) */
-const ON_PHONE = new Set<Who>(['pa']);
+const ON_PHONE = new Set<Who>(['pa', 'pappu_phone']);
 
 /** a value, or one worked out again every frame (a hint that changes as he gets closer, a search area that shrinks) */
 type Live<T> = T | (() => T);

@@ -174,11 +174,17 @@ export class Ramu {
   clip(name: string): THREE.AnimationClip | undefined { return this.actions[name]?.getClip(); }
 
   get aimHeld(): boolean { return this.armed && this.enabled && !this.ride && (this.controls.held('aim', this.keys) || this.touchAim); }
+  /** the trigger is the gun's own business (the curved shot, src/player/gun.ts): pressing it queues no shot; the gun
+   reads `fireHeld` and fires when it is let go */
+  holdFire = false;
+  private touchFire = false;
+  /** the shoot key (or the touch FIRE button) is down */
+  get fireHeld(): boolean { return this.armed && this.enabled && !this.ride && (this.controls.held('punch', this.keys) || this.touchFire); }
 
   /** facing where the camera looks: aiming, or just after a shot */
   /** the gun down now (a cutscene): no more facing the last shot's aim */
   lowerGun(): void { this.aimHold = 0; }
-  get aimingPose(): boolean { return this.armed && !this.ride && !this.pose && (this.aimHeld || this.aimHold > 0); }
+  get aimingPose(): boolean { return this.armed && !this.ride && !this.pose && (this.aimHeld || this.aimHold > 0 || (this.holdFire && this.fireHeld)); }
 
   /** the camera's yaw and pitch (radians): where the crosshair points */
   get aimAngles(): { yaw: number; pitch: number } { return { yaw: this.yaw, pitch: this.pitch }; }
@@ -752,7 +758,7 @@ export class Ramu {
   private press(code: string): void {
     if (this.controls.matches('jump', code)) this.jumpQueued = true;
     if (this.controls.matches('punch', code)) {
-      if (this.armed) { if (this.enabled) { this.shots++; this.aimHold = 2.5; } } else this.punchQueued = true;
+      if (this.armed) { if (this.enabled) { if (!this.holdFire) this.shots++; this.aimHold = 2.5; } } else this.punchQueued = true;
     }
     if (this.controls.matches('use', code) && this.enabled) this.onUse?.();
     if (this.controls.matches('lights', code) && this.enabled) this.onKey?.('lights', true);
@@ -877,12 +883,13 @@ export class Ramu {
     const fireBtn = (b: HTMLElement | null) => {
       if (!b) return;
       let id = -1, fx = 0, fy = 0, timer = 0;
-      const shoot = () => { if (this.enabled) { this.shots++; this.aimHold = 2.5; } };
+      const shoot = () => { if (this.enabled) { if (!this.holdFire) this.shots++; this.aimHold = 2.5; } };
       b.addEventListener('touchstart', (e) => {
         const t = e.changedTouches[0];
         if (id >= 0 || !t) return;
         id = t.identifier; fx = t.clientX; fy = t.clientY;
         b.classList.add('held');
+        this.touchFire = true;
         if (this.armed) { shoot(); timer = window.setInterval(() => { if (this.armed) shoot(); }, 340); }
         else this.punchQueued = true;
         e.preventDefault();
@@ -900,6 +907,7 @@ export class Ramu {
         id = -1;
         clearInterval(timer);
         b.classList.remove('held');
+        this.touchFire = false;
         e.preventDefault();
       };
       b.addEventListener('touchend', up);

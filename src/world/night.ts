@@ -14,7 +14,9 @@ const q = new URLSearchParams(location.search);
 const STAGE2 = q.get('stage') === '2' || (!q.has('stage') && q.get('explore') === '2');
 /** stage 3 (Srinivas at Atal Ghat) plays in the evening, the sun just setting */
 const STAGE3 = q.get('stage') === '3' || (!q.has('stage') && q.get('explore') === '3');
-export const NIGHT = q.get('time') !== 'day' && !STAGE2 && !STAGE3;
+/** stage 4 (Lallan and Pappu at the ruined cinema) plays by day, in the morning */
+const STAGE4 = q.get('stage') === '4';
+export const NIGHT = q.get('time') !== 'day' && !STAGE2 && !STAGE3 && !STAGE4;
 /** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
 export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';
 export const nightUniform = { value: NIGHT ? 1 : 0 };

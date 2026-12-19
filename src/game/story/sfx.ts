@@ -17,17 +17,17 @@
 let ctx: AudioContext | null = null;
 export const audio = (): AudioContext => (ctx ??= new AudioContext());
 
-export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock' | 'screams' | 'whistle' | 'blast' | 'fuse';
+export type Sfx = 'stomach' | 'applause' | 'boo' | 'thud' | 'punch' | 'shot' | 'flesh' | 'ricochet' | 'cock' | 'screams' | 'whistle' | 'blast' | 'fuse' | 'glass';
 
 /** the recordings of each (a random one plays) */
 const FILES: Record<Sfx, string[]> = {
   stomach: ['stomach'], applause: ['applause'], boo: ['boo'], thud: ['thud'],
   punch: ['punch1', 'punch2', 'punch3', 'punch4'],
   shot: ['shot1', 'shot2'], flesh: ['flesh1', 'flesh2', 'flesh3'], ricochet: ['ricochet'], cock: ['cock'], screams: ['screams'],
-  whistle: ['whistle'], blast: ['blast'], fuse: ['fuse'],
+  whistle: ['whistle'], blast: ['blast'], fuse: ['fuse'], glass: ['glass'],
 };
 /** how loud each recording plays at volume 1 (they are loudness-matched; the crowds sit a little under the hits) */
-const GAIN: Record<Sfx, number> = { stomach: 0.9, applause: 0.8, boo: 0.8, thud: 0.8, punch: 0.7, shot: 0.9, flesh: 0.8, ricochet: 0.5, cock: 0.6, screams: 0.8, whistle: 0.5, blast: 1, fuse: 0.5 };
+const GAIN: Record<Sfx, number> = { stomach: 0.9, applause: 0.8, boo: 0.8, thud: 0.8, punch: 0.7, shot: 0.9, flesh: 0.8, ricochet: 0.5, cock: 0.6, screams: 0.8, whistle: 0.5, blast: 1, fuse: 0.5, glass: 0.8 };
 
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 function load(name: string): Promise<AudioBuffer | null> {
@@ -79,7 +79,33 @@ export async function playSfx(name: Sfx, volume = 1, secs = 3.5): Promise<void> 
   else if (name === 'whistle') whistle(volume);
   else if (name === 'blast') blast(volume);
   else if (name === 'fuse') fuse(volume, secs);
+  else if (name === 'glass') glass(volume);
   else thud(volume);
+}
+
+/** a bottle shot to bits (stage 4): a crack of bright noise, then a few high pings as the pieces land */
+function glass(volume: number): void {
+  const c = audio();
+  void c.resume();
+  const t0 = c.currentTime + 0.01;
+  const n = c.createBufferSource(), buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.35), c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
+  n.buffer = buf;
+  const hp = c.createBiquadFilter(), g = c.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 3200;
+  g.gain.value = 0.5 * volume;
+  n.connect(hp).connect(g).connect(c.destination);
+  n.start(t0);
+  for (let i = 0; i < 6; i++) {
+    const o = c.createOscillator(), og = c.createGain(), t = t0 + 0.02 + Math.random() * 0.28;
+    o.type = 'sine';
+    o.frequency.value = 2400 + Math.random() * 5200;
+    og.gain.setValueAtTime(0, t);
+    og.gain.linearRampToValueAtTime(0.09 * volume, t + 0.004);
+    og.gain.exponentialRampToValueAtTime(0.0005, t + 0.09 + Math.random() * 0.12);
+    o.connect(og).connect(c.destination);
+    o.start(t); o.stop(t + 0.25);
+  }
 }
 
 function boo(volume: number, dur: number): void {

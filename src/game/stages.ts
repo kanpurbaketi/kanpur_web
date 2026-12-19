@@ -1,5 +1,5 @@
 /*
- The game's stages. Stages 1-3 are open to every player (api/_lib/users.ts OPEN_STAGES); the admin opens others for a player (admin.html → Players).
+ The game's stages. Stages 1-4 are open to every player (api/_lib/users.ts OPEN_STAGES); the admin opens others for a player (admin.html → Players).
  Only the built ones can be played: an unlocked stage that isn't built yet says so.
  Titles, descriptions and goals are i18n keys (stage.<n>.title / .desc / .goal).
 */
@@ -29,6 +29,8 @@ const BUILT: Record<number, Omit<Stage, 'n'>> = {
   2: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'lallan', rating: 18, steps: 12 },
   // stage 3: plans/14-stage3-srinivas.md (being built: Atal Ghat and the Ganga barrage, Srinivas the player)
   3: { built: true, area: 'atal_ghat', parts: ['atal_ghat', 'harsh_nagar'], player: 'srinivas', lead: 'srinivas', steps: 3 },
+  // stage 4: Lallan and Pappu at the ruined cinema (src/game/story/stage4.ts): Harsh Nagar by day, the pistol, the bullets he can curve
+  4: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'lallan', steps: 5 },
 };
 
 export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) => ({ n: i + 1, ...(BUILT[i + 1] ?? { built: false }) }));
@@ -56,4 +58,5 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
     { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' }, { from: 5, n: 3, key: 'm.s2.bips' }, { from: 6, n: 4, key: 'm.s2.barrier' }, { from: 7, n: 5, key: 'm.s2.gen2' }, { from: 8, n: 6, key: 'm.s2.save' }, { from: 9, n: 6, key: 'm.s2.arch' }, { from: 10, n: 7, key: 'm.s2.chase' }, { from: 11, n: 8, key: 'm.s2.stadium' }, { from: 12, n: 9, key: 'm.s2.pa' }, { from: 13, n: 9, key: 'm.s2.end' },
   ],
   3: [{ from: 1, n: 1, key: 'm.s3.kid', sub: 'test.s3.opening' }, { from: 2, n: 1, key: 'm.s3.kid' }, { from: 3, n: 2, key: 'm.s3.ride' }, { from: 4, n: 2, key: 'm.s3.ride', sub: 'test.s3.barrier' }, { from: 5, n: 2, key: 'm.s3.ride', sub: 'test.s3.sickle' }, { from: 6, n: 2, key: 'm.s3.ride', sub: 'test.s3.ramp' }, { from: 7, n: 2, key: 'm.s3.ride', sub: 'test.s3.thana' }, { from: 8, n: 3, key: 'm.s3.home' }],
+  4: [{ from: 1, n: 1, key: 'm.s4.stadium', sub: 'test.s4.opening' }, { from: 2, n: 1, key: 'm.s4.stadium' }, { from: 3, n: 2, key: 'm.s4.cinema' }, { from: 4, n: 3, key: 'm.s4.practice' }, { from: 5, n: 3, key: 'm.s4.practice', sub: 'test.s4.moving' }, { from: 6, n: 3, key: 'm.s4.practice', sub: 'test.s4.thrown' }, { from: 7, n: 4, key: 'm.s4.curve' }, { from: 8, n: 5, key: 'm.s4.home' }],
 };

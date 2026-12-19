@@ -43,6 +43,8 @@ export const SEATS: Record<string, Seat> = {
   scooter: { hips: [0, 0.9, -0.16], hands: { bars: [0.3, 1.0, 0.26], pivot: [0, 0.95, 0.38] }, feet: { rest: [0.14, 0.34, 0.14] }, bike: true },
   // behind him on its pillion seat (a story's passenger): the hands at the rider's waist, the feet on the footboard's back
   scooter_pillion: { hips: [0, 0.86, -0.58], hands: { bars: [0.17, 0.98, -0.3], pivot: [0, 0.95, 0.38] }, feet: { rest: [0.2, 0.33, -0.2] }, bike: true },
+  // behind him on a cycle's carrier (stage 4: Pappu): astride it, the hands at the rider's waist, the feet hanging clear of the wheel
+  cycle_pillion: { hips: [0, 0.9, -0.8], hands: { bars: [0.17, 1.12, -0.42], pivot: [0, 1.05, 0.39] }, feet: { rest: [0.2, 0.3, -0.52] }, bike: true },
   cycle: { hips: [0, 1.08, -0.3], hands: { bars: [0.25, 1.07, 0.24], pivot: [0, 1.05, 0.39] },
     feet: { pedals: [0, 0.32, -0.07], r: 0.17, x: 0.13, ratio: 0.355 * 2.4 }, bike: true },
   rickshaw: { hips: [0, 1.1, -0.04], hands: { bars: [0.2, 1.02, 0.53], pivot: [0, 1.0, 0.61] },

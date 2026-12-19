@@ -23,7 +23,7 @@ import { phoneVoice } from './phone';
  people end up, what is set) still happens. update(dt) runs every frame after Ramu's, while the game is not paused.
 */
 
-export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'lallan' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali' | 'daaku' | 'srinivas' | 'friend' | 'kid' | 'constable' | 'pappu' | 'pappu_phone';
+export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'lallan' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali' | 'daaku' | 'srinivas' | 'friend' | 'kid' | 'constable' | 'pappu' | 'pappu_phone' | 'wife' | 'chor1' | 'chor2';
 /** heard through a phone (their recordings filtered as a phone line) */
 const ON_PHONE = new Set<Who>(['pa', 'pappu_phone']);
 
@@ -73,7 +73,7 @@ export class Director {
   /** an offer on the use key, while `when()` holds and no scene runs (`key`: its i18n line, with {key}; it may change as he moves) */
   prompt: { key: Live<string>; when: () => boolean; act: () => void } | null = null;
 
-  constructor(camera: THREE.PerspectiveCamera, private ramu: Actorish & { cinematic: boolean }, private stage: number) {
+  constructor(readonly camera: THREE.PerspectiveCamera, private ramu: Actorish & { cinematic: boolean }, private stage: number) {
     this.cam = new CutCam(camera, ramu);
     this.box = new MissionBox();
     this.subs.onSkip = () => this.skip();

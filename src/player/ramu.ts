@@ -172,6 +172,13 @@ export class Ramu {
   /** the aim held (its key down), armed and on foot */
   /** one of his clips (by name), if the rig has it */
   clip(name: string): THREE.AnimationClip | undefined { return this.actions[name]?.getClip(); }
+  /** another clip for him, played by its name (a punch mirrored to the other hand); `once`: through once and held */
+  addClip(clip: THREE.AnimationClip, once = true): void {
+    if (!this.mixer || this.actions[clip.name]) return;
+    const a = this.mixer.clipAction(clip);
+    if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    this.actions[clip.name] = a;
+  }
 
   get aimHeld(): boolean { return this.armed && this.enabled && !this.ride && (this.controls.held('aim', this.keys) || this.touchAim); }
   /** the trigger is the gun's own business (the curved shot, src/player/gun.ts): pressing it queues no shot; the gun

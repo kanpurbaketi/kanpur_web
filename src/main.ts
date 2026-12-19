@@ -59,6 +59,8 @@ import { stage1 } from './game/story/stage1';
 import { stage2 } from './game/story/stage2';
 import { stage3 } from './game/story/stage3';
 import { stage4 } from './game/story/stage4';
+import { stage5 } from './game/story/stage5';
+import { atmGround } from './world/atmBooth';
 import { cinemaGround, clearCinemaGround } from './world/khandarCinema';
 import { siteOf } from './world/sites';
 import { LEVEL as GANGA_LEVEL } from './world/ganga';
@@ -113,6 +115,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const exploreArea = !play && EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.area ?? null : null;
   let AREA = (play ? partArea(play.stage, PART) : undefined) ?? exploreArea ?? params.get('area') ?? HOME;
   const home2 = play?.stage.n === 3 && PART === 2;     // stage 3's ride home
+  const s5 = play?.stage.n === 5;                      // stage 5: his house, and the ATM in Arya Nagar
   const s4 = play?.stage.n === 4;                      // stage 4: the family's house again, and the ruined cinema past the stadium
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
@@ -175,16 +178,16 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
 
   const t0 = performance.now();
   site.dress?.(map);
-  if (home2 || s4) { clearHomeGround(map); clearEidgahRow(map); }   // (Srinivas's house and his lane stand there)
+  if (home2 || s4 || s5) { clearHomeGround(map); clearEidgahRow(map); }   // (Srinivas's house and his lane stand there)
   if (s4) clearCinemaGround(map);
   const surfaces = loadSurfaces();          // the photographed surfaces (ground, walls): in before the first frame
   const siteClear = site.clear?.(map) ?? null;
-  const city = new City(map, s4 ? (x, z) => cinemaGround(x, z) || !!siteClear?.(x, z) : siteClear, site.ground?.(map) ?? null, site.city);
+  const city = new City(map, s4 ? (x, z) => cinemaGround(x, z) || !!siteClear?.(x, z) : s5 ? (x, z) => atmGround(x, z) || !!siteClear?.(x, z) : siteClear, site.ground?.(map) ?? null, site.city);
   if (params.has('debug')) Object.assign(window, { __city: city, __map: map });   // for test scripts
   scene.add(city.group);
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied0 = makeOccupancy(map);
-  const occupied = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : occupied0;   // (nothing of the street's on the cinema's plot, no weeds in Lallan's room)
+  const occupied = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : s5 ? (x: number, z: number) => occupied0(x, z) || atmGround(x, z) : occupied0;   // (nothing of the street's on the cinema's plot, no weeds in Lallan's room)
   const detail = new StreetDetail(map, occupied, site.keepOff?.());
   scene.add(detail.group);
   const litter = new Litter(map, occupied, desktop);
@@ -344,7 +347,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     spawn = [road.x + Math.cos(f) * 3, road.z - Math.sin(f) * 3];
   }
   if (home2) spawn = HOME_START;                        // on BS Park Lane, on his scooter (stage3c.ts)
-  if (s4) spawn = [HOME_DOOR[0], HOME_DOOR[1] - 1.9];   // in the lane outside the family's red door (stage4.ts)
+  if (s4 || s5) spawn = [HOME_DOOR[0], HOME_DOOR[1] - 1.9];   // in the lane outside the family's red door (stage4.ts)
   if (spawnMode === 'shivaji') spawn = SHIVAJI_START;   // by the statue, the Shivaji Putla gate ahead (the real start of stage 1)
   if (spawnMode === 'mela') spawn = [TEAR.x - 3.5, TEAR.z]; // in the alley outside the torn place in the cloth wall
   if (spawnMode === 'inside') spawn = [TEAR.x + 2.2, TEAR.z]; // the game starts in the mela, just past the tear (beside the stage entry)
@@ -354,7 +357,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     if (d < bd) [bd, best] = [d, p];
   }
   if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || (spawnMode === 'site' && !home2) || spawnMode === 'road') best = spawn;
-  const spawnY = spawnMode === 'site' && !home2 && !s4 ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
+  const spawnY = spawnMode === 'site' && !home2 && !s4 && !s5 ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
   ramu.position.set(best[0], spawnY, best[1]);
   if (spawnMode === 'road' && built?.paan) {     // along the road, not into the gumti (its counter faces the road)
     const f = built.paan.frontFace;
@@ -372,7 +375,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   document.body.append(chip.root);
   // the stage's story (src/game/story/): its cutscenes, lines and missions
   // (Explore world has one too: its mission's ambush and the bullet cam, src/game/story/explore.ts)
-  const director = play && play.stage.n <= 4 ? new Director(camera, ramu, play.stage.n) : EXPLORE && !play ? new Director(camera, ramu, 0) : null;
+  const director = play && play.stage.n <= 5 ? new Director(camera, ramu, play.stage.n) : EXPLORE && !play ? new Director(camera, ramu, 0) : null;
   director?.cam.attach(scene);                           // its key light for faces at night (dark until a shot)
   hud.onOpen = () => menu.openMap();                     // a click on the minimap: the big map, with the mission's way marked
   if (director && params.has('debug')) (window as unknown as { __director: Director }).__director = director;
@@ -937,6 +940,7 @@ void main() {
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
       if (home2) { void stage3Home(director, ramu, map, hooks, scene); return; }
       if (s4) { void stage4(director, ramu, map, hooks, scene, TEST_FROM); return; }
+      if (s5) { void stage5(director, ramu, map, hooks, scene, TEST_FROM); return; }
       if (play.stage.n === 3 && built?.ghat && built.barrage && built.ganga) { void stage3(director, ramu, built.ghat, built.barrage, built.ganga, map, hooks, TEST_FROM, built.thana ?? null); return; }
       if (play.stage.n === 2) { void stage2(director, ramu, map, built?.tank ?? null, built?.paan ?? null, built?.park ?? null, hooks, TEST_FROM); return; }
       const part = import.meta.env.DEV && params.has('debug') && mela ? params.get('part') : null;

@@ -328,6 +328,10 @@ export class Actor {
   has(name: string): boolean { return this.clips.has(name); }
   /** another rig's clip (the same skeleton, by its bones' names), played as `name` here */
   borrow(name: string, clip: THREE.AnimationClip): void { if (!this.clips.has(name)) this.clips.set(name, clip); }
+  /** one of its clips (to make another from: a mirrored punch) */
+  clip(name: string): THREE.AnimationClip | undefined { return this.clips.get(name); }
+  /** how fast what is playing now goes on (0: held where it is; a fight's blow slowed, or stopped for a lesson) */
+  rate(k: number): void { if (this.current) this.current.timeScale = k; }
 
   /** the action of clip `name`, made the first time it is wanted */
   private act(name: string): THREE.AnimationAction | null {

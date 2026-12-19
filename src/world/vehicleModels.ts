@@ -120,7 +120,7 @@ function cutStand(src0: THREE.BufferGeometry): [THREE.BufferGeometry, THREE.Buff
   for (let t = 0; t < pos.count; t += 3) {
     let x = 0, y = 0, z = 0;
     for (let k = 0; k < 3; k++) { x += pos.getX(t + k) / 3; y += pos.getY(t + k) / 3; z += pos.getZ(t + k) / 3; }
-    out[y < STAND.y && z > STAND.z0 && z < STAND.z1 && Math.abs(x) > STAND.x ? 1 : 0].push(t);
+    out[Math.abs(x) > STAND.x && z < STAND.z1 && ((y < STAND.y && z > STAND.z0) || (y < STAND.low && z > STAND.back)) ? 1 : 0].push(t);
   }
   return out.map((tris) => {
     const geo = new THREE.BufferGeometry();
@@ -133,7 +133,8 @@ function cutStand(src0: THREE.BufferGeometry): [THREE.BufferGeometry, THREE.Buff
   }) as [THREE.BufferGeometry, THREE.BufferGeometry];
 }
 /** where the stand is in the scooter's frame (m): below y, between z0 and z1, further than x from the middle */
-const STAND = { y: 0.2, z0: 0.04, z1: 0.33, x: 0.1 };
+/** (its legs lean back: their feet are behind z0, below `low`, as far back as `back`) */
+const STAND = { y: 0.2, z0: -0.02, z1: 0.33, x: 0.1, low: 0.14, back: -0.2 };
 
 /** a template's parts for one wheel: radius r, width w (m), its face outward (a right wheel turned round) */
 function fitWheel(parts: PBRPart[], t: Template, r: number, w: number, right: boolean, name: string): PBRPart[] {

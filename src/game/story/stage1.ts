@@ -78,6 +78,8 @@ export interface StoryBike {
   frame(out: THREE.Matrix4): THREE.Matrix4;
   /** knocked (a blast beside it): pushed sideways (`side` m/s, + to its left) and turned with it, its speed down to `keep` of it */
   knock(side: number, keep: number): void;
+  /** its damage kept to this at most (a story's own vehicle is never left with a dead engine) */
+  mend(max: number): void;
   /** its kind (the rider's seats) */
   readonly kind: string;
   /** off the road (a jump, scripted): lifted `lift` m and pitched `tilt` rad nose up; (0, 0) back on its wheels */

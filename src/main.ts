@@ -902,6 +902,7 @@ void main() {
             },
             frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
             knock(side: number, keep: number) { const b = v.sim; if (!b) return; b.vy += side; b.yaw += side * 0.35; b.vx *= keep; },
+            mend(max: number) { if (v.damage > max) v.damage = max; },
             air(lift: number, tilt: number) { v.lift = lift; v.tilt = tilt; },
             mount() { if (driving.car !== v) driving.board(v); },
             kind,

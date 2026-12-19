@@ -261,7 +261,7 @@ export class Driving {
     let text = '', story = false;
     if (this.car) {
       const dead = this.car.damage >= 100 ? t('drive.dead') : '';
-      text = this.w < 1 || this.leaving ? '' : Math.abs(this.car.v) < 0.5 ? t('drive.getOff', { key: this.key() }) + dead
+      text = this.w < 1 || this.leaving || this.ramu.cinematic ? '' : Math.abs(this.car.v) < 0.5 ? t('drive.getOff', { key: this.key() }) + dead
         : Math.abs(this.car.v) > BAIL_SPEED ? t('drive.bail', { key: this.key() }) : '';
     }
     else if (this.pick) {

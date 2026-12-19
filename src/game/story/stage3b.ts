@@ -6,7 +6,7 @@ import type { KohnaThana } from '../../world/kohnaThana';
 import type { Barrage } from '../../world/barrage';
 import type { MapData } from '../../world/types';
 import { DAAKU_RIG, Daakus } from '../daakus';
-import { makeActors } from '../../world/actors';
+import { makeActors, type Actor } from '../../world/actors';
 import { Bombs, FUSE } from '../../world/bombs';
 import type { Director } from './director';
 import { RoadPath } from './roadPath';
@@ -16,54 +16,80 @@ import { HandProp, findBone } from '../../world/handProp';
 import { ClipGuard } from '../hostages';
 import { gunInFist } from '../../player/gun';
 import { Blood } from '../../world/blood';
+import { Splashes } from '../../world/splash';
+import { LEVEL } from '../../world/ganga';
 import { playSfx } from './sfx';
 import { Bandage } from '../../world/bandage';
+import { AimThrow } from './aimThrow';
+import { isTouch } from '../../ui/mobile';
 import type { StoryBike, StoryHooks } from './stage1';
 
 /*
- Stage 3, mission 2 (plans/14-stage3-srinivas.md, beats 7-7.2): to the police, the boy behind him on his scooter.
-   the van goes  the masked men back in the Eeco, which drives off the barrage's south end; "Chalo beta, thane chalte hain"
-   get on        his old scooter at the ghat's parking: E to get on; the boy climbs on behind (the pillion seat: the rider's
-                 IK, rider.ts `scooter_pillion`: his hands at Srinivas's waist)
-   the ride      out of the gate, right onto the Ring Road, north round to the barrage, over it and on up the road. The
-                 Eeco comes after them from behind once they are on the road (it keeps 20-35 m back along the way: the
-                 roads' shortest path, roadPath.ts)
+ Stage 3, mission 2 (plans/14-stage3-srinivas.md, beats 7-7.12, as the user changed them 2026-12-19): to the police, the
+ boy behind him on his scooter.
+   seen          the men on the barrage see the two of them leaving the ghat; into their vans: three Eecos, full of them
+   get on        his old scooter at the ghat's parking: E; the boy climbs on behind. A bullet rings off the scooter's
+                 shield; three vans are coming up the road behind them
+   the ride      north up the ghat road to the barrage and over it. One van throws country bombs (a red ring where each
+                 comes down; the scooter in a ring sets it off at once; three and the scooter is wrecked: the mission
+                 again from its start); one comes up alongside and swerves into him; the third hangs back. On the
+                 barrage the men at the far end shoot down it: each shot's line shows on the road for a moment
+   the barrier   cars across the road at the far end: he turns. The third van has stopped half way back, and a man is
+                 down from it in the road with a sickle
+   the sickle    he does not get off: he catches the sickle arm and the man's throat as he passes and carries him along.
+                 The van comes at them, a man shooting from its window: the man held takes the bullet. Then the player
+                 aims the sickle at the van's driver and throws; the van swerves through the railing into the river
+   the jump      the road shut again past the barrage: road works at the corner, a bank of earth: over the cars. Then
+                 Kohna thana as before
 */
 
-/** the van keeps about this far behind the scooter (m) */
-const VAN_GAP = 28;
-/** the van's places across the road (m to the left of the way's middle): its own lane, the other, further out */
+/** the vans' places across the road (m to the left of the way's middle) */
 const LANES = [1.8, -1.8, -5.2];
+/** how far behind the scooter each keeps (m): the bomber, the one that rams (between its runs), the third */
+const GAP = [28, 19, 62];
 /** the bombs start once they are this far along the way (on the open road) */
 const S_BOMBS_FROM = 130;
 /**
  The barriers (the user's map, 2026-12-09): 1, cars across the road just off the barrage's north end (the U-turn);
  2, cars across the Ring Road where the barrage comes down at its south end (the way into town shut: down the ghat road
- it is); 3, cars across the ghat road this far from that junction, the planks in front (the jump). Gundas at each shoot
- at him. The sickle man stands half way back over the barrage (a little past the middle).
+ it is); 3, cars across the ghat road this far from that junction, the road works in front (the jump). Gundas at each
+ shoot at him. The sickle man stands this much of the way back over the barrage.
 */
 const BARRIER_PAST = 10;
 const B2_ALONG = 70;
 const B3_BACK = 230;
-const SICKLE_K = 0.55;
-/** the scooter can take this many bombs bursting round it; the last wrecks it (the mission failed) */
+const SICKLE_K = 0.36;
+/** the third van waits this far beyond the sickle man (m) */
+const TAIL_BEYOND = 105;
+/** the scooter can take this many bombs bursting round it; the last wrecks it (the mission again from its start) */
 const WRECK_HITS = 3;
 /** the gundas at the barriers: how far they see and shoot (m); their shot's damage scaled by this (he is on the move) */
 const GUNDA_SIGHT = 62, GUNDA_RANGE = 55, GUNDA_DMG = 0.6;
-/** the planks: how long, how high their top end, how wide (m); the cars this far on from their top end */
+/** the earth bank: how long, how high its top end, how wide (m); the cars this far on from its top end */
 const RAMP_L = 3.4, RAMP_H = 0.95, RAMP_W = 1.3, RAMP_CARS = 6.5;
-/** the jump: where it comes down (m on from the planks' top), how high over the road at the top of it (m) */
+/** the jump: where it comes down (m on from the bank's top), how high over the road at the top of it (m) */
 const JUMP_TO = 17, JUMP_UP = 2.6;
 /** a bomb's flight (s) */
 const FLIGHT = 0.9;
-/** the bomber in the van's frame (front +z, its left +x: the sliding door): inside, his upper body at the window */
-/** how far he leans out of the window (rad) */
+/** how far the bomber leans out of the sliding door (rad) */
 const LEAN_OUT = 0.55;
-/** his hips on the sliding door's sill (van frame), and his feet from them (leant: the legs inside, the body out) */
+/** his hips on the sliding door's sill (van frame: front +z, its left +x), and his feet from them (leant: the legs inside) */
 const HIPS_AT = new THREE.Vector3(0.55, 1.05, 0.15);
 const BOMBER_AT = HIPS_AT.clone().sub(new THREE.Vector3(0, 0.95, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), -LEAN_OUT));
+/** the man with the pistol: the same, at the front window */
+const SHOOTER_AT = BOMBER_AT.clone().add(new THREE.Vector3(0.06, -0.05, 0.62));
 /** his hand as he lets go, from his feet */
 const HAND_UP = new THREE.Vector3(0.85, 1.45, 0.15);
+/** the seats (van frame): the driver's (right-hand drive), beside him, the two behind */
+const SEATS: [number, number, number][] = [[-0.4, 0.3, 0.42], [0.4, 0.3, 0.42], [-0.4, 0.32, -0.55], [0.4, 0.32, -0.55]];
+/** the van that rams: how far to the side it comes up (m), how far it swerves in, what its blow costs */
+const RAM_SIDE = 2.7, RAM_IN = 2.5, RAM_DMG = 12;
+/** the shots down the barrage: how long each one's line shows before it comes (s), how near the line he is hit (m), its cost */
+const FAR_TELL = 0.75, FAR_NEAR = 0.7, FAR_DMG = 8;
+/** aiming the sickle: time runs this slow; his speed and the van's (m/s); how near the van comes before it is too late (m) */
+const AIM_SLOW = 0.4, AIM_V = 6.5, AIM_VAN_V = 9, AIM_LATE = 11;
+
+const RESTART = Symbol('restart');
 
 export interface RideCast {
   ghat: AtalGhat; barrage: Barrage; map: MapData;
@@ -71,9 +97,16 @@ export interface RideCast {
   thana: KohnaThana | null;
 }
 
+interface Van {
+  obj: THREE.Object3D; crew: Actor[];
+  /** how far along the way, its speed, where across the road it is and wants to be */
+  s: number; v: number; off: number; want: number;
+  /** after them; held where it is (the story has it); turning round (rad left of the way, easing to 0) */
+  on: boolean; hold: boolean; turn: number;
+}
 
 export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHooks, from: number): Promise<void> {
-  const { ghat, barrage, kid, van, map } = c;
+  const { ghat, barrage, kid, map } = c;
   const world = ghat.group.parent!;
   const G = (u: number, v: number) => { const [x, z] = ghat.at(u, v); return new THREE.Vector3(x, 0, z); };
   const L = map.landmarks as Record<string, [number, number]>;
@@ -85,6 +118,19 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   const S_BARRAGE = sAt(L.barrage_south), S_NORTH = sAt(L.barrage_north);
   // the cars across the road: just off the barrage's north end
   const S_BARRIER = Math.min(sAt(L.barrier), S_NORTH + BARRIER_PAST);
+  // the road behind where the way starts (the vans come up it): from the furthest road point that is nearer the way's
+  // start than anywhere else on it, to a little along the way
+  const JOIN = 30;
+  const pre = (() => {
+    const [px, pz] = route.point(0);
+    let far: [number, number] | null = null, fd = 0;
+    for (const r of map.roads) for (const [x, z] of r.pts) {
+      const dd = Math.hypot(x - px, z - pz);
+      if (dd > 140 && dd < 330 && dd > fd && route.project(x, z) < 8) { far = [x, z]; fd = dd; }
+    }
+    const p = far ? RoadPath.find(map.roads, [far, route.point(JOIN)]) : null;
+    return p && p.length > 120 ? p : null;
+  })();
 
   // ---- where everyone is: by the steps (a test start here, or after mission 1)
   const top = G(5, -1.5);
@@ -96,22 +142,83 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     kid.position.y = 0;
   }
   kid.idle();
-  c.menVisible(false);
 
-  // ---- the van goes; "to the thana"
+  // ---- the vans: three Eecos (the white one that brought the boy, a grey one, a blue one), four men in each
+  const tint = (o: THREE.Object3D, paint: string) => o.traverse((q) => {
+    const m = q as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = true;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (mat.name === 'paint') { m.material = mat.clone(); (m.material as THREE.MeshStandardMaterial).color.set(paint); }
+  });
+  const more = await Promise.all(['#9a9fa3', '#3d4c63'].map(async (paint) => { const o = (await gltfLoader().loadAsync('models/eeco.glb')).scene; tint(o, paint); world.add(o); return o; }));
+  const crewAll = await makeActors(DAAKU_RIG, 11);
+  const vans: Van[] = [c.van, ...more].map((obj, i) => {
+    obj.visible = false;
+    const crew = crewAll.slice(i * 3, i * 3 + 3);
+    crew.forEach((a, k) => {
+      obj.add(a.root);
+      a.root.position.set(...SEATS[k === 0 ? 0 : i === 1 ? k : k + 1]);       // (vans 0 and 2: the seat by the driver is the bomber's, the shooter's)
+      a.root.rotation.y = Math.PI;
+      a.root.scale.setScalar(1 / Math.max(1e-6, obj.scale.x));
+      a.play('sitting_talking');
+      a.update(0.4 + k * 0.3);
+    });
+    return { obj, crew, s: 0, v: 0, off: LANES[i % 2], want: LANES[i % 2], on: false, hold: false, turn: 0 };
+  });
+  const [bomberVan, ramVan, tailVan] = vans;
+  /** leaning out of a van (its left): the bomber at the sliding door, the man with the pistol at the front window */
+  const leaner = (a: Actor, v: Van, at: THREE.Vector3) => {
+    v.obj.add(a.root);
+    a.root.position.copy(at);
+    a.root.scale.setScalar(1 / Math.max(1e-6, v.obj.scale.x));
+    a.root.rotation.order = 'ZYX';              // turned to face, then leant out sideways (in the van's frame)
+    a.root.rotation.z = -LEAN_OUT;
+    a.play('idle');
+  };
+  const bomber = crewAll[9], shooter = crewAll[10];
+  leaner(bomber, bomberVan, BOMBER_AT);
+  leaner(shooter, tailVan, SHOOTER_AT);
+
+  // ---- they are seen; the men get into their vans and go
+  c.menVisible(false);
   await d.scene(async () => {
     const south = Math.atan2(-barrage.d[0], -barrage.d[1]);
-    const at = (s: number) => { const [x, z] = barrage.at(s, 8.4); van.position.set(x, 0, z); van.rotation.set(0, south, 0); };
-    const [bx, bz] = barrage.at(30, 8.4);
-    d.shot({ pos: new THREE.Vector3(top.x, 2.2, top.z), look: new THREE.Vector3(bx, 0.8, bz), fov: 24 }, 0);
-    await d.tween(2.6, (k) => at(52 - 70 * k * k));
-    van.visible = false;
+    const B = (s0: number, t: number, y = 0) => { const [x, z] = barrage.at(s0, t); return new THREE.Vector3(x, y, z); };
+    const park = (k: number) => vans.forEach((v, i) => { v.obj.visible = true; v.obj.position.copy(B(52 + i * 9 - 90 * k * k, 8.4)); v.obj.rotation.set(0, south, 0); });
+    park(0);
+    c.menVisible(true);
+    // Srinivas and the boy going up from the steps, across the promenade
+    const a0 = G(5, -1.5), a1 = G(4, -9);
+    const ry = Math.atan2(-(a1.x - a0.x), -(a1.z - a0.z));
+    kid.faceTowards(a1.x, a1.z);
+    kid.walkTo(a1.x + 0.9, a1.z + 0.3, 1.25);
+    void d.tween(5.2, (k) => ramu.sitAt(a0.x + (a1.x - a0.x) * k, 0, a0.z + (a1.z - a0.z) * k, ry, 'walk'));
+    // from the barrage: over the men's shoulders at the fence, the ghat far off down the river
+    d.shot({ pos: B(41.5, 11.2, 2.0), look: B(46.5, 14.6, 1.5), fov: 40 }, 0);
+    await d.say('goon', null, 'seen1');
+    // what they see (a long lens): the two of them on the ghat
+    d.shot({ pos: B(44, 14.9, 2.6), look: new THREE.Vector3((a0.x + a1.x) / 2, 1.0, (a0.z + a1.z) / 2), fov: 2.6 }, 0);
+    await d.wait(1.7);
+    d.shot({ pos: B(38, 4.6, 1.5), look: B(56, 9, 1.0), fov: 42 }, 0);
+    await d.say('goon', null, 'seen2');
+    // into the vans, and away off the barrage's south end
+    c.menVisible(false);
+    void playSfx('thud', 0.4);
+    await d.wait(0.5);
+    await d.tween(2.8, (k) => park(k));
+    vans.forEach((v) => { v.obj.visible = false; });
+    ramu.standUp(a1.x, a1.z, 0);
     ramu.faceTowards(kid.position.x, kid.position.z);
     kid.faceTowards(ramu.position.x, ramu.position.z);
     d.shot(d.front(ramu, { dist: 2.4, side: 0.9, drop: 0.25, fov: 40 }), 0);
     await d.say('srinivas', null, 'thana');
     await d.say('kid', kid.face, 'okdada');
   });
+  // (skipped: as the scene leaves it)
+  c.menVisible(false);
+  vans.forEach((v) => { v.obj.visible = false; });
+  { const a1 = G(4, -9); if (Math.hypot(ramu.position.x - a1.x, ramu.position.z - a1.z) > 0.5) ramu.standUp(a1.x, a1.z, 0); }
 
   // ---- the scooter, at the ghat's parking
   const bike: StoryBike | null = hooks.bike?.(sx0, sz0, sh, 'scooter') ?? null;
@@ -125,6 +232,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   // to catch up; to the pillion once Srinivas is at the scooter. Nothing solid lets him through (person.ts `solid`)
   let escortT = 0, escortOff = false;
   const trail: [number, number][] = [];
+  let stuckT = 0, stuckAt: [number, number] = [0, 0];
   const escort = (dt: number) => {
     if (kidOn || escortOff) return;
     const rp = ramu.position, last = trail[trail.length - 1];
@@ -132,6 +240,16 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     if ((escortT -= dt) > 0) return;
     escortT = 0.15;
     const kp = kid.position;
+    // held up by something for a few seconds (Srinivas went where the boy cannot): he is brought on to where he was going,
+    // so the ride can never be left waiting for him
+    const movedK = Math.hypot(kp.x - stuckAt[0], kp.z - stuckAt[1]);
+    if (!kid.walking || movedK > 0.25) { stuckT = 0; stuckAt = [kp.x, kp.z]; }
+    else if ((stuckT += 0.15) > 2.5) {
+      stuckT = 0;
+      const to = trail.length > 2 ? trail[0] : sideSpot();
+      kid.place(to[0], to[1]);
+      stuckAt = [to[0], to[1]];
+    }
     // the footsteps he has reached are done with
     while (trail.length && Math.hypot(trail[0][0] - kp.x, trail[0][1] - kp.z) < 0.55) trail.shift();
     const atBike = bike.on || Math.hypot(rp.x - bike.x, rp.z - bike.z) < 4;
@@ -147,6 +265,9 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     if (trail.length) kid.walkTo(trail[0][0], trail[0][1], behind > 4.5 ? 3.6 : 1.6);
   };
   d.frame.add(escort);
+  // his scooter takes its knocks and keeps going (never a dead engine in the middle of the chase)
+  d.frame.add(() => bike.mend(65));
+
 
   // the boy on the pillion: standing beside it (w 0) .. on it (w 1); off with Srinivas when he gets off a while
   const rig = new Rider(kid.actor.root.children[0]);
@@ -180,116 +301,140 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   };
   d.frame.add(seatKid);
 
-  // ---- the Eeco behind them, along the way, once they are on the road
-  let way = route, s = 0, vanS = -1, vanV = 0, vanOn = false, vanHold = false, vanTurn = 0, vanGone = false;
+
+  // ---- the vans on the road: along the way behind them. `s`: how far along it the scooter has come
+  let way = route, s = 0;
   let bombFrom = S_BOMBS_FROM, bombTo = S_BARRIER - 150;
   const vp: [number, number] = [0, 0], vq: [number, number] = [0, 0];
-  let vanOff = LANES[0], laneWant = LANES[0];
-  const others: { x: number; z: number; heading: number; v: number; halfL: number; halfW: number }[] = [];
-  const follow = (dt: number) => {
+  /** a place on the way (before its start: back down the road the vans come up) */
+  const wpt = (sv: number, out: [number, number]): [number, number] => (way === route && pre && sv < JOIN ? pre.point(pre.length - (JOIN - sv), out) : way.point(sv, out));
+  const putVan = (v: Van) => {
+    wpt(v.s, vp); wpt(v.s + 4, vq);
+    const h = Math.atan2(vq[0] - vp[0], vq[1] - vp[1]);
+    v.obj.position.set(vp[0] + Math.cos(h) * v.off, 0, vp[1] - Math.sin(h) * v.off);
+    v.obj.rotation.set(0, h + (v.want - v.off) * 0.06 + v.turn, 0);
+  };
+  const vansOff = () => vans.forEach((v) => { v.on = false; v.hold = false; v.obj.visible = false; });
+  /** the three of them on the road behind, `back` m behind the scooter (the bomber; the others further), coming */
+  const vansCome = (back: number, speed = 15) => vans.forEach((v, i) => {
+    v.on = true; v.hold = false; v.turn = 0; v.s = s - back - i * 22; v.v = speed; v.off = v.want = LANES[i % 2];
+    v.obj.visible = true;
+    putVan(v);
+  });
+  // the one that rams: behind ('trail'), up beside him ('along'), a moment's warning ('tell'), in ('lunge'), back ('drop')
+  let ram: 'trail' | 'along' | 'tell' | 'lunge' | 'drop' = 'trail', ramT = 7, ramOn = true, ramTold = false, ramFrom = 0, pushT = 0;
+  const drive = (dt: number) => {
     const x = bike.on ? bike.x : ramu.position.x, z = bike.on ? bike.z : ramu.position.z;
     const ns = way.project(x, z, s, 60);
-    const off = Math.abs(way.side(x, z, ns));
-    if (off < 30 && ns > s) s = ns;                        // how far along the way he has come (not back)
-    if (!vanOn) {
-      if (s < 70 || !kidOn || vanGone) return;            // (gone: off the road for good, after the sickle man)
-      vanOn = true; vanS = s - 55; vanV = 14;
-      van.visible = true;
-    }
-    if (vanHold) return;
-    const gap = s - vanS, speed = bike.on ? Math.abs(bike.speed) : 0;
-    const want = Math.max(0, Math.min(26, speed + (gap - VAN_GAP) * 0.45));
-    vanV += Math.max(-7 * dt, Math.min(4 * dt, want - vanV));
-    way.point(vanS, vp);
-    way.point(vanS + 4, vq);
-    const h = Math.atan2(vq[0] - vp[0], vq[1] - vp[1]);
-    const fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
-    // through the traffic: its own side of the road (the left) if that is clear ahead, else out round what is in the way
-    // (the other lane, or further out), else slowed behind it
-    const blockedAt = (off: number): number => {
-      let near = Infinity;
-      for (const o of others) {
-        const ax = o.x - vp[0], az = o.z - vp[1], along = ax * fx + az * fz, lat = ax * lx + az * lz;
-        const oncoming = Math.cos(o.heading - h) < 0;
-        if (along > -3 && along < (oncoming ? 34 : 16) && Math.abs(lat - off) < o.halfW + 1.15) near = Math.min(near, along);
+    if (Math.abs(way.side(x, z, ns)) < 30 && ns > s) s = ns;              // how far along the way he has come (not back)
+    const speed = bike.on ? Math.abs(bike.speed) : 0, q = way.side(x, z, s);
+    const chasing = bike.on && kidOn && !d.cutting;
+    pushT -= dt;
+    vans.forEach((v, i) => {
+      if (!v.on || v.hold) return;
+      let gap = GAP[i], lead = -10;
+      if (v === ramVan) {
+        // ---- up beside him and in
+        // (not round the corner on to the barrage: a blow there puts him off the road)
+        const can = ramOn && chasing && s > 150 && speed > 5 && (way !== route || s < S_BARRAGE - 110 || s > S_BARRAGE + 45);
+        ramT -= dt;
+        if (!can && ram !== 'trail') { ram = 'drop'; ramT = Math.min(ramT, 2); }
+        if (ram === 'trail' && can && ramT <= 0) { ram = 'along'; ramT = 8; }
+        else if (ram === 'along') {
+          gap = -0.4; lead = 1.5;
+          v.want = Math.max(-3.5, Math.min(3.5, q + (q > 0.3 ? -RAM_SIDE : RAM_SIDE)));
+          if (ramT <= 0) { ram = 'drop'; ramT = 4; }
+          else if (Math.abs(v.s - s) < 1.6 && Math.abs(v.off - v.want) < 0.5) {
+            ram = 'tell'; ramT = 0.6;
+            if (!ramTold) { ramTold = true; hooks.note('m.s3.ram'); }
+          }
+        } else if (ram === 'tell') {
+          gap = -0.4; lead = 1.5;
+          if (ramT <= 0) { ram = 'lunge'; ramT = 0.6; ramFrom = v.off; }
+        } else if (ram === 'lunge') {
+          gap = -0.4; lead = 1.5;
+          v.want = ramFrom + Math.sign(q - ramFrom || 1) * RAM_IN;
+          v.off += Math.sign(v.want - v.off) * Math.min(Math.abs(v.want - v.off), 6.5 * dt);
+          if (ramT <= 0) { ram = 'drop'; ramT = 5 + Math.random() * 3; }
+        } else if (ram === 'drop') {
+          v.want = LANES[1];
+          if (ramT <= 0) { ram = 'trail'; ramT = 3 + Math.random() * 3; }
+        }
+        // its side against the scooter: a blow as it swerves in (else a shove)
+        if (bike.on && Math.abs(v.s - s) < 2.5 && Math.abs(v.off - q) < 1.2 && pushT <= 0) {
+          pushT = 0.5;
+          const dir = q >= v.off ? 1 : -1;
+          if (ram === 'lunge' && chasing) {
+            bike.knock(dir * 3.4, 0.7);
+            hooks.hurt?.(RAM_DMG);
+            void playSfx('thud', 1);
+            ram = 'drop'; ramT = 5 + Math.random() * 3;
+          } else bike.knock(dir * 1.6, 0.95);
+        }
       }
-      return near;
-    };
-    others.length = 0;
-    for (const o of hooks.vehicles?.(vp[0], vp[1], 45) ?? []) if (Math.hypot(o.x - bike.x, o.z - bike.z) > 0.5) others.push({ ...o });
-    if (blockedAt(laneWant) < Infinity) {
-      const free = LANES.filter((l) => blockedAt(l) === Infinity).sort((a, b) => Math.abs(a - vanOff) - Math.abs(b - vanOff));
-      if (free.length) laneWant = free[0];
-      else {
-        const ahead = blockedAt(laneWant);
-        if (ahead < 10) vanV = Math.min(vanV, Math.max(0, (ahead - 5) * 1.5));
-      }
-    } else if (laneWant !== LANES[0] && blockedAt(LANES[0]) === Infinity) laneWant = LANES[0];
-    vanOff += Math.max(-3 * dt, Math.min(3 * dt, laneWant - vanOff));
-    vanS += vanV * dt;
-    if (vanS > s - 10) { vanS = s - 10; vanV = Math.min(vanV, speed); }      // never past them
-    van.position.set(vp[0] + lx * vanOff, 0, vp[1] + lz * vanOff);
-    vanTurn = Math.max(0, vanTurn - dt * 2.4);                         // (turning round to come after them: the half turn left)
-    van.rotation.set(0, h + (laneWant - vanOff) * 0.06 + vanTurn, 0);           // (a heading up turns it left)
+      const want = Math.max(0, Math.min(27, speed + (s - v.s - gap) * 0.6));
+      v.v += Math.max(-8 * dt, Math.min(5 * dt, want - v.v));
+      v.s += v.v * dt;
+      if (v.s > s + lead) { v.s = s + lead; v.v = Math.min(v.v, speed); }      // (never past them, but for the one beside him)
+      if (v !== ramVan || ram !== 'lunge') v.off += Math.max(-3 * dt, Math.min(3 * dt, v.want - v.off));
+      v.turn = Math.max(0, v.turn - dt * 2.4);                              // (turning round to come after them: the half turn left)
+      putVan(v);
+    });
   };
-  d.frame.add(follow);
+  d.frame.add(drive);
 
-  // ---- the bomber: one of the masked men at the van's sliding door (its left), leaning out to throw
-  const [bomber] = await makeActors(DAAKU_RIG, 1);
-  van.add(bomber.root);
-  bomber.root.position.copy(BOMBER_AT);
-  bomber.root.scale.setScalar(1 / Math.max(1e-6, van.scale.x));
-  bomber.root.rotation.order = 'ZYX';              // turned to face, then leant out sideways (in the van's frame)
-  bomber.root.rotation.z = -LEAN_OUT;
-  bomber.play('idle');
+  // ---- the bomber: at the first van's sliding door (its left), leaning out to throw
   const bombs = new Bombs();
   const solid = hooks.solid?.();
   if (solid) bombs.floor = (x, z) => solid.floorAt(x, z, 1);
-  // the boy walks on what is under him (the ghat's steps going down to the water, the promenade)
+  bombs.trips = () => (bike.on ? [bike.x, bike.z] : null);
+  // the boy walks on what is under him (the ghat's steps going down to the water, the promenade), and through nothing
   if (solid) kid.floor = (x, z) => solid.floorAt(x, z, kid.position.y + 0.6);
   if (solid) kid.solid = solid;
   world.add(bombs.group);
-  d.frame.add((dt) => { bombs.update(dt); bomber.update(dt); });
-  // he faces the scooter (in the van's frame)
+  const splash = new Splashes();
+  world.add(splash.group);
+  d.frame.add((dt) => { bombs.update(dt); splash.update(dt); bomber.update(dt); });
+  // a leaner faces something (in his van's frame)
   const toLocal = new THREE.Matrix4(), tl = new THREE.Vector3();
-  const aim = () => {
-    if (aimFixed) { toLocal.copy(van.matrixWorld).invert(); tl.set(ramu.position.x, 0, ramu.position.z).applyMatrix4(toLocal); bomber.root.rotation.y = Math.atan2(-(tl.x - BOMBER_AT.x), -(tl.z - BOMBER_AT.z)); return; }
-    toLocal.copy(van.matrixWorld).invert();
-    tl.set(bike.x, 0, bike.z).applyMatrix4(toLocal);
-    bomber.root.rotation.y = Math.atan2(-(tl.x - BOMBER_AT.x), -(tl.z - BOMBER_AT.z));
+  const faceTo = (a: Actor, v: Van, at: THREE.Vector3, x: number, z: number) => {
+    toLocal.copy(v.obj.matrixWorld).invert();
+    tl.set(x, 0, z).applyMatrix4(toLocal);
+    a.root.rotation.y = Math.atan2(-(tl.x - at.x), -(tl.z - at.z));
   };
-  let throwT = 2.5, releaseT = -1, bombing = false, aimFixed = false;
+  let throwT = 2.5, releaseT = -1, bombing = false;
   const hand = new THREE.Vector3(), aimAt = new THREE.Vector3();
   const throwing = (dt: number) => {
-    aim();
+    faceTo(bomber, bomberVan, BOMBER_AT, bike.x, bike.z);
     if (releaseT > 0 && (releaseT -= dt) <= 0) {
-      // let go: from his hand, to where the scooter will be when it bursts (or a little to one side of it)
-      van.localToWorld(hand.copy(BOMBER_AT).add(HAND_UP));
+      // let go: from his hand, to where the scooter will be a moment after it lands (or a little to one side of that)
+      bomberVan.obj.localToWorld(hand.copy(BOMBER_AT).add(HAND_UP));
       const h = bike.heading, fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
-      const lead = Math.abs(bike.speed) * (FLIGHT + FUSE * 0.6), lat = [-2.2, 0, 0, 2.2][Math.floor(Math.random() * 4)];
+      const lead = Math.abs(bike.speed) * (FLIGHT + FUSE * 0.75), lat = [-1.3, 0, 0, 1.3][Math.floor(Math.random() * 4)];
       aimAt.set(bike.x + fx * lead + lx * lat, 0, bike.z + fz * lead + lz * lat);
       bombs.throw(hand, aimAt, FLIGHT);
       if (!bombing) { bombing = true; hooks.note('m.s3.bombs'); }
     }
-    if (!vanOn || vanHold || !kidOn || !bike.on || s < bombFrom || s > bombTo) return;
+    if (!bomberVan.on || bomberVan.hold || !kidOn || !bike.on || d.cutting || s < bombFrom || s > bombTo) return;
     if ((throwT -= dt) > 0) return;
-    if (s - vanS > 48 || Math.abs(bike.speed) < 4) { throwT = 0.5; return; }
+    if (s - bomberVan.s > 48 || Math.abs(bike.speed) < 4) { throwT = 0.5; return; }
     throwT = 3.0 + Math.random() * 1.6;
     bomber.play('throw', 1.3, 0.1);
     releaseT = 0.45;
     window.setTimeout(() => bomber.play('idle', 1, 0.3), 1300);
   };
   d.frame.add(throwing);
+  let hits = 0, wrecked = false, ceasefire = false;
   bombs.onBurst = (x, z, r) => {
     const bx = bike.on ? bike.x : ramu.position.x, bz = bike.on ? bike.z : ramu.position.z;
     const dd = Math.hypot(bx - x, bz - z);
-    if (dd > r) return;
-    hooks.hurt?.(Math.round(24 * (1 - (dd / r) * 0.5)));
+    if (dd > r + 0.5) return;
+    hooks.hurt?.(Math.round(20 * (1 - (dd / (r + 0.5)) * 0.5)));
     if (bike.on) {
       const lx = Math.cos(bike.heading), lz = -Math.sin(bike.heading);
       const away = (bx - x) * lx + (bz - z) * lz >= 0 ? 1 : -1;
       bike.knock(away * 3.2, 0.6);
-      // the scooter takes it: the third wrecks it (it goes up; the leg again from its last check)
+      // the scooter takes it: the third wrecks it (it goes up; the mission again from its start)
       if (d.cutting || !kidOn) return;
       if (!wrecked && ++hits >= WRECK_HITS) {
         wrecked = true;
@@ -299,7 +444,6 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       } else if (!wrecked) hooks.note(`m.s3.hit${hits}`);
     }
   };
-  let hits = 0, wrecked = false, ceasefire = false;
 
   // ---- the gundas at the barriers: they keep their places and shoot at him as he comes and goes (not in a scene, not
   // before the boy is on behind him); their shots a streak and a bang
@@ -359,11 +503,86 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     }
   };
 
-  if (import.meta.env.DEV) (window as unknown as { __ride: unknown }).__ride = { bike, route, kid, van, bombs, bomber, thana: c.thana, get back() { return way; }, get way() { return way; }, get s() { return s; }, get vanS() { return vanS; }, get kidOn() { return kidOn; }, S_BARRAGE, S_NORTH, S_BARRIER };
+
+  // ---- shots down the barrage from the men at its far end, as he comes over it: each one's line on the road for a
+  // moment (thin, red), then the bullet down it (a streak): on the line when it comes, he is hit
+  const farFire = (() => {
+    const N = 3;
+    const lineMat = new THREE.MeshBasicMaterial({ color: '#ff3a22', transparent: true, depthWrite: false, opacity: 0 });
+    const streakMat = new THREE.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const slots = Array.from({ length: N }, () => {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 1).rotateX(-Math.PI / 2), lineMat.clone());
+      const streak = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 7), streakMat);
+      line.visible = streak.visible = false;
+      line.renderOrder = 4;
+      world.add(line, streak);
+      return { line, streak, q: 0, t: -1, at: 0, state: 0 as 0 | 1 | 2, done: false };
+    });
+    let wait = 2.5, on = false, told = false;
+    const P = (sv: number, q: number, y: number) => { const [x, z] = route.point(sv), h = route.heading(sv); return new THREE.Vector3(x + Math.cos(h) * q, y, z - Math.sin(h) * q); };
+    const update = (dt: number) => {
+      const live = on && way === route && bike.on && kidOn && !d.cutting && s > S_BARRAGE + 30 && s < S_NORTH - 55;
+      if (live && (wait -= dt) <= 0) {
+        const sl = slots.find((k) => k.state === 0);
+        wait = 1.1 + Math.random() * 1.2;
+        if (sl) {
+          sl.state = 1; sl.t = FAR_TELL; sl.done = false;
+          sl.q = route.side(bike.x, bike.z, s) + (Math.random() - 0.5) * 0.8;
+          const a = P(s + 4, sl.q, 0.09), b = P(S_NORTH, sl.q, 0.09);
+          sl.line.position.copy(a).lerp(b, 0.5);
+          sl.line.scale.set(1, 1, a.distanceTo(b));
+          sl.line.rotation.y = route.heading(s + 20);
+          sl.line.visible = true;
+          if (!told) { told = true; hooks.note('m.s3.farfire'); }
+        }
+      }
+      for (const sl of slots) {
+        if (sl.state === 1) {
+          sl.t -= dt;
+          (sl.line.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.45 * Math.abs(Math.sin(sl.t * 22));
+          if (sl.t <= 0) { sl.state = 2; sl.at = S_NORTH; sl.line.visible = false; sl.streak.visible = true; void playSfx('shot', 0.3); }
+        } else if (sl.state === 2) {
+          sl.at -= 170 * dt;
+          sl.streak.position.copy(P(sl.at, sl.q, 1.0));
+          sl.streak.rotation.y = route.heading(Math.max(0, sl.at));
+          if (!sl.done && sl.at <= s) {
+            sl.done = true;
+            if (bike.on && !d.cutting && Math.abs(route.side(bike.x, bike.z, s) - sl.q) < FAR_NEAR) { hooks.hurt?.(FAR_DMG); void playSfx('flesh', 0.7); }
+            else void playSfx('ricochet', 0.25);
+          }
+          if (sl.at < s - 70) { sl.state = 0; sl.streak.visible = false; }
+        }
+      }
+    };
+    d.frame.add(update);
+    return { set on(v: boolean) { on = v; }, clear() { for (const sl of slots) { sl.state = 0; sl.line.visible = sl.streak.visible = false; } } };
+  })();
+
+  if (import.meta.env.DEV) (window as unknown as { __ride: unknown }).__ride = { bike, route, pre, kid, vans, bombs, bomber, thana: c.thana, get back() { return way; }, get way() { return way; }, get s() { return s; }, get ram() { return ram; }, get kidOn() { return kidOn; }, S_BARRAGE, S_NORTH, S_BARRIER };
+
+  /** the scooter (him beside it, the boy on behind) at `cp` m along the way, the vans behind */
+  const putAt = (cp: number) => {
+    bike.off();
+    if (way === route && cp <= 0) {
+      bike.put(sx0, sz0, sh);
+      ramu.standAt(sx0 - Math.cos(sh) * 1.2, sz0 + Math.sin(sh) * 1.2, 0);       // beside it, on its right
+    } else {
+      const [x, z] = way.point(cp), h = way.heading(cp), lx = Math.cos(h), lz = -Math.sin(h);
+      bike.put(x + lx * 2, z + lz * 2, h);
+      ramu.standAt(x + lx * 3.2, z + lz * 3.2, 0);
+      ramu.faceTowards(bike.x, bike.z);
+    }
+    s = cp;
+    kidOn = true; kidW = 1; mountFrom = sideSpot();
+    kid.walkTo(kid.position.x, kid.position.z);
+    bombs.clear(); farFire.clear();
+    throwT = 3; releaseT = -1; ram = 'trail'; ramT = 7;
+  };
 
   /**
-   * One leg of the chase: its waypoints along `way` (s: how far along it each is done), again from the last of `checks`
-   * passed if he is knocked out (the scooter on the road there, the boy on behind, the van 45 m back)
+   * One leg of the chase: its waypoints along `way` (s: how far along it each is done). Knocked out: again from the last
+   * of `checks` passed (the scooter on the road there, the boy on behind, the vans back behind). The scooter wrecked
+   * (three bombs): the whole mission again (RESTART thrown: the caller starts it over)
    */
   const leg = async (steps: { at: number | (() => [number, number]); hint: string; done?: () => boolean; to?: number }[], checks: number[]): Promise<void> => {
     for (;;) {
@@ -375,29 +594,16 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
         done: () => fail() || (kidOn && (st.done ? st.done() : s >= (st.to ?? 0))),
       })));
       if (!failed) return;
-      hooks.note(wrecked ? 'fail.s3.wrecked' : 'fail.s3.bombs');
-      if (wrecked) { bike.off(); await d.wait(1.6); await d.fade(1, 0.5); }
+      if (wrecked) throw RESTART;
+      hooks.note('fail.s3.bombs');
       await d.until(() => !hooks.knockedOut?.());
       await d.wait(0.3);
-      hits = 0; wrecked = false;
-      const cp = checks.filter((c) => c <= s).pop() ?? checks[0];
-      bike.off();
-      if (way === route && cp <= 0) {
-        bike.put(sx0, sz0, sh);
-        ramu.standAt(sx0 - Math.cos(sh) * 1.2, sz0 + Math.sin(sh) * 1.2, 0);       // beside it, on its right
-      } else {
-        const [x, z] = way.point(cp), h = way.heading(cp), lx = Math.cos(h), lz = -Math.sin(h);
-        bike.put(x + lx * 2, z + lz * 2, h);
-        ramu.standAt(x + lx * 3.2, z + lz * 3.2, 0);
-        ramu.faceTowards(bike.x, bike.z);
-      }
-      s = cp;
-      kidOn = true; kidW = 1; mountFrom = sideSpot();
-      kid.walkTo(kid.position.x, kid.position.z);
-      vanS = cp - 45; vanV = 0; vanOn = way !== route || cp > 0; vanHold = false; vanTurn = 0;
-      van.visible = vanOn;
-      bombs.clear();
-      throwT = 3; releaseT = -1;
+      hits = 0;
+      const cp = checks.filter((k) => k <= s).pop() ?? checks[0];
+      putAt(cp);
+      // the vans that are after him: back behind
+      const after = vans.filter((v) => v.on && !v.hold);
+      after.forEach((v, i) => { v.s = cp - 45 - i * 18; v.v = 0; v.turn = 0; v.off = v.want = LANES[i % 2]; putVan(v); });
       void d.fade(0, 0.5);
     }
   };
@@ -437,18 +643,9 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     }
   }
 
-  // ---- 1: to the barrier
-  if (from <= 3) {
-    await leg([
-      { at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 },
-      { at: S_BARRAGE, hint: 'm.s3.ride.h2', to: S_BARRAGE - 15 },
-      { at: S_BARRIER - 20, hint: 'm.s3.ride.h3', to: S_BARRIER - 40 },
-    ], [0, S_BARRAGE - 40]);
-  }
 
-  // ---- 2: cars across the road; the van comes up behind them. Round, past it, and back the other way
+  // ---- the way back: from the cars, over the barrage, down the ghat road to barrier 3 (and on a little past it)
   const STOP = S_BARRIER - 14;
-  // the way back: from the cars, over the barrage, down the ghat road to barrier 3 (and on a little past it)
   const B3: [number, number] = route.point(Math.max(60, S_BARRAGE - B3_BACK));
   const backFound = RoadPath.find(map.roads, [route.point(STOP), L.barrage_north, L.barrage_south, route.point(Math.max(10, S_BARRAGE - B3_BACK - 80))]);
   if (!backFound) throw new Error('stage 3: no road back down the ghat road');
@@ -457,84 +654,261 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   const BACK_SICKLE = BACK_N + (BACK_S - BACK_N) * SICKLE_K;
   const S_RAMP = back.project(B3[0], B3[1]) - RAMP_CARS;
   if (import.meta.env.DEV) Object.assign((window as unknown as { __ride: object }).__ride, { backPath: back, B3, BACK_SICKLE, S_RAMP });
-  /** (test starts) on the scooter on the way back, `at` m along it, the boy behind, the van gone */
+  /** a place on the way back: `k` m along it, `side` m to its left */
+  const BP = (k: number, side = 0, y = 0): THREE.Vector3 => {
+    const [x, z] = back.point(k), h = back.heading(k);
+    return new THREE.Vector3(x + Math.cos(h) * side, y, z - Math.sin(h) * side);
+  };
+
+  // ---- the sickle man and his van (the third): its place half way back over the barrage, facing them as they come back
+  const sickleObj = (await gltfLoader().loadAsync('models/sickle.glb')).scene;
+  sickleObj.traverse((o) => { o.castShadow = true; });
+  // held as a stick: the handle along the holder's +y (the blade up past the fist)
+  const sickle = new THREE.Group();
+  sickleObj.rotation.x = Math.PI / 2;
+  sickle.add(sickleObj);
+  sickle.visible = false;
+  world.add(sickle);
+  const pistol = (await gltfLoader().loadAsync('models/beretta.glb')).scene;
+  pistol.traverse((o) => { o.castShadow = true; });
+  pistol.visible = false;
+  world.add(pistol);
+  const [man] = await makeActors(DAAKU_RIG, 1);
+  world.add(man.root);
+  man.root.visible = false;
+  const goon = new Person(man, 0, 0, 0, 0);
+  goon.talkClip = null;
+  const held = new HandProp(sickle, 'stick', 0.07);
+  /** the lane he comes back in (m left of the way's middle): the man stands a little to its right, the van beyond */
+  let sickleLane = 0;
+  const tailHome = (lane: number) => {
+    sickleLane = lane;
+    const m = BP(BACK_SICKLE, lane - 0.8), b = BP(BACK_SICKLE - 20, lane);
+    man.root.visible = true;
+    man.root.rotation.set(0, 0, 0);
+    goon.place(m.x, m.z);
+    goon.position.y = 0;
+    goon.faceTowards(b.x, b.z);
+    goon.hold('fight_idle');
+    sickle.visible = true;
+    held.holder(man.root);
+    tailVan.on = false; tailVan.hold = true;
+    tailVan.obj.visible = true;
+    tailVan.obj.position.copy(BP(BACK_SICKLE + TAIL_BEYOND, lane + 0.3));
+    tailVan.obj.rotation.set(0, back.heading(BACK_SICKLE + TAIL_BEYOND) + Math.PI, 0);
+  };
+  let raise = 0;
+  const manRig = new Rider(man.root.children[0]);
+  const manGuard = new ClipGuard(man.root, /(RightShoulder|RightArm|RightForeArm|RightHand\w*)$/);
+  const UPV = new THREE.Vector3(0, 1, 0);
+  // (until the scene with him: he stands there, the sickle in his hand)
+  let sickleOn = false;
+  d.frame.add((dt) => { if (sickleOn || !man.root.visible) return; goon.update(dt); held.update(); });
+
+  /** (test starts) on the scooter on the way back, `at` m along it, the boy behind, the vans gone */
   const startBack = async (at: number) => {
     way = back;
     const [x, z] = back.point(at), h = back.heading(at);
     bike.put(x, z, h);
     ramu.standAt(x - Math.cos(h) * 1.0, z + Math.sin(h) * 1.0, 0);
     kidOn = true; kidW = 1; mountFrom = sideSpot();
-    s = at; vanOn = false; van.visible = false; vanHold = true; vanGone = true;
+    s = at;
+    vansOff();
     bombFrom = Infinity;
     await d.mission(2, 'm.s3.ride', [{ at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 }]);
   };
-  if (from <= 4) {
-  if (from === 4) {
-    // (a test start here: on the scooter, the boy behind, stopped before the cars, the van behind)
-    const [x, z] = route.point(STOP - 30);
-    bike.put(x, z, route.heading(STOP - 30));
-    ramu.standAt(x - Math.cos(route.heading(STOP - 30)) * 1.0, z + Math.sin(route.heading(STOP - 30)) * 1.0, 0);
-    kidOn = true; kidW = 1; mountFrom = sideSpot();
-    s = STOP - 30; vanOn = true; vanS = STOP - 75; van.visible = true;
-    await d.mission(2, 'm.s3.ride', [{ at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 }]);
-  }
-  bombFrom = Infinity;
-  await d.scene(async () => {
-    // he brakes hard to a stop short of the cars
-    const s0 = s, v0 = Math.max(6, Math.abs(bike.speed)), T = Math.max(0.8, Math.min(2.2, (2 * (STOP - s0)) / v0));
-    const [cx, cz] = route.point(S_BARRIER + 4), ch = route.heading(S_BARRIER);
-    const [lx0, lz0] = route.point(STOP);
-    d.shot({ pos: new THREE.Vector3(cx + Math.cos(ch) * 3.5, 3.1, cz - Math.sin(ch) * 3.5), look: new THREE.Vector3(lx0, 0.7, lz0), fov: 34 }, 0);
-    await d.tween(T, (k) => {
-      const at = s0 + (STOP - s0) * (1 - (1 - k) * (1 - k));
-      const [x, z] = route.point(at);
-      bike.put(x, z, route.heading(at));
-      s = Math.max(s, at);
-    });
-    await d.say('srinivas', null, 'blocked');
-    // the van pulls up behind them and stops across their lane
-    const vs0 = vanS;
-    d.shot(d.front(ramu, { dist: 3.2, side: -1.4, up: 0.4, drop: 0.3, fov: 46 }), 0);
-    await d.tween(1.6, (k) => { vanS = vs0 + (STOP - 15 - vs0) * (1 - (1 - k) * (1 - k)); vanV = 0; });
-    vanHold = true;
-    await d.say('kid', kid.face, 'behind');
-    await d.say('srinivas', null, 'turn');
-  });
 
-  way = back;
-  s = back.project(bike.x, bike.z);
-  const vanBack = back.project(van.position.x, van.position.z);
-  await leg([
-    { at: vanBack + 25, hint: 'm.s3.ride.h5', to: vanBack + 10 },
-  ], [vanBack + 60]);
-  // past it: it turns round and comes after them
-  vanS = Math.min(vanBack, s - 14); vanV = 6; vanHold = false; vanTurn = Math.PI;
-  bombFrom = vanBack + 80; bombTo = BACK_SICKLE - 80;
-  await leg([
-    { at: BACK_SICKLE, hint: 'm.s3.ride.h6', to: BACK_SICKLE - 60 },
-  ], [vanBack + 60, (vanBack + BACK_SICKLE) / 2]);
+  /** on the scooter, a bullet rings off its shield; then, down the road behind them, the three vans coming */
+  const shotAt = async () => {
+    const h = bike.heading, fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
+    const hitAt = new THREE.Vector3(bike.x + fx * 0.52 + lx * 0.12, 0.72, bike.z + fz * 0.52 + lz * 0.12);
+    // sparks off the steel, and the bullet's streak going away up and to one side
+    const N = 26, pg = new THREE.BufferGeometry(), vel = new Float32Array(N * 3);
+    pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#ffd38a', size: 0.05, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    pts.frustumCulled = false;
+    const flash = new THREE.PointLight('#ffc070', 0, 6, 2);
+    flash.position.copy(hitAt);
+    const away = new THREE.Vector3(lx * 0.8 + fx * 0.3, 0.55, lz * 0.8 + fz * 0.3).normalize();
+    const streak = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.6, 5).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff1c8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    world.add(pts, flash, streak);
+    pts.visible = streak.visible = false;
+    const pos = pg.getAttribute('position') as THREE.BufferAttribute;
+    let sparkT = -1;
+    const sparks = (dt: number) => {
+      if (sparkT < 0) return;
+      sparkT += dt;
+      for (let i = 0; i < N; i++) {
+        vel[i * 3 + 1] -= 9 * dt;
+        pos.setXYZ(i, pos.getX(i) + vel[i * 3] * dt, pos.getY(i) + vel[i * 3 + 1] * dt, pos.getZ(i) + vel[i * 3 + 2] * dt);
+      }
+      pos.needsUpdate = true;
+      (pts.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - sparkT / 0.7);
+      flash.intensity = Math.max(0, 1 - sparkT / 0.12) * 40;
+      streak.position.copy(hitAt).addScaledVector(away, 0.8 + sparkT * 60);
+      streak.lookAt(streak.position.clone().add(away));
+      (streak.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - sparkT / 0.35);
+    };
+    d.frame.add(sparks);
+    await d.scene(async () => {
+      d.shot({ pos: new THREE.Vector3(bike.x + fx * 2.6 + lx * 1.5, 1.15, bike.z + fz * 2.6 + lz * 1.5), look: new THREE.Vector3(bike.x, 0.95, bike.z), fov: 40 }, 0);
+      await d.wait(0.7);
+      for (let i = 0; i < N; i++) {
+        pos.setXYZ(i, hitAt.x, hitAt.y, hitAt.z);
+        vel[i * 3] = away.x * 2 + (Math.random() - 0.5) * 4; vel[i * 3 + 1] = 1 + Math.random() * 3; vel[i * 3 + 2] = away.z * 2 + (Math.random() - 0.5) * 4;
+      }
+      pts.visible = streak.visible = true;
+      sparkT = 0;
+      void playSfx('shot', 0.5);
+      void playSfx('ricochet', 1);
+      await d.wait(0.9);
+      await d.say('kid', kid.face, 'goli');
+      // the road behind: the vans, a long way off, coming fast
+      vansCome(pre ? 150 : 60, 15);
+      vans.forEach((v) => { v.hold = true; });
+      const lead = bomberVan.obj.position, aheadOf = wpt(bomberVan.s + 55, [0, 0]);
+      d.shot({ pos: new THREE.Vector3(aheadOf[0], 1.3, aheadOf[1]), look: new THREE.Vector3(lead.x, 1.0, lead.z), fov: 22 }, 0);
+      const s0 = vans.map((v) => v.s);
+      await d.tween(2.4, (k) => vans.forEach((v, i) => { v.s = s0[i] + 34 * k; putVan(v); }));
+      d.shot(d.front(ramu, { dist: 2.6, side: -1.0, drop: 0.2, fov: 42 }), 0);
+      await d.say('srinivas', null, 'aagaye');
+    });
+    d.frame.delete(sparks);
+    world.remove(pts, flash, streak);
+    // (skipped too: they are on the road behind, coming)
+    if (!bomberVan.on) vansCome(pre ? 116 : 60, 15);
+    vans.forEach((v) => { v.hold = false; v.v = 15; });
+  };
+
+  /** cars across the road; the vans pull up behind. The third has stopped half way back over the barrage: a man down from it, a sickle in his hand */
+  const blocked = async () => {
+    bombFrom = Infinity; farFire.on = false; farFire.clear(); ramOn = false;
+    await d.scene(async () => {
+      // he brakes hard to a stop short of the cars
+      const s0 = s, v0 = Math.max(6, Math.abs(bike.speed)), T = Math.max(0.8, Math.min(2.2, (2 * (STOP - s0)) / v0));
+      const [cx, cz] = route.point(S_BARRIER + 4), ch = route.heading(S_BARRIER);
+      const [lx0, lz0] = route.point(STOP);
+      d.shot({ pos: new THREE.Vector3(cx + Math.cos(ch) * 3.5, 3.1, cz - Math.sin(ch) * 3.5), look: new THREE.Vector3(lx0, 0.7, lz0), fov: 34 }, 0);
+      const q0 = route.side(bike.x, bike.z, s0);
+      await d.tween(T, (k) => {
+        const at = s0 + (STOP - s0) * (1 - (1 - k) * (1 - k));
+        const [x, z] = route.point(at), h = route.heading(at), q = q0 * (1 - k);
+        bike.put(x + Math.cos(h) * q, z - Math.sin(h) * q, h);
+        s = Math.max(s, at);
+      });
+      await d.say('srinivas', null, 'blocked');
+      // two of the vans pull up behind them, one each side of the road
+      const two = [bomberVan, ramVan], from0 = two.map((v) => (v.on ? v.s : STOP - 70)), to = [STOP - 17, STOP - 27];
+      two.forEach((v, i) => { v.on = true; v.hold = true; v.obj.visible = true; v.want = LANES[i]; });
+      d.shot(d.front(ramu, { dist: 3.2, side: -1.4, up: 0.4, drop: 0.3, fov: 46 }), 0);
+      await d.tween(1.6, (k) => two.forEach((v, i) => { v.s = from0[i] + (to[i] - from0[i]) * (1 - (1 - k) * (1 - k)); v.v = 0; v.off += (v.want - v.off) * k; putVan(v); }));
+      await d.say('kid', kid.face, 'behind');
+      // the third, half way back: a man gets down from it and walks out into the road, a sickle in his hand
+      tailHome(-1.6);
+      // (in this shot the van is just behind him; it waits further off after)
+      tailVan.obj.position.copy(BP(BACK_SICKLE + 12, -1.3));
+      tailVan.obj.updateMatrixWorld(true);
+      const stand = goon.position.clone(), door = tailVan.obj.localToWorld(new THREE.Vector3(1.5, 0, 0.2));
+      goon.place(door.x, door.z);
+      raise = 0;
+      d.shot({ pos: BP(BACK_SICKLE - 8, -4.4, 1.3), look: BP(BACK_SICKLE + 7, -1.4, 1.0), fov: 36 }, 0);
+      goon.walkClip = 'walk';
+      goon.walkTo(stand.x, stand.z, 2.6);
+      await d.wait(0.3);
+      await d.say('goon', man.face, 'wapas');
+      await d.until(() => !goon.walking);
+      const b = BP(BACK_SICKLE - 20, -1.6);
+      goon.faceTowards(b.x, b.z);
+      raise = 1;
+      await d.wait(0.5);
+      d.shot(d.front(ramu, { dist: 2.6, side: 0.9, drop: 0.25, fov: 40 }), 0);
+      await d.say('srinivas', null, 'turn');
+    });
+    // (skipped: everyone where the scene leaves them)
+    { const [x, z] = route.point(STOP); if (Math.hypot(bike.x - x, bike.z - z) > 6) { bike.put(x, z, route.heading(STOP)); s = STOP; } }
+    [bomberVan, ramVan].forEach((v, i) => { v.on = true; v.hold = true; v.obj.visible = true; v.s = [STOP - 17, STOP - 27][i]; v.off = v.want = LANES[i]; v.v = 0; putVan(v); });
+    tailHome(-1.6);
+  };
+
+  // ---- the mission: to the barrier, round, and back to the man with the sickle. Three bombs: all of it again
+  if (from <= 4) {
+    for (let again = false; ;) {
+      try {
+        if (from <= 3 || again) {
+          await leg([{ at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 }], [0]);
+          if (!again) await shotAt(); else vansCome(pre ? 110 : 60);
+          ramOn = true; farFire.on = true; bombFrom = S_BOMBS_FROM; bombTo = S_BARRIER - 150;
+          await leg([
+            { at: S_BARRAGE, hint: 'm.s3.ride.h2', to: S_BARRAGE - 15 },
+            { at: S_BARRIER - 20, hint: 'm.s3.ride.h3', to: S_BARRIER - 40 },
+          ], [0, S_BARRAGE - 40, (S_BARRAGE + S_NORTH) / 2]);
+        } else {
+          // (a test start here: on the scooter, the boy behind, short of the cars, the vans behind)
+          const [x, z] = route.point(STOP - 30);
+          bike.put(x, z, route.heading(STOP - 30));
+          ramu.standAt(x - Math.cos(route.heading(STOP - 30)) * 1.0, z + Math.sin(route.heading(STOP - 30)) * 1.0, 0);
+          kidOn = true; kidW = 1; mountFrom = sideSpot();
+          s = STOP - 30;
+          vansCome(45, 0);
+          await d.mission(2, 'm.s3.ride', [{ at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 }]);
+        }
+        await blocked();
+        // round, past the two vans, and back the other way: they turn and come after him
+        way = back;
+        s = back.project(bike.x, bike.z);
+        const two = [bomberVan, ramVan];
+        two.forEach((v) => { v.s = back.project(v.obj.position.x, v.obj.position.z); });
+        const vanBack = Math.max(...two.map((v) => v.s));
+        await leg([{ at: vanBack + 25, hint: 'm.s3.ride.h5', to: vanBack + 10 }], [vanBack + 60]);
+        two.forEach((v, i) => { v.s = Math.min(v.s, s - 14 - i * 10); v.v = 6; v.hold = false; v.turn = Math.PI; });
+        bombFrom = vanBack + 70; bombTo = BACK_SICKLE - 85;
+        await leg([{ at: BACK_SICKLE, hint: 'm.s3.ride.h6', to: BACK_SICKLE - 48 }], [vanBack + 60]);
+        break;
+      } catch (e) {
+        if (e !== RESTART) throw e;
+        // the scooter gone up: the mission from its start (the scooter at the ghat, the boy on it, nobody behind yet)
+        hooks.note('fail.s3.wrecked');
+        bike.off();
+        await d.wait(1.6);
+        await d.fade(1, 0.5);
+        await d.until(() => !hooks.knockedOut?.());
+        await d.wait(0.3);
+        hits = 0; wrecked = false;
+        way = route;
+        vansOff();
+        man.root.visible = false; sickle.visible = false; held.holder(null);
+        putAt(0);
+        hooks.heal?.();
+        again = true;
+        void d.fade(0, 0.5);
+      }
+    }
   } else if (from === 5) {
-    // (a test start: on the way back, on the scooter, 90 m short of the sickle man, the van behind)
+    // (a test start: on the way back, on the scooter, 110 m short of the sickle man, two vans behind)
     way = back;
-    const at = BACK_SICKLE - 90, [x, z] = back.point(at), h = back.heading(at);
+    const at = BACK_SICKLE - 110, [x, z] = back.point(at), h = back.heading(at);
     bike.put(x, z, h);
     ramu.standAt(x - Math.cos(h) * 1.0, z + Math.sin(h) * 1.0, 0);
     kidOn = true; kidW = 1; mountFrom = sideSpot();
-    s = at; vanOn = true; vanS = at - 40; van.visible = true; vanHold = false;
-    bombFrom = Infinity;
+    s = at;
+    [bomberVan, ramVan].forEach((v, i) => { v.on = true; v.hold = false; v.obj.visible = true; v.s = at - 45 - i * 14; v.off = v.want = LANES[i]; putVan(v); });
+    tailHome(-1.6);
+    bombFrom = Infinity; ramOn = false;
     await d.mission(2, 'm.s3.ride', [
       { at: () => [bike.x, bike.z], hint: 'm.s3.ride.h1', done: () => bike.on && kidW >= 1 },
-      { at: back.point(BACK_SICKLE), hint: 'm.s3.ride.h6', done: () => s >= BACK_SICKLE - 60 },
+      { at: back.point(BACK_SICKLE), hint: 'm.s3.ride.h6', done: () => s >= BACK_SICKLE - 48 },
     ]);
   }
 
   // ---- 3: the sickle man
   if (from <= 5) {
-    await sickleMan();
+    await sickleRide();
     hooks.step(3);
   }
+  bombFrom = Infinity; ramOn = false;
+  vansOff();
 
-  // ---- 4: cars across the road again, planks against a pile of bricks in front of them: over them, flying
+  // ---- 4: cars across the road again, road works in front of them: over them, flying
   if (from === 6) await startBack(S_RAMP - 160);
   if (from <= 6) await rampJump();
 
@@ -545,53 +919,33 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   await atThana();
 
   /**
-   * A masked man runs out into the road ahead, a sickle up. Srinivas stops, gets down (the boy stays on), catches the arm
-   * as it comes down and the man by the throat, and turns him to the van: the man in the door fires, and it is the man
-   * held who is hit (slow, the bullet followed). Srinivas lets him drop, the sickle in his own hand now, and throws it: it
-   * turns over and over (slow) into the chest of the man in the door. He falls out on the road; the van swerves off the
-   * road into the field and stops. Back on the scooter.
+   * The man with the sickle stands in the road. Srinivas does not stop: as he passes (slow), the sickle comes down, he
+   * catches the arm with one hand and the man's throat with the other, and carries him along beside the scooter. The
+   * third van comes at them, a man firing from its window: Srinivas has the man he holds in front of him, and it is he
+   * who is hit (slow, the bullet followed). He lets him fall, the sickle in his own hand. Then the player's: the
+   * scooter holds its line, time runs slow, a pointer to put on the van's driver and throw (a click, Space, a tap). In
+   * his chest: the van swerves to its right through the barrage's railing and goes into the river. Wide, or too late
+   * (the van on them): again from where he took the sickle.
    */
-  async function sickleMan(): Promise<void> {
+  async function sickleRide(): Promise<void> {
     const bk = bike!;
-    const S0 = BACK_SICKLE, sickleObj = (await gltfLoader().loadAsync('models/sickle.glb')).scene;
-    sickleObj.traverse((o) => { o.castShadow = true; });
-    // held as a stick: the handle along the holder's +y (the blade up past the fist)
-    const sickle = new THREE.Group();
-    sickleObj.rotation.x = Math.PI / 2;
-    sickle.add(sickleObj);
-    world.add(sickle);
-    const pistol = (await gltfLoader().loadAsync('models/beretta.glb')).scene;
-    pistol.traverse((o) => { o.castShadow = true; });
-    pistol.visible = false;
-    world.add(pistol);
-    const [man] = await makeActors(DAAKU_RIG, 1);
-    world.add(man.root);
-    const goon = new Person(man, 0, 0, 0, 0);
-    goon.talkClip = null;
-    const held = new HandProp(sickle, 'stick', 0.07);
-    held.holder(man.root);
-    // where: the road at S0, its lanes either side of the middle (left: + side)
-    const P = (k: number, side = 0): THREE.Vector3 => {
-      const [x, z] = way.point(k), h = way.heading(k);
-      return new THREE.Vector3(x + Math.cos(h) * side, 0, z - Math.sin(h) * side);
-    };
-    const lane = Math.max(-5.5, Math.min(5.5, way.side(bk.x, bk.z, s)));
-    const STOP_AT = S0 - 6;
-    const outFrom = P(S0, lane >= 0 ? -9 : 9), manAt = P(S0 - 2.2, lane);
-    goon.place(outFrom.x, outFrom.z);
-    goon.faceTowards(manAt.x, manAt.z);
-
-    // the IK every frame: his arm up with the sickle, then (grabbed) Srinivas's hands on his wrist and throat
-    let raise = 0, grab = 0, ownSickle = false, gunUp = 0;
-    const manRig = new Rider(man.root.children[0]);
-    const manGuard = new ClipGuard(man.root, /(RightShoulder|RightArm|RightForeArm|RightHand\w*)$/);
+    const S0 = BACK_SICKLE, lane = sickleLane;
+    sickleOn = true;
+    const driver = tailVan.crew[0];
+    let grab = 0, carried = false, ownSickle = false, gunUp = 0;
     const ramuGuard = new ClipGuard(ramu.root, /(Shoulder|Arm|ForeArm|Hand\w*)$/);
-    const bRig = new Rider(bomber.root.children[0]);
-    const bHand = findBone(bomber.root, 'RightHand'), bIndex = findBone(bomber.root, 'RightHandIndex1');
-    const bGuard = new ClipGuard(bomber.root, /(RightShoulder|RightArm|RightForeArm|RightHand\w*)$/);
-    const fw = new THREE.Vector3(), rt = new THREE.Vector3(), sh = new THREE.Vector3(), tgt = new THREE.Vector3(), pole = new THREE.Vector3(), hd = new THREE.Vector3();
-    const UPV = new THREE.Vector3(0, 1, 0), mPistol = new THREE.Matrix4(), qw = new THREE.Quaternion();
+    const sRig = new Rider(shooter.root.children[0]);
+    const sHand = findBone(shooter.root, 'RightHand'), sIndex = findBone(shooter.root, 'RightHandIndex1');
+    const sGuard = new ClipGuard(shooter.root, /(RightShoulder|RightArm|RightForeArm|RightHand\w*)$/);
+    const fw = new THREE.Vector3(), rt = new THREE.Vector3(), shd = new THREE.Vector3(), tgt = new THREE.Vector3(), pole = new THREE.Vector3(), hd = new THREE.Vector3();
+    const mPistol = new THREE.Matrix4(), qw = new THREE.Quaternion();
     const pose = (dt: number) => {
+      // carried: beside the scooter's front, on its right, his back to Srinivas, heels dragging
+      if (carried) {
+        const h = bk.heading;
+        goon.place(bk.x + Math.sin(h) * 0.42 - Math.cos(h) * 0.58, bk.z + Math.cos(h) * 0.42 + Math.sin(h) * 0.58, h + Math.PI);
+        man.root.rotation.x = -0.2;
+      }
       goon.update(dt);
       manGuard.begin();
       man.root.updateMatrixWorld(true);
@@ -600,9 +954,9 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       const arm = findBone(man.root, 'RightArm');
       if (raise > 0 && arm) {
         // the sickle up over his right shoulder, ready to come down
-        arm.getWorldPosition(sh);
-        tgt.copy(sh).addScaledVector(UPV, 0.42).addScaledVector(fw, 0.12 + grab * 0.18).addScaledVector(rt, 0.08);
-        pole.copy(sh).addScaledVector(rt, 0.5).addScaledVector(UPV, -0.1);
+        arm.getWorldPosition(shd);
+        tgt.copy(shd).addScaledVector(UPV, 0.42).addScaledVector(fw, 0.12 + grab * 0.18).addScaledVector(rt, 0.08);
+        pole.copy(shd).addScaledVector(rt, 0.5).addScaledVector(UPV, -0.1);
         manRig.reach('Right', tgt, pole, raise);
       }
       man.root.updateMatrixWorld(true);
@@ -614,18 +968,18 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
         // his left hand at the man's throat, from behind
         const la = findBone(ramu.root, 'LeftArm'), ra = findBone(ramu.root, 'RightArm'), wrist = findBone(man.root, 'RightHand');
         if (la) {
-          la.getWorldPosition(sh);
+          la.getWorldPosition(shd);
           tgt.copy(hd).addScaledVector(UPV, -0.17).addScaledVector(fw, 0.06).addScaledVector(rt, 0.05);
-          pole.copy(sh).addScaledVector(rt, -0.5).addScaledVector(UPV, -0.3);
+          pole.copy(shd).addScaledVector(rt, -0.5).addScaledVector(UPV, -0.3);
           r.reach('Left', tgt, pole, grab);
           r.handTo('Left', rt, fw.clone().negate(), 0.8 * grab);
         }
         // his right on the man's wrist (the arm with the sickle held up and back)
         if (ra && wrist && !ownSickle) {
-          ra.getWorldPosition(sh);
+          ra.getWorldPosition(shd);
           wrist.getWorldPosition(tgt);
           tgt.addScaledVector(fw, -0.05);
-          pole.copy(sh).addScaledVector(rt, 0.5).addScaledVector(UPV, -0.4);
+          pole.copy(shd).addScaledVector(rt, 0.5).addScaledVector(UPV, -0.4);
           r.reach('Right', tgt, pole, grab);
           r.grip('Right', 0.8 * grab);
         }
@@ -633,12 +987,14 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       }
       ramuGuard.end();
       held.update();
-      // the man in the door: the pistol out, at Srinivas
-      bGuard.begin();
-      if (gunUp > 0 && bHand) {
-        bomber.root.updateMatrixWorld(true);
-        bRig.grip('Right', 1);
-        const f = gunInFist(bRig, bHand, bIndex);
+      // the man at the van's window: the pistol out, at Srinivas
+      shooter.update(dt);
+      sGuard.begin();
+      if (gunUp > 0 && sHand) {
+        faceTo(shooter, tailVan, SHOOTER_AT, bk.x, bk.z);
+        shooter.root.updateMatrixWorld(true);
+        sRig.grip('Right', 1);
+        const f = gunInFist(sRig, sHand, sIndex);
         if (f) {
           mPistol.makeBasis(new THREE.Vector3().crossVectors(f.up, f.fwd), f.up, f.fwd);
           pistol.position.copy(world.worldToLocal(f.fist.clone()));
@@ -646,89 +1002,75 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
           pistol.visible = true;
         }
       }
-      bGuard.end();
+      sGuard.end();
     };
     const blood = new Blood((x, z, y) => solid ? Math.max(0.05, solid.floorAt(x, z, y)) : 0.05);
     world.add(blood.group);
     d.frame.add(pose);
     d.frame.add((dt) => blood.update(dt));
+    const muzzleOf = () => pistol.getWorldPosition(new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(pistol.getWorldQuaternion(qw)), 0.18);
 
-    kidStay = true;
-    bombFrom = Infinity;
+    // the scooter on its line down the road (`at` m along the way back), the van on its own coming the other way
+    let at = s, vanAt = S0 + TAIL_BEYOND;
+    const ride0 = back.side(bk.x, bk.z, s);
+    let sideK = 0;                                     // (0: where he was across the road; 1: in the lane)
+    const rail = () => {
+      const [x, z] = back.point(at), h = back.heading(at), q = ride0 + (lane - ride0) * sideK;
+      bk.put(x + Math.cos(h) * q, z - Math.sin(h) * q, h);
+      s = Math.max(s, at);
+    };
+    const vanRail = () => { tailVan.obj.position.copy(BP(vanAt, lane + 0.3)); tailVan.obj.rotation.set(0, back.heading(vanAt) + Math.PI, 0); };
+    bombFrom = Infinity; ramOn = false;
     bombs.clear();
-    const stopAt = P(STOP_AT, lane);
-    hooks.keepTrafficOff?.(stopAt.x, stopAt.z, 80);           // (nobody driving through the scene)
+    [bomberVan, ramVan].forEach((v) => { v.hold = true; });
+    hooks.keepTrafficOff?.(BP(S0).x, BP(S0).z, 160);
+
     await d.scene(async () => {
-      // out of the field and into the road, the sickle up
-      d.shot({ pos: P(S0 + 4, lane + (lane >= 0 ? -2.6 : 2.6)).setY(1.3), look: P(S0 - 12, lane).setY(1.0), fov: 40 }, 0);
-      goon.hold('fight_idle');
-      goon.walkTo(manAt.x, manAt.z, 4.2);
-      goon.walkClip = 'run';
+      // ---- he comes on; the man in the road, the sickle up
       raise = 1;
-      // the scooter brakes to a stop short of him
-      const s0 = s, T = Math.max(1.0, Math.min(2.4, (2 * (STOP_AT - s0)) / Math.max(6, Math.abs(bk.speed))));
-      await d.tween(T, (k) => {
-        const at = s0 + (STOP_AT - s0) * (1 - (1 - k) * (1 - k));
-        const [x, z] = way.point(at);
-        const q = way.side(bk.x, bk.z, at);
-        const h = way.heading(at);
-        bk.put(x + Math.cos(h) * (q + (lane - q) * k), z - Math.sin(h) * (q + (lane - q) * k), h);
-        s = Math.max(s, at);
-      });
-      goon.place(manAt.x, manAt.z);
-      goon.faceTowards(bk.x, bk.z);
-      await d.say('daaku', man.face, 'ruk');
-      // Srinivas down off it; the boy stays on
-      const h = way.heading(STOP_AT), lx = Math.cos(h), lz = -Math.sin(h);
-      bk.off(stopAt.x, stopAt.z, h);
-      const sx = stopAt.x + Math.sin(h) * 1.0 - lx * 0.6, sz = stopAt.z + Math.cos(h) * 1.0 - lz * 0.6;
-      ramu.standAt(sx, sz, 0);
-      ramu.faceTowards(goon.position.x, goon.position.z);
-      goon.walkTo(sx + Math.sin(h) * 0.7, sz + Math.cos(h) * 0.7, 2.4);
-      d.shot(d.front(ramu, { dist: 3.0, side: 1.6, up: 0.2, drop: 0.35, fov: 44 }), 0);
-      await d.wait(0.5);
-      // the sickle comes down: slow; Srinivas catches the arm and turns him round by the throat
+      d.shot({ pos: BP(S0 + 5, lane - 3.6, 1.25), look: BP(S0 - 12, lane - 0.4, 1.0), fov: 40 }, 0);
+      const a0 = at, v0 = Math.max(7, Math.abs(bk.speed)), a1 = S0 - 9, T = Math.max(0.9, Math.min(3, (a1 - a0) / ((v0 + AIM_V) / 2)));
+      void d.say('goon', man.face, 'ruk');
+      await d.tween(T, (k) => { at = a0 + (a1 - a0) * (k + (v0 - AIM_V) / (v0 + AIM_V) * k * (1 - k)); sideK = k; rail(); });
+      // ---- past him, slow: the sickle comes down; the arm caught, the throat; he comes with them
       d.timeScale = 0.3;
+      d.shot({ pos: BP(S0 + 2.2, lane + 2.4, 1.35), look: BP(S0 - 0.6, lane - 0.5, 1.15), fov: 44 }, 0);
       goon.gesture('punch', 'punch', 1.2);
-      await d.wait(0.35);
-      const hv = way.heading(STOP_AT);
-      // the van: up behind them, stopped 16 m back, side on
-      vanS = STOP_AT - 16; vanV = 0; vanHold = true; vanOn = true; van.visible = true;
-      const vp = P(vanS, lane - 1.5);
-      van.position.copy(vp);
-      van.rotation.set(0, hv + 0.35, 0);
-      // the man between him and the van, both facing it
-      const toVan = Math.atan2(-(vp.x - sx), -(vp.z - sz));
-      const fx = -Math.sin(toVan), fz = -Math.cos(toVan);
-      goon.place(sx + fx * 0.36, sz + fz * 0.36, toVan);
-      goon.walkTo(goon.position.x, goon.position.z);
-      goon.hold('idle');
-      ramu.sitAt(sx, ramu.position.y, sz, toVan, 'fight_idle');
-      await d.tween(0.5, (k) => { grab = k; });
+      const b0 = at, b1 = S0 - 0.45;
+      await d.tween((b1 - b0) / AIM_V, (k) => { at = b0 + (b1 - b0) * k; rail(); grab = Math.max(0, (k - 0.72) / 0.28); });
+      grab = 1; carried = true;
+      goon.hold('fight_idle');
+      void playSfx('thud', 0.6);
       d.timeScale = 1;
-      d.shot({ pos: new THREE.Vector3(sx - fx * 2.6 + fz * 1.3, 1.75, sz - fz * 2.6 - fx * 1.3), look: new THREE.Vector3(sx + fx * 4, 1.2, sz + fz * 4), fov: 44 }, 0);
-      await d.say('srinivas', null, 'shield');
-      // the pistol out of the door: fired
-      bomber.play('gun_point', 1, 0.2);
-      aimFixed = true;
+      // carried along (the camera with them, from ahead and to the left)
+      const c0 = at;
+      const follow = () => { const h = bk.heading; d.shot({ pos: new THREE.Vector3(bk.x + Math.sin(h) * 3.4 + Math.cos(h) * 2.2, 1.3, bk.z + Math.cos(h) * 3.4 - Math.sin(h) * 2.2), look: new THREE.Vector3(bk.x + Math.sin(h) * 0.3 - Math.cos(h) * 0.3, 1.1, bk.z + Math.cos(h) * 0.3 + Math.sin(h) * 0.3), fov: 42 }, 0); };
+      const talk = d.say('srinivas', null, 'shield');
+      await d.tween(2.2, (k) => { at = c0 + AIM_V * 2.2 * k; rail(); follow(); });
+      await talk;
+      // ---- the van comes; the pistol out of its window: fired
+      shooter.play('gun_point', 1, 0.2);
       gunUp = 1;
-      // (on the van's door side: its left, ahead of it)
-      const vh = van.rotation.y, vL = new THREE.Vector3(Math.cos(vh), 0, -Math.sin(vh)), vF = new THREE.Vector3(Math.sin(vh), 0, Math.cos(vh));
-      d.shot({ pos: vp.clone().addScaledVector(vL, 4.2).addScaledVector(vF, 3.6).setY(1.9), look: bomber.root.getWorldPosition(new THREE.Vector3()).setY(1.5), fov: 38 }, 0);
-      await d.wait(1.1);
-      // the bullet, slow
-      const muzzle = pistol.getWorldPosition(new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(pistol.getWorldQuaternion(qw)), 0.18);
-      const chest = goon.position.clone().setY(1.3);
+      const e0 = at, w0 = vanAt, w1 = Math.max(at + 46, w0 - 40);
+      const vh = back.heading(w1) + Math.PI, vL = new THREE.Vector3(Math.cos(vh), 0, -Math.sin(vh)), vF = new THREE.Vector3(Math.sin(vh), 0, Math.cos(vh));
+      await d.tween(1.5, (k) => {
+        at = e0 + AIM_V * 1.5 * k; vanAt = w0 + (w1 - w0) * k; rail(); vanRail();
+        d.shot({ pos: tailVan.obj.position.clone().addScaledVector(vL, 3.2).addScaledVector(vF, 6.5).setY(1.5), look: tailVan.obj.position.clone().addScaledVector(vL, 0.7).setY(1.35), fov: 36 }, 0);
+      });
+      // the bullet, slow: into the man held
+      tailVan.obj.updateMatrixWorld(true);
+      pose(0);
+      const muzzle = muzzleOf();
+      const chest = goon.position.clone().setY(1.25);
       const bullet = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#c99a3a' }));
       const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 1, 6).rotateX(Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false }));
       world.add(bullet, trail);
       void playSfx('shot');
-      d.timeScale = 0.06;
+      d.timeScale = 0.05;
       const dir = chest.clone().sub(muzzle), len = dir.length();
       dir.normalize();
       const side = new THREE.Vector3(-dir.z, 0, dir.x);
-      // a camera beside its way, three quarters along: it comes past, into the man held
-      const camAt = muzzle.clone().addScaledVector(dir, len * 0.72).addScaledVector(side, 1.7).add(new THREE.Vector3(0, 0.35, 0));
+      const camAt = muzzle.clone().addScaledVector(dir, len * 0.8).addScaledVector(side, 1.6).add(new THREE.Vector3(0, 0.3, 0));
       await d.tween(len / 240, (k) => {
         bullet.position.copy(muzzle).addScaledVector(dir, len * k);
         bullet.lookAt(chest);
@@ -742,78 +1084,183 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       blood.spray(chest, dir, false);
       void playSfx('flesh');
       goon.gesture('hit2', 'hit2', 0.8);
-      d.shot(d.front(ramu, { dist: 2.6, side: -1.1, up: 0.15, drop: 0.3, fov: 42 }), 0);
-      await d.wait(0.5);
-      // let go: he drops; the sickle is Srinivas's now
+      const f0 = at;
+      await d.tween(0.5, (k) => { at = f0 + AIM_V * 0.5 * k; rail(); follow(); });
+      // let go: he falls in the road; the sickle is Srinivas's now
       ownSickle = true;
       held.holder(ramu.root);
-      raise = 0;
-      await d.tween(0.25, (k) => { grab = 1 - k; });
-      goon.gesture('fall', 'fall', 99);
+      raise = 0; carried = false;
+      man.root.rotation.x = 0;
+      goon.gesture('fall', 'fall', 999);
+      await d.tween(0.3, (k) => { grab = 1 - k; at += AIM_V * 0.3 * 0.35 / 20; rail(); });
       d.timeScale = 1;
-      ramu.standUp(sx, sz, 0);
-      ramu.faceTowards(vp.x, vp.z);
-      await d.wait(0.6);
-      // the throw: the sickle over and over into the chest of the man in the door (slow)
-      // side on to him (the side away from the scooter), the van beyond
-      const perp = new THREE.Vector3(fz, 0, -fx);
-      if (perp.dot(new THREE.Vector3(bk.x - sx, 0, bk.z - sz)) > 0) perp.negate();
-      d.shot({ pos: new THREE.Vector3(sx + perp.x * 3.6 - fx * 1.6, 1.45, sz + perp.z * 3.6 - fz * 1.6), look: new THREE.Vector3(sx + fx * 3, 1.2, sz + fz * 3), fov: 46 }, 0);
-      const tl = ramu.gesture('throw', 1.2) || 1;
-      await d.wait(tl * 0.42);
+    });
+    // (skipped: he has the sickle, the man is down, the van is coming)
+    d.timeScale = 1;
+    grab = 0; raise = 0; carried = false; ownSickle = true; gunUp = 1; sideK = 1;
+    man.root.rotation.x = 0;
+    goon.gesture('fall', 'fall', 999);
+    held.holder(ramu.root);
+    shooter.play('gun_point', 1, 0.2);
+    if (at < S0) at = S0 + 8;
+    vanAt = Math.max(at + 46, Math.min(vanAt, S0 + TAIL_BEYOND));
+    rail(); vanRail();
+
+    // ---- the player's: the pointer on the driver, and throw
+    const aim = new AimThrow();
+    const cam = d.camera, head = findBone(driver.root, 'Head') ?? driver.root, chestB = findBone(driver.root, 'Spine2') ?? driver.root;
+    const hw = new THREE.Vector3(), ndc = new THREE.Vector3();
+    const onScreen = (o: THREE.Object3D): [number, number] | null => {
+      o.getWorldPosition(hw);
+      ndc.copy(hw).project(cam);
+      return ndc.z < 1 ? [(ndc.x * 0.5 + 0.5) * innerWidth, (-ndc.y * 0.5 + 0.5) * innerHeight] : null;
+    };
+    if (import.meta.env.DEV) (window as unknown as { __aim: unknown }).__aim = { aim, onDriver: () => { const p = onScreen(head); if (p) aim.put(p[0], p[1] + 8); } };
+    const tracers: { l: THREE.Line; t: number }[] = [];
+    const startAt = at, startVan = vanAt;
+    for (;;) {
+      let result: 'hit' | 'miss' | 'late' | null = null, fireT = 1.2;
+      at = startAt; vanAt = startVan;
+      rail(); vanRail();
+      ramu.cinematic = true;
+      d.locked = true;
+      d.timeScale = AIM_SLOW;
+      aim.onFire = (x, y) => {
+        if (result) return;
+        const p = onScreen(head), q = onScreen(chestB);
+        const gap = vanAt - at, R = Math.max(24, Math.min(90, 1500 / gap));
+        const near = (pp: [number, number] | null) => !!pp && Math.hypot(pp[0] - x, pp[1] - y) < R;
+        result = near(p) || near(q) ? 'hit' : 'miss';
+      };
+      aim.start();
+      const tick = (dt: number) => {
+        if (result) return;
+        at += AIM_V * dt; vanAt -= AIM_VAN_V * dt;
+        rail(); vanRail();
+        // from behind his right shoulder, down the road at the van
+        const h = bk.heading, fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
+        d.shot({ pos: new THREE.Vector3(bk.x - fx * 2.5 - lx * 0.75, 1.75, bk.z - fz * 2.5 - lz * 0.75), look: new THREE.Vector3(bk.x + fx * 26, 1.15, bk.z + fz * 26), fov: 42 }, 0);
+        // the man at the window keeps firing: some of it finds him
+        if ((fireT -= dt) <= 0) {
+          fireT = 0.7 + Math.random() * 0.5;
+          const m = muzzleOf(), wild = new THREE.Vector3((Math.random() - 0.5) * 1.6, 1.0 + Math.random() * 0.7, (Math.random() - 0.5) * 1.6);
+          const end = new THREE.Vector3(bk.x, 0, bk.z).add(wild);
+          const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([m, end]), new THREE.LineBasicMaterial({ color: '#ffe0a0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+          l.frustumCulled = false;
+          world.add(l);
+          tracers.push({ l, t: 0.09 });
+          void playSfx('shot', 0.6);
+          if (Math.random() < 0.3) hooks.hurt?.(5);
+        }
+        if (vanAt - at < AIM_LATE) result = 'late';
+      };
+      const fade = (dt: number) => {
+        for (let i = tracers.length - 1; i >= 0; i--) {
+          const t = tracers[i];
+          t.t -= dt / Math.max(0.05, d.timeScale);
+          (t.l.material as THREE.LineBasicMaterial).opacity = Math.max(0, t.t / 0.09);
+          if (t.t <= 0) { world.remove(t.l); t.l.geometry.dispose(); (t.l.material as THREE.Material).dispose(); tracers.splice(i, 1); }
+        }
+      };
+      d.frame.add(tick); d.frame.add(fade);
+      await d.mission(2, 'm.s3.ride', [{ at: () => [tailVan.obj.position.x, tailVan.obj.position.z], hint: isTouch ? 'm.s3.ride.aim.touch' : 'm.s3.ride.aim', done: () => result !== null || !!hooks.knockedOut?.() }]);
+      d.frame.delete(tick);
+      aim.stop();
+      d.timeScale = 1;
+      if (result === 'hit') { d.frame.delete(fade); break; }
+      // wide of him, or the van on them: again from where he took the sickle
+      hooks.note(result === 'late' ? 'm.s3.sickle.late' : 'm.s3.sickle.miss');
+      if (result === 'late') hooks.hurt?.(14);
+      await d.fade(1, 0.35);
+      await d.until(() => !hooks.knockedOut?.());
+      d.frame.delete(fade);
+      // (a knockout stands him by the road: back on the scooter)
+      if (!bk.on) bk.mount?.();
+      void d.fade(0, 0.35);
+    }
+    d.locked = false;
+
+    // ---- the throw: over and over into the driver's chest (slow); the van to its right, through the railing, into the river
+    await d.scene(async () => {
       d.timeScale = 0.22;
-      const spine = findBone(bomber.root, 'Spine2') ?? bomber.root;
       const from = sickle.getWorldPosition(new THREE.Vector3());
       held.holder(null);
-      const to = spine.getWorldPosition(new THREE.Vector3());
-      const flight = from.distanceTo(to) / 16;
+      const to = chestB.getWorldPosition(new THREE.Vector3());
+      const flight = Math.min(1.1, from.distanceTo(to) / 34);
       const axis = new THREE.Vector3().crossVectors(to.clone().sub(from).normalize(), UPV).normalize();
       const q0 = sickle.quaternion.clone();
-      await d.tween(flight, (k) => {
+      await d.tween(flight * 0.22, (k) => {
+        chestB.getWorldPosition(to);
         sickle.position.copy(world.worldToLocal(from.clone().lerp(to, k).add(new THREE.Vector3(0, Math.sin(Math.PI * k) * 0.5, 0))));
         sickle.quaternion.copy(q0).premultiply(new THREE.Quaternion().setFromAxisAngle(axis, -k * Math.PI * 2 * 3.25));
         const w = world.localToWorld(sickle.position.clone());
         d.shot({ pos: w.clone().addScaledVector(axis, 1.6).add(new THREE.Vector3(0, 0.3, 0)), look: w, fov: 36 }, 0);
       });
-      // in his chest: it stays there, with him
-      spine.attach(sickle);
-      bomber.play('hit', 1, 0.05);
+      // through the glass, in his chest: it stays there, with him
+      chestB.attach(sickle);
+      void playSfx('glass', 0.8);
+      void playSfx('flesh', 0.8);
+      driver.play('hit', 1, 0.05);
       gunUp = 0;
       pistol.visible = false;
-      d.timeScale = 0.45;
-      d.shot({ pos: to.clone().addScaledVector(axis, 2.2).add(new THREE.Vector3(0, 0.2, 0)), look: to, fov: 34 }, 0);
-      await d.wait(0.6);
-      d.timeScale = 1;
-      // out of the door, onto the road
-      const bw = bomber.root.getWorldPosition(new THREE.Vector3());
-      world.attach(bomber.root);
-      bomber.root.rotation.set(0, bomber.root.rotation.y, 0);
-      bomber.play('fall2', 1, 0.1);
-      const bx = bw.x + fz * 0.0 + Math.cos(hv) * 0.9, bz = bw.z - Math.sin(hv) * 0.9;
-      await d.tween(0.5, (k) => { bomber.root.position.set(bw.x + (bx - bw.x) * k, Math.max(0, bw.y * (1 - k * k)), bw.z + (bz - bw.z) * k); });
-      // the van off the road (on the barrage: into its railing)
-      const v0 = van.position.clone(), r0 = van.rotation.y;
-      const eye = new THREE.Vector3(sx - fx * 0.8 + perp.x * 1.2, 1.7, sz - fz * 0.8 + perp.z * 1.2);
-      const out = new THREE.Vector3(-Math.cos(hv), 0, Math.sin(hv));               // its right, off the road
-      if (lane - 1.5 > 0) out.negate();
-      await d.tween(2.2, (k) => {
-        const e = 1 - (1 - k) * (1 - k);
-        van.position.copy(v0).addScaledVector(new THREE.Vector3(Math.sin(hv), 0, Math.cos(hv)), -14 * e).addScaledVector(out, 9 * e * e);
-        van.rotation.y = r0 + 0.9 * e * Math.sign(out.dot(new THREE.Vector3(Math.cos(hv), 0, -Math.sin(hv))) || 1);
-        d.shot({ pos: eye, look: van.position.clone().setY(1), fov: 42 }, 0);
+      d.timeScale = 0.5;
+      // the van: on a little, then hard to its right, through the railing, and down into the river
+      const v0 = tailVan.obj.position.clone(), r0 = tailVan.obj.rotation.y;
+      const vF = new THREE.Vector3(Math.sin(r0), 0, Math.cos(r0)), vR = new THREE.Vector3(-Math.cos(r0), 0, Math.sin(r0));
+      // (how far to the railing on that side)
+      const [, t0] = barrage.local(v0.x, v0.z), toDown = vR.x * barrage.p[0] + vR.z * barrage.p[1] > 0;
+      const reach = Math.max(4, toDown ? 14.6 - t0 : t0 + 6.2) + 0.2;
+      const eye = new THREE.Vector3(bk.x, 0, bk.z).addScaledVector(vR, -3.5).setY(2.1);
+      const scoot0 = at;
+      await d.tween(1.5, (k) => {
+        const e = k * k;
+        tailVan.obj.position.copy(v0).addScaledVector(vF, 15 * k).addScaledVector(vR, reach * e);
+        tailVan.obj.rotation.y = r0 - 0.75 * e;
+        at = scoot0 + 2.5 * 1.5 * k; rail();
+        d.shot({ pos: eye, look: tailVan.obj.position.clone().setY(1.0), fov: 44 }, 0);
       });
-      vanOn = false;
-      ramu.faceTowards(bk.x, bk.z);
-      d.shot(d.front(ramu, { dist: 2.4, side: 0.9, drop: 0.25, fov: 40 }), 0);
+      // the railing: posts and mesh flung out over the water
+      void playSfx('thud', 1);
+      void playSfx('glass', 0.6);
+      const bits: { m: THREE.Mesh; v: THREE.Vector3; w: THREE.Vector3 }[] = [];
+      const steel = new THREE.MeshStandardMaterial({ color: '#2f6db3', roughness: 0.5, metalness: 0.4 });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4 + Math.random() * 1.4, 0.08), steel);
+        m.position.copy(tailVan.obj.position).add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.5 + Math.random() * 2, (Math.random() - 0.5) * 2.4));
+        world.add(m);
+        bits.push({ m, v: vR.clone().multiplyScalar(4 + Math.random() * 6).add(new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 5, (Math.random() - 0.5) * 4)), w: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8) });
+      }
+      const fling = (dt: number) => { for (const b of bits) { b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); b.m.rotation.x += b.w.x * dt; b.m.rotation.z += b.w.z * dt; if (b.m.position.y < LEVEL - 0.5) b.m.visible = false; } };
+      d.frame.add(fling);
+      // over and down
+      const v1 = tailVan.obj.position.clone(), r1 = tailVan.obj.rotation.y;
+      const dirOut = new THREE.Vector3(Math.sin(r1), 0, Math.cos(r1));
+      d.shot({ pos: v1.clone().addScaledVector(vR, -7).addScaledVector(vF, 7).setY(2.6), look: v1.clone().addScaledVector(vR, 5).setY(-1.5), fov: 50 }, 0);
+      d.timeScale = 0.55;
+      let wet = false;
+      await d.tween(1.5, (k) => {
+        const y = 0.9 * k - (LEVEL * -1 + 2.2) * k * k;
+        tailVan.obj.position.copy(v1).addScaledVector(dirOut, 9 * k).setY(y);
+        tailVan.obj.rotation.set(0.95 * k, r1, 0.35 * k, 'YXZ');
+        if (!wet && y < LEVEL + 0.6) { wet = true; splash.at(tailVan.obj.position.x, LEVEL + 0.05, tailVan.obj.position.z, 2); void playSfx('thud', 1); }
+      });
+      splash.at(tailVan.obj.position.x, LEVEL + 0.05, tailVan.obj.position.z, 2);
+      d.timeScale = 1;
+      await d.wait(0.7);
+      tailVan.obj.visible = false;
+      d.frame.delete(fling);
+      for (const b of bits) world.remove(b.m);
+      d.shot(d.front(ramu, { dist: 2.6, side: 0.9, drop: 0.25, fov: 40 }), 0);
+      await d.say('kid', kid.face, 'gir');
       await d.say('srinivas', null, 'chalo');
     });
     d.timeScale = 1;
     d.frame.delete(pose);
-    kidStay = false;
-    if (grab > 0) grab = 0;
-    // (skipped: everything where the scene leaves it)
-    vanOn = false; vanHold = true; vanGone = true; bombFrom = Infinity;
-    goon.gesture('fall', 'fall', 999);
+    // (skipped: the van gone, the sickle with it)
+    tailVan.obj.visible = false;
+    sickle.visible = false;
+    pistol.visible = false;
+    held.holder(null);
   }
 
   /**
@@ -829,35 +1276,94 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     const RAMP_SIDE = 1.5;                                   // the planks' middle: in the left lane (+ is the way's left)
     const at = (k: number, side = 0): THREE.Vector3 => { const [x, z] = back.point(k); return new THREE.Vector3(x + lx * side, 0, z + lz * side); };
     hooks.keepTrafficOff?.(at(top).x, at(top).z, 90);
-    // ---- the planks on the bricks
+    // ---- road works at the corner: a bank of rolled earth and stone up against a heap of it (the way up), heaps of
+    // gravel, tar drums, barrier boards and a board that says so, cones
     {
       const g = new THREE.Group();
       const f = at(foot, RAMP_SIDE);
       g.position.set(f.x, 0, f.z);
       g.rotation.y = h;
-      const pitch = Math.atan2(RAMP_H, RAMP_L), len = Math.hypot(RAMP_L, RAMP_H);
-      const wood = new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 0.95 });
-      for (const dx of [-0.42, 0, 0.42]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, len + 0.3), wood);
-        p.position.set(dx + (Math.random() - 0.5) * 0.03, RAMP_H / 2 + 0.03, RAMP_L / 2);
-        p.rotation.x = -pitch;
-        p.castShadow = p.receiveShadow = true;
-        g.add(p);
+      const earth = new THREE.MeshStandardMaterial({ color: '#8a735a', roughness: 1 }), stone = new THREE.MeshStandardMaterial({ color: '#7d7b76', roughness: 1 });
+      // the bank: a wedge, RAMP_L long, up to RAMP_H (its top a little rounded off with loose earth either side)
+      const wedge = new THREE.BufferGeometry();
+      const w = RAMP_W / 2 + 0.25, w0 = w + 0.5;
+      const P = [[-w0, 0, 0], [w0, 0, 0], [-w, RAMP_H, RAMP_L], [w, RAMP_H, RAMP_L], [-w0 - 0.5, 0, RAMP_L + 0.2], [w0 + 0.5, 0, RAMP_L + 0.2], [-w, 0, RAMP_L + 1.5], [w, 0, RAMP_L + 1.5]];
+      const tri = [[0, 1, 3], [0, 3, 2], [0, 2, 4], [1, 5, 3], [2, 3, 7], [2, 7, 6], [2, 6, 4], [3, 5, 7]];
+      wedge.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap((t) => t.flatMap((k) => P[k])), 3));
+      wedge.computeVertexNormals();
+      const bank = new THREE.Mesh(wedge, earth);
+      bank.castShadow = bank.receiveShadow = true;
+      g.add(bank);
+      // heaps: earth beside the bank, gravel and broken stone by the verge
+      const heap = (x: number, z: number, r: number, hh: number, m: THREE.Material) => {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 9, 2), m);
+        const pos = c.geometry.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) * (0.85 + Math.random() * 0.3), pos.getY(i), pos.getZ(i) * (0.85 + Math.random() * 0.3));
+        c.geometry.computeVertexNormals();
+        c.position.set(x, hh / 2, z);
+        c.castShadow = c.receiveShadow = true;
+        g.add(c);
+      };
+      heap(2.3, RAMP_L - 0.4, 1.3, 1.0, earth); heap(3.4, RAMP_L - 3.2, 1.5, 0.9, stone); heap(2.6, -3.6, 1.1, 0.7, stone); heap(4.2, -1.0, 1.2, 0.8, earth);
+      // tar drums, one on its side
+      const drumMat = new THREE.MeshStandardMaterial({ color: '#23211f', roughness: 0.6, metalness: 0.3 });
+      for (const [x, z, lying] of [[2.9, -6.2, 0], [3.7, -6.0, 0], [3.4, -7.1, 1]] as [number, number, number][]) {
+        const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.88, 14), drumMat);
+        if (lying) { dr.rotation.z = Math.PI / 2; dr.position.set(x, 0.29, z); } else dr.position.set(x, 0.44, z);
+        dr.castShadow = true;
+        g.add(dr);
       }
-      const brick = new THREE.MeshStandardMaterial({ color: '#9b4c33', roughness: 0.9 });
-      for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.23, RAMP_H / 4 - 0.01, 0.6 + (i % 2) * 0.1), brick);
-        b.position.set(-0.6 + i * 0.24 + (row % 2) * 0.05, row * RAMP_H / 4 + RAMP_H / 8, RAMP_L + 0.25);
-        b.castShadow = true;
+      // barrier boards, red and white, on trestles; the board: "road works in progress"
+      const stripes = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 32;
+        const x = cv.getContext('2d')!;
+        for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f1eee6' : '#c8281e'; x.fillRect(i * 32, 0, 32, 32); }
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      })();
+      const boardMat = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.8 }), leg = new THREE.MeshStandardMaterial({ color: '#5b564e', roughness: 0.9 });
+      for (const [x, z, ry] of [[2.2, -9.5, 0.15], [4.4, -9.2, -0.1], [5.4, -4, 1.45]] as [number, number, number][]) {
+        const b = new THREE.Group();
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.22, 0.04), boardMat);
+        bar.position.y = 0.95;
+        b.add(bar);
+        for (const sx of [-0.8, 0.8]) for (const sz of [-0.22, 0.22]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.08, 0.05), leg); l.position.set(sx, 0.52, sz); l.rotation.x = sz > 0 ? -0.2 : 0.2; b.add(l); }
+        b.position.set(x, 0, z); b.rotation.y = ry;
+        b.traverse((o) => { o.castShadow = true; });
         g.add(b);
       }
-      // more of the pile beside it, loose
-      for (let i = 0; i < 14; i++) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.075, 0.11), brick);
-        b.position.set(1.0 + Math.random() * 1.2, 0.04 + Math.floor(i / 6) * 0.075, RAMP_L - 0.5 + Math.random() * 1.4);
-        b.rotation.y = Math.random() * 0.4;
-        g.add(b);
+      const sign = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 512; cv.height = 256;
+        const x = cv.getContext('2d')!;
+        x.fillStyle = '#e8b21c'; x.fillRect(0, 0, 512, 256);
+        x.strokeStyle = '#1c1a17'; x.lineWidth = 10; x.strokeRect(8, 8, 496, 240);
+        x.fillStyle = '#1c1a17'; x.textAlign = 'center';
+        x.font = 'bold 54px sans-serif'; x.fillText('सड़क निर्माण', 256, 92);
+        x.font = 'bold 44px sans-serif'; x.fillText('कार्य प्रगति पर है', 256, 152);
+        x.font = 'bold 30px sans-serif'; x.fillText('ROAD WORK AHEAD', 256, 214);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      })();
+      const sb = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.65, 0.03), [leg, leg, leg, leg, leg, new THREE.MeshStandardMaterial({ map: sign, roughness: 0.7 })]);
+      sb.position.set(3.3, 1.35, -12); sb.rotation.y = 0.1;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 0.06), leg);
+      post.position.set(3.3, 0.7, -11.97);
+      sb.castShadow = post.castShadow = true;
+      g.add(sb, post);
+      // cones along the edge of the works
+      const cone = new THREE.MeshStandardMaterial({ color: '#e2541c', roughness: 0.7 });
+      for (const [x, z] of [[1.45, -8], [1.45, -4.5], [1.5, -1.2], [1.55, RAMP_L + 2.2]] as [number, number][]) {
+        const k = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.55, 10), cone);
+        k.position.set(x, 0.275, z);
+        k.castShadow = true;
+        g.add(k);
       }
+      // (the scooter's way up the bank: nothing of this is solid to it; the heaps and drums beside it are)
+      bank.userData.passable = true;
       world.add(g);
     }
     // ---- the cars across the road, the verges walled; two gundas behind them
@@ -881,7 +1387,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
       });
       void x0; void z0; void h0;
       await d.say('srinivas', null, 'phir');
-      d.shot({ pos: at(foot - 4, RAMP_SIDE + 2.6).setY(1.0), look: at(top, RAMP_SIDE).setY(0.6), fov: 38 }, 0);
+      d.shot({ pos: at(foot - 7, RAMP_SIDE - 2.2).setY(1.3), look: at(top - 1, RAMP_SIDE + 1.2).setY(0.6), fov: 44 }, 0);
       await d.say('kid', kid.face, 'takhte');
       d.shot(d.front(ramu, { dist: 2.6, side: 0.8, drop: 0.2, fov: 42 }), 0);
       await d.say('srinivas', null, 'udna');
@@ -961,7 +1467,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     hooks.keepTrafficOff?.(gateXZ[0], gateXZ[1], 70);
     // (the cut: to black; the scooter on the road up to the thana's gate, a little short of it; back from black)
     for (const g of gangs) g.group.visible = false;
-    vanOn = false; van.visible = false; vanHold = true; vanGone = true; bombFrom = Infinity; bombs.clear();
+    vansOff(); bombFrom = Infinity; bombs.clear();
     await d.fade(1, 0.7);
     const up = RoadPath.find(map.roads, [B3, [th.spots.stop[0], th.spots.stop[1]]]);
     const upTo = up ? up.project(th.spots.stop[0], th.spots.stop[1]) : 0, upFrom = Math.max(0, upTo - 32);

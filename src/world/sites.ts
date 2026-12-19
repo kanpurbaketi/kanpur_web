@@ -46,6 +46,8 @@ export interface Site {
   clear?(map: MapData): ((x: number, z: number) => boolean) | null;
   /** where the street detail plants no street trees (`tree`) or poles (`pole`) */
   keepOff?(): (x: number, z: number, what: 'tree' | 'pole') => boolean;
+  /** ways people walk that are no street of the map's (Pedestrians.addWalks): after build */
+  walks?(): { pts: [number, number][]; y: number }[];
   /** how the city is drawn here (src/world/city.ts CityOpts) */
   city?: CityOpts;
   /** the site's own structures (stage 2: the water tank), built once the map is in; `pillars`: the metro's piers */
@@ -125,7 +127,7 @@ const SITES: Record<string, Site> = {
 };
 
 SITES.atal_ghat = {
-  place: 'place.atal_ghat', crowd: 1, mela: false,
+  place: 'place.atal_ghat', crowd: 1.5, mela: false,
   // the river out of the city's water (its own, deep), the ghat and the barrage placed from it, the map's houses off their ground
   dress: (map) => {
     gangaRings = Ganga.take(map);
@@ -140,6 +142,25 @@ SITES.atal_ghat = {
     map.buildings = map.buildings.filter((b) => { const [x, z] = centroid(b.pts); return !off(x, z) && !b.pts.some(([px, pz]) => thana?.grounds(px, pz)); });
   },
   get city() { return { holes: gangaRings }; },
+  // people on the ghat (along the river's edge, along the back of the promenade, across between them, out through the
+  // gate into the parking) and on the barrage's two footpaths
+  walks: () => {
+    const out: { pts: P2[]; y: number }[] = [];
+    if (ghat) {
+      const G = (u: number, v: number): P2 => ghat!.at(u, v);
+      const us = [-46, -28, -12, 5, 22, 40, 56];
+      out.push({ pts: us.map((u) => G(u, -3.5)), y: 0.04 }, { pts: us.map((u) => G(u, -34)), y: 0.04 });
+      for (const u of [-46, 5, 56]) out.push({ pts: [G(u, -3.5), G(u, -19), G(u, -34)], y: 0.04 });
+      out.push({ pts: [G(5, -34), G(2, -43), G(2, -50)], y: 0.04 }, { pts: [G(-40, -50), G(-20, -50), G(2, -50), G(22, -50)], y: 0.04 });
+    }
+    if (barrage) for (const t of [-5.1, 13.5]) {
+      const pts: P2[] = [];
+      for (let s = 6; s < barrage.length - 6; s += 50) pts.push(barrage.at(s, t));
+      pts.push(barrage.at(barrage.length - 6, t));
+      out.push({ pts, y: 0.2 });
+    }
+    return out;
+  },
   clear: () => (x, z) => !!ghat?.grounds(x, z) || !!barrage?.steep(x, z) || !!thana?.grounds(x, z) || towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 8),
   // the street's own poles and trees off the approach road (ghatRoad.ts dresses it) and the towers' feet
   keepOff: () => (x, z) => towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 8) || (!!approach && nearLine(approach.pts, x, z) < approach.w / 2 + 14),

@@ -184,8 +184,9 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
       b.getWorldPosition(sp);
       const f = ramu.facing, fx = -Math.sin(f), fz = -Math.cos(f);
       // lying along his back, face down, the arms forward over his shoulders
-      r.position.set(sp.x - fx * 0.85, sp.y - 0.02, sp.z - fz * 0.85);
-      r.quaternion.setFromEuler(eu.set(Math.PI / 2 - 0.08, f + Math.PI, 0, 'YXZ')).multiply(turn);   // turned round first: face down
+      // (Srinivas swims with his body under: the boy rides higher than his back, his head and shoulders out of the water)
+      r.position.set(sp.x - fx * 0.85, sp.y - 0.05, sp.z - fz * 0.85);
+      r.quaternion.setFromEuler(eu.set(Math.PI / 2 - 0.2, f + Math.PI, 0, 'YXZ')).multiply(turn);   // turned round first: face down
     }
   });
   // out on the steps: set down beside him, on his feet

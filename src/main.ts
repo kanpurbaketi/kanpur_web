@@ -53,6 +53,7 @@ import { stage as stageOf, partArea, partOf, type Stage } from './game/stages';
 import { stage3Home } from './game/story/stage3c';
 import { clearHomeGround, HOME_DOOR, HOME_RING, HOME_START } from './world/srinivasHome';
 import { clearEidgahRow } from './world/eidgahRow';
+import { StageEdge } from './world/stageEdge';
 import { ageCheck, goFree, guardBack, introCard, loadingFailed, loadingScreen, passedCard, toast, UserChip } from './ui/shell';
 import { Director } from './game/story/director';
 import { stage1 } from './game/story/stage1';
@@ -307,9 +308,13 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const crowdFor = (n: number) => Math.round(n * (desktop ? 1 : 0.5) * site.crowd);
   // stage 1: the crowd is the corridor's own (footpaths, road edges, round the carts), not the city's around Ramu
   const peds = route ? new Pedestrians(corridorWalks(map, route.stalls), true) : new Pedestrians(map);
+  if (!route) peds.addWalks(site.walks?.() ?? []);
   peds.setCount(!population.on ? 0 : forced ?? crowdFor(loadSettings().crowd));
   if (forced === null && population.on) onSettingsChange((s) => peds.setCount(crowdFor(s.crowd)));
   scene.add(peds.group);
+  const stageEdge = new StageEdge(map.bounds);
+  scene.add(stageEdge.group);
+  let edgeTold = -1e9;
   if (population.on) peds.populate(Math.max(crowdFor(CROWD_MAX), forced ?? 0));      // uncles, aunties, women in burqas, college girls and boys, in all their looks (no guards or goons in the street)
   const lookDir = new THREE.Vector3();
   const hud = new Hud(map);
@@ -773,6 +778,28 @@ void main() {
         if (mela) [p.x, p.z] = mela.crowd.pushOut(p.x, p.z, 0.33, p.y);
         [p.x, p.z] = world.resolve(p.x, p.z, 0.33, p.y, true);   // ... nor be pushed by them into a wall (a lake's edge is no wall to him)
       }
+    }
+    // the stage's edge: he is kept inside its area (on foot, swimming, or whatever he drives); the story's own places and
+    // wherever a scene has put him are always inside it
+    if (!fixed && !paused) {
+      const p = ramu.position, tg = director?.box.target;
+      if (tg) stageEdge.include(tg[0], tg[1]);
+      if (director?.cutting || ramu.cinematic || ramu.posed) stageEdge.include(p.x, p.z, 45);
+      else {
+        const b = driving?.driving ? driving.car?.sim : null;
+        const [x, z, out, nx, nz] = stageEdge.clamp(b ? b.x : p.x, b ? b.z : p.z);
+        if (out) {
+          if (b) {
+            // stopped by it: what speed he had into it is gone
+            b.x = x; b.z = z;
+            const fx = Math.sin(b.heading), fz = Math.cos(b.heading);
+            if (b.vx * (fx * nx + fz * nz) < 0) b.vx *= 0.3;
+            b.vy *= 0.3;
+          } else { p.x = x; p.z = z; }
+          if (performance.now() - edgeTold > 8000) { edgeTold = performance.now(); toast(t('edge.back'), 4); }
+        }
+      }
+      stageEdge.update(dt, p.x, p.y, p.z);
     }
     if (blood && !paused) blood.update(dt);
     if (!fixed && !paused) { stats.update(dt, ramu.position.x, ramu.position.z, ramu.speed, ramu.jumps); trackRun(dt); }

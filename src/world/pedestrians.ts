@@ -158,6 +158,26 @@ export class Pedestrians {
     this.buildGraph(map);
   }
 
+  /**
+   * Ways to walk that are no street of the map's (a ghat's promenade, a bridge's footpaths): each a line of points at
+   * height `y`, walked both ways along the line itself. Lines that share a point join there.
+   */
+  addWalks(walks: { pts: [number, number][]; y: number }[]): void {
+    const nodeAt = (x: number, z: number) => {
+      const k = `${x.toFixed(1)},${z.toFixed(1)}`;
+      let i = this.walkIndex.get(k);
+      if (i === undefined) { i = this.nodes.length; this.nodes.push({ x, z, links: [] }); this.walkIndex.set(k, i); }
+      return i;
+    };
+    for (const w of walks) for (let i = 0; i < w.pts.length - 1; i++) {
+      const a = nodeAt(w.pts[i][0], w.pts[i][1]), b = nodeAt(w.pts[i + 1][0], w.pts[i + 1][1]);
+      if (a === b) continue;
+      this.nodes[a].links.push({ to: b, off: 0.25, y: w.y });
+      this.nodes[b].links.push({ to: a, off: 0.25, y: w.y });
+    }
+  }
+  private walkIndex = new Map<string, number>();
+
   /** number of people currently on the streets */
   get count(): number {
     return this.active;
@@ -254,25 +274,49 @@ export class Pedestrians {
 
   /** Put a person on a random street segment in the given distance band around (fx, fz). */
   private place(p: Ped, fx: number, fz: number, min: number, max: number, dirX: number, dirZ: number): boolean {
-    const cands: number[] = [];
+    // anywhere along the ways in the band, a long way as likely by its length as a short one (not at their corners: a
+    // place with few of them had everybody at the same two)
+    const band = (x: number, z: number): boolean => {
+      const dx = x - fx, dz = z - fz, d = Math.hypot(dx, dz);
+      // close ones only where the camera is not looking, so nobody pops into view
+      return d >= min && d <= max && !(d < 120 && dx * dirX + dz * dirZ > 0.2 * d);
+    };
+    const cands: number[] = [], ways: [number, Link, number][] = [];
+    let total = 0;
     for (let i = 0; i < this.nodes.length; i++) {
       const n = this.nodes[i];
       if (!n.links.length) continue;
       if (this.local) { cands.push(i); continue; }
-      const dx = n.x - fx, dz = n.z - fz, d = Math.hypot(dx, dz);
-      if (d < min || d > max) continue;
-      // close ones only where the camera is not looking, so nobody pops into view
-      if (d < 120 && dx * dirX + dz * dirZ > 0.2 * d) continue;
-      cands.push(i);
+      if (Math.abs(n.x - fx) > max + 120 || Math.abs(n.z - fz) > max + 120) continue;
+      for (const l of n.links) {
+        const m = this.nodes[l.to], len = Math.hypot(m.x - n.x, m.z - n.z);
+        // (some of it in the band: either end, or its middle)
+        if (!band(n.x, n.z) && !band(m.x, m.z) && !band((n.x + m.x) / 2, (n.z + m.z) / 2)) continue;
+        ways.push([i, l, len]); total += len;
+      }
     }
-    if (!cands.length) return false;
+    if (!cands.length && !ways.length) return false;
+    if (this.local) {
+      p.a = cands[Math.floor(Math.random() * cands.length)];
+      const links = this.nodes[p.a].links;
+      this.setLink(p, links[Math.floor(Math.random() * links.length)]);
+      p.t = Math.random() * p.len;
+    } else {
+      let ok = false;
+      for (let tries = 0; tries < 12 && !ok; tries++) {
+        let r = Math.random() * total, k = 0;
+        while (k < ways.length - 1 && (r -= ways[k][2]) > 0) k++;
+        p.a = ways[k][0];
+        this.setLink(p, ways[k][1]);
+        p.t = Math.random() * p.len;
+        const [x, , z] = this.target(p);
+        ok = band(x, z);
+      }
+      if (!ok) return false;
+    }
     // a fresh start: whatever happened to them where they were is forgotten
     p.hits = 0; p.shotN = 0; p.dead = false; p.sweep = false; p.flinch = 0; p.angry = 0; p.grudge = 0; p.out = false; p.down = 0; p.mode = 0; p.atkKind = 0; p.atkE = 0; p.guard = 0; p.stun = 0; p.panic = 0;
     p.ox = 0; p.oz = 0; p.hold = 0; p.block = 0; p.fwd = false; p.crossLen = 0; p.crossWait = false;
-    p.a = cands[Math.floor(Math.random() * cands.length)];
-    const links = this.nodes[p.a].links;
-    this.setLink(p, links[Math.floor(Math.random() * links.length)]);
-    p.t = Math.random() * p.len;
     p.wait = Math.random() < (p.rig === 'security' ? 0.85 : this.local ? 0.35 : 0.14) ? 8 + Math.random() * 40 : 0; // some people just stand around (a guard at his post, mostly)
     this.pickIdle(p);
     const [x, y, z, h] = this.target(p);

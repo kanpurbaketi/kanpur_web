@@ -52,6 +52,9 @@ const SHOVE_SPEED = 1.6, SHOVE_LANDS = 0.55;
  *  hand lets go this far into the clip (at its speed) */
 const THROW_SPEED = 1.8, THROW_RELEASE = 2.45;
 
+/** swimming on the surface: how far under it his root is (m), and how far his head is tipped up out of it (rad) */
+const SWIM_SINK = 0.73, SWIM_TILT = 0.07;
+
 export class Ramu {
   readonly root = new THREE.Group();
   readonly model = new THREE.Group();
@@ -124,6 +127,7 @@ export class Ramu {
   breathS = 14;
   /** swimming is held this slow (a load on his back: the boy) */
   swimLoad = 1;
+  private swimBob = 0;
   /** the water's current where he swims (m/s in x and z): it carries him along with whatever he does; null: still water */
   stream: ((x: number, z: number) => [number, number]) | null = null;
   /** seconds since he dived (he goes on down a moment before he can come up) */
@@ -635,7 +639,10 @@ export class Ramu {
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     const dir = new THREE.Vector3(input.x * cos + input.y * sin, 0, -input.x * sin + input.y * cos);
     const fast = held('run') || this.touchRun;
-    const SURF = w.level - 0.56;                              // his root on the surface (the clip is flat: his back at the face)
+    // his root on the surface. The clip is flat: at level - 0.56 his back is at the water's face, lying on top of it. He
+    // swims lower than that: his body under, his head out, his arms coming up over it and his feet breaking it as he kicks
+    const SURF = w.level - SWIM_SINK + Math.sin(this.swimBob) * 0.025;
+    this.swimBob += dt * 3.1;
     let vy = 0;
     if (!this.under) {
       if (jumped && this.enabled) { this.under = true; this.diveT = 0; this.vel.y = -2.2; }
@@ -671,7 +678,7 @@ export class Ramu {
       const d = Math.atan2(Math.sin(want - this.model.rotation.y), Math.cos(want - this.model.rotation.y));
       this.model.rotation.y += d * Math.min(1, TURN * 0.5 * dt);
     }
-    const tilt = this.under ? Math.max(-1.0, Math.min(0.8, Math.atan2(this.vel.y, Math.max(0.3, hs)))) : 0;
+    const tilt = this.under ? Math.max(-1.0, Math.min(0.8, Math.atan2(this.vel.y, Math.max(0.3, hs)))) : SWIM_TILT;
     this.model.rotation.x += (tilt - this.model.rotation.x) * Math.min(1, dt * 3);
     // the stroke: paced by the speed; slow (keeping afloat) when still
     if (this.mixer) {

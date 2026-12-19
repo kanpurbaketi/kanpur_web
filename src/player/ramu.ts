@@ -124,6 +124,8 @@ export class Ramu {
   breathS = 14;
   /** swimming is held this slow (a load on his back: the boy) */
   swimLoad = 1;
+  /** the water's current where he swims (m/s in x and z): it carries him along with whatever he does; null: still water */
+  stream: ((x: number, z: number) => [number, number]) | null = null;
   /** seconds since he dived (he goes on down a moment before he can come up) */
   private diveT = 0;
   /** a clip played once while he stands (a scene's gesture: the hand on the stomach, the pockets), and its time left */
@@ -655,6 +657,7 @@ export class Ramu {
     this.vel.z += (dir.z * speed - this.vel.z) * k;
     this.vel.y += ((dir.y * speed + vy) - this.vel.y) * k;
     p.x += this.vel.x * dt; p.z += this.vel.z * dt;
+    if (this.stream) { const cur = this.stream(p.x, p.z); p.x += cur[0] * dt; p.z += cur[1] * dt; }
     if (this.under) {
       p.y += this.vel.y * dt;
       if (p.y < floor + 0.35) p.y = floor + 0.35;

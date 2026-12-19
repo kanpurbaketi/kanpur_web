@@ -8,6 +8,9 @@ import { LEVEL, type Ganga } from '../../world/ganga';
 import { gltfLoader } from '../../world/gltf';
 import { Person } from '../../world/person';
 import { Splashes } from '../../world/splash';
+import { Logs, makeSnag } from '../../world/logs';
+import { T_DOWN } from '../../world/barrage';
+import { findBone } from '../../world/handProp';
 import { Daakus } from '../daakus';
 import type { Director } from './director';
 import { playSfx } from './sfx';
@@ -21,10 +24,12 @@ import type { MapData } from '../../world/types';
                  two masked men drag a schoolboy out of it to the downstream fence and throw him in; "Dada, wo dekho!";
                  Srinivas up to the top of the steps, "Har Har Mahadev!" (one knee up, both arms to the sky: his rig's
                  mahadev), down the steps at a run and into the river (Run To Dive)
-   mission 1     the boy is out in the river, crying for help, the current taking him slowly downstream; the two men
-                 shoot from the barrage's fence (few hit from there; none under water). Near him he goes under: Srinivas
-                 dives (Space) and grabs him (E) before he is lost (25 s), the boy on his back, and swims him back to the
-                 steps. Failed: the boy lost, or Srinivas shot down: again from the foot of the steps.
+   mission 1     the river runs hard to the barrage. The boy has come up by a dead tree caught on one of its piers and
+                 hangs on to a bough. A cut: Srinivas well out in the stream, the current taking him to the barrage. He
+                 swims to the boy and takes him on his back (E), the two men shooting from the fence above (none under
+                 water); then back against the current, logs coming down at him with it (round them, or under: Space);
+                 clear of them, a cut to the ghat: the last of it to the steps. Shot down: again (from the boy, if he
+                 had him).
  The kid is the teen Ramu's body made smaller (actors.ts `kid`) until he has his own model.
    mission 2     to the police on his scooter, the boy behind him (stage3b.ts)
  Test starts (?debug&stage=3&from=): 1 the opening; 2 mission 1, in the water at the foot of the steps; 3 mission 2.
@@ -34,13 +39,18 @@ import type { MapData } from '../../world/types';
 const STOP_S = 52, LANE_T = 8.4;
 /** where the boy goes over: the downstream fence, a little south of the van */
 const THROW_S = 44;
-/** where the boy is in the river when the mission starts (the ghat's frame: upstream, out) */
-const KID_U = -42, KID_V = 58;
-/** he goes under when Srinivas is this near; lost this long after */
-const SINK_NEAR = 9, LOST_S = 25;
+/** the dead tree caught on the pier by where he went in: its foot against the pier's tail, its end out in the river (the barrage's frame) */
+const SNAG_FOOT: [number, number] = [37.9, 24.5], SNAG_TIP: [number, number] = [45.5, 32.5];
+/** the mission starts with Srinivas this far from the boy (m, up the river toward the ghat); with the boy on his back he
+ * has to make this much of it back against the current before the cut to the ghat */
+const SWIM_FROM = 105, SWIM_BACK = 80;
+/** the current (m/s) by the barrage; it eases off this far up the river (m from the barrage's face) */
+const CURRENT = 1.15, CURRENT_REACH = 280;
+/** the men on the barrage: their shots' damage scaled by this (he is in the water a long while) */
+const MEN_DMG = 0.55;
+/** a log: what it costs him, how often one is put in (s, least and most), how far ahead (m) */
+const LOG_DMG = 9, LOG_EVERY: [number, number] = [1.5, 2.9], LOG_AHEAD = 44;
 const KID_SCALE = 1;
-/** how far below the surface his feet are, floating (his head and shoulders out): for his 1.40 m */
-const KID_FLOAT = 0.94;
 /** the Eeco's model: front +z */
 const VAN_SEAT = new THREE.Vector3(1.3, 0, -0.35);
 
@@ -94,7 +104,7 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
   world.add(men.group);
   let menOn = false;
   d.frame.add((dt) => { if (!men.group.visible) return; men.blind = !menOn || ramu.under || !ramu.swimming; men.update(dt); });
-  men.onHurt = (dmg) => hooks.hurt?.(dmg);
+  men.onHurt = (dmg) => hooks.hurt?.(Math.max(1, Math.round(dmg * MEN_DMG)));
   men.onShot = (muzzle, end) => {
     void playSfx('shot', 0.25);
     // where the shot meets the water: a little white burst
@@ -105,24 +115,69 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
   const menVisible = (v: boolean) => { men.group.visible = v; };
   menVisible(false);
 
-  // ---- the boy in the river
-  type KidState = 'gone' | 'drag' | 'fall' | 'crying' | 'sinking' | 'back' | 'out';
+  // ---- the river: it runs to the barrage, hard by it; the dead tree on the pier; the logs it brings down
+  const flow: [number, number] = [-barrage.p[0], -barrage.p[1]];
+  ramu.stream = (x, z) => {
+    const dFace = barrage.local(x, z)[1] - T_DOWN;
+    // (slack right under the barrage's face, so he is not held against it; easing off up the river)
+    const k = CURRENT * Math.max(0.2, Math.min(1, dFace / 12)) * Math.max(0.22, Math.min(1, 1 - (dFace - CURRENT_REACH) / 160));
+    return [flow[0] * k, flow[1] * k];
+  };
+  const snag = makeSnag(B(SNAG_FOOT[0], SNAG_FOOT[1]), B(SNAG_TIP[0], SNAG_TIP[1]), LEVEL);
+  world.add(snag.group);
+  const logs = new Logs(LEVEL);
+  world.add(logs.group);
+  let logsOn = false, logT = 2, logTold = false;
+  /** up the river from the boy, straight out from the barrage (the bank bends in toward the ghat: the open water is
+   * this way): the way he comes, and goes back */
+  const upRiver = new THREE.Vector3(barrage.p[0], 0, barrage.p[1]);
+  const across = new THREE.Vector3(-upRiver.z, 0, upRiver.x);
+  const upFrom = (m: number, side = 0) => new THREE.Vector3(snag.hold.x + upRiver.x * m + across.x * side, 0, snag.hold.z + upRiver.z * m + across.z * side);
+  /** how far up the river from the boy a place is */
+  const upOf = (x: number, z: number) => (x - snag.hold.x) * upRiver.x + (z - snag.hold.z) * upRiver.z;
+  d.frame.add((dt) => {
+    logs.update(dt, (x, z) => barrage.local(x, z)[1] < T_DOWN + 3 || !ganga.onRiver(x, z));
+    if (!logsOn || !ramu.swimming) return;
+    const p = ramu.position;
+    if ((logT -= dt) <= 0) {
+      logT = LOG_EVERY[0] + Math.random() * (LOG_EVERY[1] - LOG_EVERY[0]);
+      // most at him (where he is across the river now), some to one side: he has to keep looking
+      const my = (p.x - snag.hold.x) * across.x + (p.z - snag.hold.z) * across.z;
+      const side = my + (Math.random() < 0.6 ? (Math.random() - 0.5) * 2.4 : (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 5));
+      const at = upFrom(upOf(p.x, p.z) + LOG_AHEAD + Math.random() * 10, side);
+      if (ganga.onRiver(at.x, at.z) && ganga.heightAt(at.x, at.z) < LEVEL - 1) {
+        const v = 2.0 + Math.random() * 1.3;
+        logs.spawn(at.x, at.z, -upRiver.x * v, -upRiver.z * v, Math.atan2(across.x, across.z) + (Math.random() - 0.5) * 1.1);
+      }
+    }
+    // one reaches him (not when he is well under it)
+    if (ramu.under && p.y < LEVEL - 1.45) return;
+    const hit = logs.hits(p.x, p.z, 0.42);
+    if (!hit) return;
+    hooks.hurt?.(LOG_DMG);
+    ramu.vel.x += hit.vx * 1.5; ramu.vel.z += hit.vz * 1.5;
+    splash.at(p.x, LEVEL + 0.05, p.z, 1.1);
+    void playSfx('thud', 0.8);
+    if (!logTold) { logTold = true; hooks.note('m.s3.kid.log'); }
+  });
+
+  // ---- the boy
+  type KidState = 'gone' | 'drag' | 'fall' | 'cling' | 'back' | 'out';
   let kidState: KidState = 'gone';
-  const kidPos = new THREE.Vector3();
-  let sinkT = 0, cryT = 0;
+  const kidPos = new THREE.Vector3(snag.hold.x, 0, snag.hold.z);
+  let cryT = 0, reach = 1.2;
   const spine = (() => { let b: THREE.Object3D | null = null; return () => { if (!b) ramu.skeleton?.traverse((o) => { if (!b && /Spine2$/.test(o.name)) b = o; }); return b; }; })();
-  const sp = new THREE.Vector3(), eu = new THREE.Euler();
+  const sp = new THREE.Vector3(), eu = new THREE.Euler(), hp = new THREE.Vector3();
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  const kidHand = findBone(kidA.root, 'RightHand');
   d.frame.add((dt) => {
     const r = kidA.root;
-    if (kidState === 'crying') {
-      kidPos.addScaledVector(new THREE.Vector3(ghat.a[0], 0, ghat.a[1]), 0.12 * dt);      // the current takes him downstream
-      r.position.set(kidPos.x, LEVEL - KID_FLOAT * KID_SCALE + Math.sin(performance.now() / 260) * 0.08, kidPos.z);
-      r.rotation.set(0, Math.atan2(-(ramu.position.x - kidPos.x), -(ramu.position.z - kidPos.z)), 0);
-      if ((cryT -= dt) <= 0) { cryT = 2.2 + Math.random() * 1.5; splash.at(kidPos.x, LEVEL + 0.05, kidPos.z, 0.5); }
-    } else if (kidState === 'sinking') {
-      sinkT += dt;
-      r.position.set(kidPos.x, Math.max(LEVEL - 3.6, LEVEL - KID_FLOAT * KID_SCALE - sinkT * 0.5), kidPos.z);
+    if (kidState === 'cling') {
+      // hanging from the bough by both hands, in the water to his chest, the current pulling his legs to the barrage
+      if (kidHand) { kidHand.getWorldPosition(hp); const up = hp.y - r.position.y; if (up > 0.8 && up < 1.9) reach += (up - reach) * Math.min(1, dt * 4); }
+      r.position.set(kidPos.x, snag.hold.y - reach + Math.sin(performance.now() / 300) * 0.035, kidPos.z);
+      r.rotation.set(0.22, Math.atan2(-upRiver.x, -upRiver.z), 0, 'YXZ');
+      if ((cryT -= dt) <= 0) { cryT = 1.6 + Math.random() * 1.2; splash.at(kidPos.x - upRiver.x * 0.5, LEVEL + 0.05, kidPos.z - upRiver.z * 0.5, 0.45); }
     } else if (kidState === 'back') {
       const b = spine();
       if (!b) return;
@@ -145,68 +200,81 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
     kid.faceTowards(ramu.position.x, ramu.position.z);
     kid.idle();
   };
-  if (import.meta.env.DEV) (window as unknown as { __s3: unknown }).__s3 = { kid: kidA.root, kidPos, ghat, get state() { return kidState; }, men };
-  const kidCrying = () => {
-    kidPos.copy(G(KID_U, KID_V));
+  if (import.meta.env.DEV) (window as unknown as { __s3: unknown }).__s3 = { kid: kidA.root, kidPos, ghat, get state() { return kidState; }, men, logs, snag, upFrom, upOf };
+  const kidCling = () => {
     kid.visible = true;
-    kidState = 'crying'; sinkT = 0; cryT = 0;
-    kid.hold('fall_balance', 1.2);
+    kidA.root.quaternion.identity();
+    kidState = 'cling'; cryT = 0;
+    kid.hold('hang_idle', 1);
   };
 
   // ---- the opening
   if (from <= 1) {
     ramu.sitAt(mySeat[0], 0, mySeat[1], mySeat[2], 'sitting_talking');
     kid.visible = false;
-    await opening(d, ramu, { friends, kid, van, putVan, B, G, splash, men, menVisible, setKid: (s) => { kidState = s; } });
+    await opening(d, ramu, { friends, kid, van, putVan, B, G, splash, men, menVisible, setKid: (s) => { kidState = s; }, kidCling, hold: snag.hold, upRiver });
   }
   hooks.step(1);
 
   // ---- mission 1: the boy
   const steps = { top: G(5, -1), foot: G(5, 13) };
   const atSteps = () => { const [u, v] = ghat.local(ramu.position.x, ramu.position.z); return u > -10 && u < 20 && v < 12 && !ramu.swimming; };
-  for (; from <= 2;) {
-    if (!ramu.swimming) ramu.swimAt(steps.foot.x, steps.foot.z, Math.atan2(-(kidPos.x - steps.foot.x), -(kidPos.z - steps.foot.z)));
+  const start = upFrom(SWIM_FROM), backTo = upFrom(SWIM_BACK);
+  const facing = (to: THREE.Vector3, at: THREE.Vector3) => Math.atan2(-(to.x - at.x), -(to.z - at.z));
+  let grabbed = false;
+  if (from <= 2) {
     friends.forEach((f) => { f.idle(); });
     friends.forEach((f, i) => { const p = G(-2 + i * 4, -1.6); f.place(p.x, p.z); f.position.y = 0; f.faceTowards(kidPos.x, kidPos.z); });
-    kidCrying();
-    ramu.swimLoad = 1;
+    await d.fade(1, from <= 1 ? 0.5 : 0);
+  }
+  for (; from <= 2;) {
+    // (a cut: he has swum most of the way; or, again with the boy on his back, from the tree)
+    if (grabbed) {
+      const p = upFrom(2.5);
+      ramu.swimAt(p.x, p.z, ramu.yaw = facing(backTo, p));
+      kidA.root.quaternion.identity();
+      kidState = 'back'; kid.hold('hang_idle');
+      ramu.swimLoad = 0.9;
+    } else {
+      ramu.swimAt(start.x, start.z, ramu.yaw = facing(kidPos, start));
+      kidCling();
+      ramu.swimLoad = 1;
+    }
+    logs.clear(); logsOn = grabbed; logT = 1.5;
     menVisible(true); menOn = true; men.holdFire = false;
-    let failed: string | null = null, grabbed = false;
-    const lost = () => kidState === 'sinking' && sinkT > LOST_S;
-    const why = () => (hooks.knockedOut?.() ? 'fail.s3.shot' : lost() ? 'fail.s3.kid' : null);
+    void d.fade(0, 0.6);
+    let failed: string | null = null;
+    const why = () => (hooks.knockedOut?.() ? 'fail.s3.shot' : null);
     d.prompt = {
       key: 'act.grab_kid',
-      when: () => kidState === 'sinking' && ramu.under && ramu.position.distanceTo(kidA.root.position) < 2.2,
-      act: () => { grabbed = true; kidState = 'back'; kid.hold('hang_idle'); ramu.swimLoad = 0.75; void d.say('srinivas', null, 'holdon'); },
+      when: () => kidState === 'cling' && ramu.swimming && Math.hypot(ramu.position.x - kidPos.x, ramu.position.z - kidPos.z) < 2.9,
+      act: () => { grabbed = true; kidState = 'back'; kid.hold('hang_idle'); ramu.swimLoad = 0.9; logsOn = true; logT = 2.5; void d.say('srinivas', null, 'holdon'); },
     };
-    const kidAt = (): [number, number] => [kidA.root.position.x, kidA.root.position.z];
     let helpT = 0;
-    const help = (dt: number) => { if (kidState === 'crying' && (helpT -= dt) <= 0) { helpT = 7; void d.say('kid', kid.face, 'help'); } };
+    const help = (dt: number) => { if (kidState === 'cling' && (helpT -= dt) <= 0) { helpT = 7; void d.say('kid', kid.face, 'help'); } };
     d.frame.add(help);
     await d.mission(1, 'm.s3.kid', [
-      {
-        at: kidAt, hint: 'm.s3.kid.h1',
-        done: (x, z) => {
-          if (why()) return !!(failed = why());
-          if (Math.hypot(x - kidPos.x, z - kidPos.z) < SINK_NEAR) { kidState = 'sinking'; sinkT = 0; kid.hold('falling', 0.5); return true; }
-          return false;
-        },
-      },
-      { at: kidAt, hint: 'm.s3.kid.h2', done: () => grabbed || !!(failed = why()) },
-      { at: [steps.top.x, steps.top.z], hint: 'm.s3.kid.h3', done: () => { if (grabbed && atSteps()) { setDown(); return true; } return !!(failed = why()); } },
+      ...(grabbed ? [] : [{ at: (): [number, number] => [kidPos.x, kidPos.z], hint: 'm.s3.kid.h1', done: () => grabbed || !!(failed = why()) }]),
+      { at: [backTo.x, backTo.z] as [number, number], hint: 'm.s3.kid.h2', done: (x: number, z: number) => !!(failed = why()) || (grabbed && upOf(x, z) >= SWIM_BACK) },
     ]);
     d.frame.delete(help);
     d.prompt = null;
+    menOn = false; men.holdFire = true; logsOn = false;
     if (!failed) break;
     hooks.note(failed);
-    menOn = false; men.holdFire = true;
-    kidState = 'gone';
     await d.wait(1.5);
     await d.until(() => !hooks.knockedOut?.());     // (a knockout ends with him stood at the spawn: in the water after that)
-    await d.wait(0.2);
-    ramu.swimAt(steps.foot.x, steps.foot.z, 0);
+    await d.fade(1, 0.4);
   }
-  menOn = false; men.holdFire = true;
+  if (from <= 2) {
+    // clear of the logs: a cut to the ghat, the last of it to the steps
+    await d.fade(1, 0.6);
+    logs.clear();
+    const near = G(5, 13 + 24);
+    ramu.swimAt(near.x, near.z, ramu.yaw = facing(steps.foot, near));
+    void d.fade(0, 0.7);
+    await d.mission(1, 'm.s3.kid', [{ at: [steps.top.x, steps.top.z], hint: 'm.s3.kid.h3', done: () => { if (atSteps()) { setDown(); return true; } return false; } }]);
+  }
   ramu.swimLoad = 1;
   if (from <= 2) {
     hooks.step(2);
@@ -221,7 +289,9 @@ export async function stage3(d: Director, ramu: Ramu, ghat: AtalGhat, barrage: B
 interface OpeningCast {
   friends: Person[]; kid: Person; van: THREE.Object3D; putVan: (s: number) => void;
   B: (s: number, t: number, y?: number) => THREE.Vector3; G: (u: number, v: number, y?: number) => THREE.Vector3;
-  splash: Splashes; men: Daakus; menVisible: (v: boolean) => void; setKid: (s: 'gone' | 'drag' | 'fall' | 'crying') => void;
+  splash: Splashes; men: Daakus; menVisible: (v: boolean) => void; setKid: (s: 'gone' | 'drag' | 'fall') => void;
+  /** the boy at the dead tree, holding on; where his hands are; the way up the river from there */
+  kidCling: () => void; hold: THREE.Vector3; upRiver: THREE.Vector3;
 }
 
 /** beats 1-5: tea, the van, the boy thrown in, "Har Har Mahadev", the dive */
@@ -280,7 +350,13 @@ async function opening(d: Director, ramu: Ramu, c: OpeningCast): Promise<void> {
     kid.visible = false;
     rootOf(kid).rotation.x = 0;
     c.setKid('gone');
-    await d.wait(1.2);
+    await d.wait(0.9);
+    // he comes up by a dead tree the river has left against the pier, and gets hold of a bough
+    c.kidCling();
+    splash.at(c.hold.x, LEVEL + 0.05, c.hold.z, 0.9);
+    d.shot({ pos: c.hold.clone().addScaledVector(c.upRiver, 5.5).add(new THREE.Vector3(-c.upRiver.z * 2.2, 0.7, c.upRiver.x * 2.2)), look: c.hold.clone().add(new THREE.Vector3(0, -0.25, 0)), fov: 38 }, 0);
+    await d.wait(0.5);
+    await d.say('kid', kid.face, 'help');
     // Srinivas: up, to the top of the steps, "Har Har Mahadev!"
     const top2 = G(5, -0.4);
     ramu.standUp(top2.x, top2.z, 0);

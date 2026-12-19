@@ -18,7 +18,9 @@ export interface PBRPart { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMat
  * A wheel the game turns: its hub in the vehicle's frame, radius and width (m), whether it steers, and its parts with
  * their geometry about the hub (axle along x). `made`: a modelled wheel (the photo-built vehicles), not the model's own.
  */
-export interface Wheel { name: string; hub: THREE.Vector3; r: number; w: number; steer: boolean; made: boolean; parts: PBRPart[]; far: PBRPart[] }
+export interface Wheel { name: string; hub: THREE.Vector3; r: number; w: number; steer: boolean; made: boolean; parts: PBRPart[]; far: PBRPart[];
+  /** not a wheel: the scooter's centre stand, cut out of its body (drawn while it stands, gone while it is ridden) */
+  stand?: boolean }
 
 interface Loaded { parts: PBRPart[]; wheels: Wheel[] }
 const cache = new Map<string, Promise<Loaded>>();
@@ -110,6 +112,29 @@ function splitTyre(g: THREE.BufferGeometry, from: number): [THREE.BufferGeometry
   }) as [THREE.BufferGeometry, THREE.BufferGeometry];
 }
 
+/** the scooter's body less its centre stand, and the stand: the two legs under the footboard, down to their feet */
+function cutStand(src0: THREE.BufferGeometry): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const src = src0.index ? src0.toNonIndexed() : src0;
+  const pos = src.getAttribute('position');
+  const out: number[][] = [[], []];
+  for (let t = 0; t < pos.count; t += 3) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) { x += pos.getX(t + k) / 3; y += pos.getY(t + k) / 3; z += pos.getZ(t + k) / 3; }
+    out[y < STAND.y && z > STAND.z0 && z < STAND.z1 && Math.abs(x) > STAND.x ? 1 : 0].push(t);
+  }
+  return out.map((tris) => {
+    const geo = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(src.attributes)) {
+      const at = a as THREE.BufferAttribute, n = at.itemSize, arr = new (at.array.constructor as Float32ArrayConstructor)(tris.length * 3 * n);
+      tris.forEach((t, i) => { for (let k = 0; k < 3 * n; k++) arr[i * 3 * n + k] = at.array[t * n + k]; });
+      geo.setAttribute(name, new THREE.BufferAttribute(arr, n, at.normalized));
+    }
+    return geo;
+  }) as [THREE.BufferGeometry, THREE.BufferGeometry];
+}
+/** where the stand is in the scooter's frame (m): below y, between z0 and z1, further than x from the middle */
+const STAND = { y: 0.2, z0: 0.04, z1: 0.33, x: 0.1 };
+
 /** a template's parts for one wheel: radius r, width w (m), its face outward (a right wheel turned round) */
 function fitWheel(parts: PBRPart[], t: Template, r: number, w: number, right: boolean, name: string): PBRPart[] {
   const m = new THREE.Matrix4().makeScale(w / t.tw, r, r);
@@ -185,6 +210,20 @@ function load(name: string): Promise<Loaded> {
       });
       // the modelled wheels, in place, for whatever shows the vehicle standing still
       for (const w of wheels) if (w.made) for (const q of w.parts) out.push({ geo: q.geo.clone().translate(w.hub.x, w.hub.y, w.hub.z), mat: q.mat, wheel: w.name });
+      // the old scooter was scanned up on its centre stand: the stand's two legs cut out of the body, as a part of their own
+      // (props.ts draws it only while the scooter stands)
+      if (name === 'scooter') {
+        const bi = out.findIndex((q) => !q.wheel);
+        if (bi >= 0) {
+          const [body, stand] = cutStand(out[bi].geo);
+          if (stand.getAttribute('position').count > 0) {
+            out[bi] = { geo: body, mat: out[bi].mat };
+            const part: PBRPart = { geo: stand, mat: out[bi].mat, wheel: 'wheel_stand' };
+            out.push(part);
+            wheels.push({ name: 'wheel_stand', hub: new THREE.Vector3(), r: 0, w: 0, steer: false, made: false, parts: [part], far: [], stand: true });
+          }
+        }
+      }
       return { parts: out, wheels };
     });
     cache.set(name, p);

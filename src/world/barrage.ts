@@ -124,7 +124,11 @@ export class Barrage {
           .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2)),
         new THREE.Vector3(1, 1, 1)));
       if (s + BAY <= S1 + 0.1) gates.push(s + BAY / 2);
+      // in the water it is a wall to a swimmer: the pier's tail out into the river on the ghat's side
+      this.walls.push({ ring: [this.at(s - 1.2, T_DOWN), this.at(s + 1.2, T_DOWN), this.at(s + 1.2, T_DOWN + 9.6), this.at(s - 1.2, T_DOWN + 9.6)], h: LEVEL + 0.2, base: BED, camH: 0, thin: false, bullet: false });
     }
+    // and the barrage's face under the deck (the current would take a swimmer in between the piers to the gates)
+    this.walls.push({ ring: [this.at(0, T_DOWN - 1.2), this.at(L, T_DOWN - 1.2), this.at(L, T_DOWN - 0.2), this.at(0, T_DOWN - 0.2)], h: DECK_B, base: BED, camH: 0, thin: false, bullet: false });
     gates.forEach((s, i) => {
       const lift = i % 5 === 2 ? 0.9 : i % 7 === 4 ? 0.5 : 0;      // a few gates a little up: water under them
       const w = BAY - 2.7;
@@ -222,7 +226,7 @@ export class Barrage {
     return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#9aa3a8', metalness: 0.8, roughness: 0.35 }));
   }
 
-  /** white water spreading downstream from under the lifted gates, drifting */
+  /** white water spreading away from under the lifted gates (on the side away from the ghat), drifting */
   private makeFoam(at: number[]): void {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 256;
@@ -238,8 +242,9 @@ export class Barrage {
     const pos: number[] = [], uv: number[] = [];
     for (const s of at) {
       const w0 = BAY * 0.5, len = 38;
-      const q = [this.v3(s - w0 / 2, T_DOWN - 0.5, LEVEL + 0.05), this.v3(s + w0 / 2, T_DOWN - 0.5, LEVEL + 0.05),
-        this.v3(s + w0 * 1.1, T_DOWN + len, LEVEL + 0.04), this.v3(s - w0 * 1.1, T_DOWN + len, LEVEL + 0.04)];
+      // (the river runs from the ghat's side through the gates: the white water is beyond them, on the far side)
+      const q = [this.v3(s - w0 / 2, T_UP - 1.1, LEVEL + 0.05), this.v3(s + w0 / 2, T_UP - 1.1, LEVEL + 0.05),
+        this.v3(s + w0 * 1.1, T_UP - len, LEVEL + 0.04), this.v3(s - w0 * 1.1, T_UP - len, LEVEL + 0.04)];
       for (const i of [0, 1, 2, 0, 2, 3]) pos.push(q[i].x, q[i].y, q[i].z);
       uv.push(0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0);
     }

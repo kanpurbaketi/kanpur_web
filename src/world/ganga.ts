@@ -42,7 +42,8 @@ export class Ganga {
   }
 
   /** `steep`: where the river is deep right to its edge (the barrage's faces, the ghat's steps): no mud bank there */
-  constructor(rings: P2[][], private steep: (x: number, z: number) => boolean = () => false) {
+  /** `flow`: the current (m/s in x and z): which way the ripples drift */
+  constructor(rings: P2[][], private steep: (x: number, z: number) => boolean = () => false, private flow: P2 = [0.5, 0.38]) {
     this.rings = rings;
     this.buildField();
     this.group.add(this.bedMesh());
@@ -62,8 +63,8 @@ export class Ganga {
     return false;
   }
 
-  /** the shore in short pieces (≤ 4 m), less the steep ones: what the banks slope away from */
-  private shore: number[] = [];
+  /** the shore in short pieces (≤ 4 m), less the steep ones: what the banks slope away from (x0, z0, x1, z1 each) */
+  readonly shore: number[] = [];
 
   /** distance to the nearest piece of shore */
   private edge(x: number, z: number): number {
@@ -195,14 +196,14 @@ export class Ganga {
     tex.needsUpdate = true;
     // (a texel's centre is its grid point: the rectangle is half a cell wider all round)
     const rect: [number, number, number, number] = [this.x0 - GRID / 2, this.z0 - GRID / 2, this.x0 + (this.nx - 0.5) * GRID, this.z0 + (this.nz - 0.5) * GRID];
-    const mat = makeWater({ depth: { tex, rect, max: MAX }, flow: [0.5, 0.38], both: true });
+    const mat = makeWater({ depth: { tex, rect, max: MAX }, flow: this.flow, both: true });
     const m = new THREE.Mesh(g, mat);
     m.name = 'ganga_water';
     m.renderOrder = 1;
     return m;
   }
 
-  /** the current: the ripples drift downstream (south-east) */
+  /** the current: the ripples drift with it */
   update(_dt: number): void { /* (the water runs by its own clock: water.ts waterTime) */ }
 }
 

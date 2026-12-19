@@ -3,11 +3,11 @@ import { playSfx } from '../game/story/sfx';
 
 /*
  Country bombs (stage 3's chase): a ball of jute and twine with a fuse, thrown in an arc. Where it lands a red ring warns
- for FUSE s (the fuse sparking and fizzing), then it bursts: a ball of fire and a flash of light, grey-brown smoke
+ for FUSE s (the fuse sparking and fizzing), then it bursts (at once, if what `trips` it comes inside the ring): a ball of fire and a flash of light, grey-brown smoke
  rolling up, bits thrown out, and a black scorch on the road that fades over a while. `onBurst` says where (and the
  ring's radius): the story hurts whoever is inside it.
 */
-export const FUSE = 1.2, RING = 1.82;
+export const FUSE = 1.2, RING = 0.91;
 /** the road's top above the ground (city.ts's road surface stands 0.065 m up): what lies on it sits above that */
 const TOP = 0.075;
 /** how long the smoke hangs about after a burst (s) */
@@ -27,6 +27,8 @@ interface Bomb {
 export class Bombs {
   readonly group = new THREE.Group();
   onBurst: ((x: number, z: number, r: number) => void) | null = null;
+  /** what sets a bomb off the moment it is inside its ring (the scooter): where it is now, or null (nothing does) */
+  trips: (() => [number, number] | null) | null = null;
   /** the ground's height (the collision world's floor: footpaths, kerbs) */
   floor: ((x: number, z: number) => number) | null = null;
   private slots: Bomb[] = [];
@@ -37,7 +39,7 @@ export class Bombs {
   constructor() {
     const jute = new THREE.MeshStandardMaterial({ color: '#8a6a3e', roughness: 1 });
     const ballGeo = new THREE.IcosahedronGeometry(0.075, 1);
-    const ringGeo = new THREE.RingGeometry(RING - 0.18, RING, 48).rotateX(-Math.PI / 2);
+    const ringGeo = new THREE.RingGeometry(RING - 0.13, RING, 48).rotateX(-Math.PI / 2);
     const scorchTex = (() => {
       const c = document.createElement('canvas');
       c.width = c.height = 128;
@@ -103,7 +105,12 @@ export class Bombs {
     b.top = hi > 0.05 ? hi + 0.02 : TOP;
     b.state = 'air'; b.t = 0;
     b.ball.visible = true; b.sparks.visible = true;
-    b.ring.visible = false; b.bits.visible = false; b.dust.visible = false;
+    // (the ring is small: it shows, faint, where the bomb is coming down while it flies)
+    b.ring.visible = true;
+    b.ring.position.set(b.to.x, b.top + 0.03, b.to.z);
+    b.ring.scale.setScalar(1);
+    (b.ring.material as THREE.MeshBasicMaterial).opacity = 0.3;
+    b.bits.visible = false; b.dust.visible = false;
     for (const p of [...b.smoke, ...b.fire]) p.visible = false;
   }
 
@@ -160,7 +167,8 @@ export class Bombs {
         (b.ring.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.45 * Math.abs(Math.sin(b.t * (6 + k * 18)));
         b.ring.scale.setScalar(1 + 0.04 * Math.sin(b.t * 20));
         this.spark(b, dt);
-        if (b.t >= FUSE) this.burst(b);
+        const tr = this.trips?.();
+        if (b.t >= FUSE || (tr && Math.hypot(tr[0] - b.to.x, tr[1] - b.to.z) < RING)) this.burst(b);
       } else if (b.state === 'burst') {
         const k = b.t / LINGER;
         // the fire: puffs thrown out from the middle, white-yellow going to orange and dark red as they swell and go

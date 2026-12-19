@@ -17,7 +17,8 @@ import { buildPylons, towerSpots } from './pylons';
 import { pointInPoly } from './types';
 import { Barrage } from './barrage';
 import { KohnaThana } from './kohnaThana';
-import { Ganga } from './ganga';
+import { Ganga, LEVEL as GANGA_LEVEL } from './ganga';
+import { RiverLife } from './riverLife';
 import type { CityOpts, GroundTint } from './city';
 import { buildChandraGupta, dressChandraGupta } from './chandraGupta';
 import { buildEidgahEnd, cutEidgahRoad, woodEidgahCorner } from './eidgahEnd';
@@ -145,9 +146,18 @@ SITES.atal_ghat = {
   // on the ghat's promenade by the tea stall (the river in front)
   spawn: (map) => { const t = ghat?.spots.tea; if (t) return [t[0], t[1], 0]; const g = map.landmarks.atal_ghat; return g ? [g[0], g[1], 0] : null; },
   build: (map) => {
-    const ganga = new Ganga(gangaRings, (x, z) => !!barrage?.steep(x, z) || !!ghat?.steep(x, z));
+    // the river runs to the barrage (the ghat is upstream of it): hard, by the gates
+    const flow: P2 = barrage ? [-barrage.p[0], -barrage.p[1]] : [0.8, 0.6];
+    const ganga = new Ganga(gangaRings, (x, z) => !!barrage?.steep(x, z) || !!ghat?.steep(x, z), [flow[0] * 0.95, flow[1] * 0.95]);
     const group = new THREE.Group();
     group.add(ganga.group);
+    // its stones, reeds, weed, fish and birds: along the bank from the barrage to past the ghat, and the water between
+    const life = ghat && barrage ? new RiverLife({
+      heightAt: (x, z) => ganga.heightAt(x, z), onRiver: (x, z) => ganga.onRiver(x, z), level: GANGA_LEVEL, shore: ganga.shore, flow,
+      keepOff: (x, z) => barrage!.steep(x, z) || ghat!.steep(x, z) || ghat!.land(x, z),
+      line: [ghat.at(60, 20), ghat.at(5, 30), barrage.at(40, 60)], reach: 210,
+    }) : null;
+    if (life) group.add(life.group);
     if (ghat) group.add(ghat.group);
     if (barrage) group.add(barrage.group);
     if (thana) group.add(thana.group);
@@ -156,10 +166,10 @@ SITES.atal_ghat = {
     const road = approach && ghat ? buildGhatRoad(map, approach, (x, z) => ghat!.grounds(x, z) || towers.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 7)) : null;
     if (road) group.add(road.group);
     return {
-      group, walls: [...(ghat?.walls ?? []), ...(barrage?.walls ?? []), ...(thana?.walls ?? []), ...pylons.walls, ...(road?.walls ?? [])], floors: [...(ghat?.floors ?? [])], ganga, ghat: ghat ?? undefined, barrage: barrage ?? undefined,
+      group, walls: [...(ghat?.walls ?? []), ...(barrage?.walls ?? []), ...(thana?.walls ?? []), ...pylons.walls, ...(road?.walls ?? []), ...(life?.walls ?? [])], floors: [...(ghat?.floors ?? [])], ganga, ghat: ghat ?? undefined, barrage: barrage ?? undefined,
       lamps: road?.lamps ?? [],
       thana: thana ?? undefined,
-      update: (dt) => { ganga.update(dt); ghat?.update(dt); barrage?.update(dt); },
+      update: (dt) => { ganga.update(dt); ghat?.update(dt); barrage?.update(dt); life?.update(dt); },
     };
   },
 };

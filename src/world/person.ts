@@ -31,6 +31,9 @@ export class Person {
   /** played while they talk, standing (a guard: yell); its own head movement, so the look adds no nodding or sway. Null:
    their stand (or pose) goes on, the head nodding a little */
   talkClip: string | null = null;
+  /** what is solid about them (walls, railings, posts): walking, they are kept out of it (pushed back out, sliding along
+   * it), not through it; null: they go where they are sent */
+  solid: { resolve(x: number, z: number, r: number, y: number): [number, number] } | null = null;
   /** the ground under them while walking (the stage, its stairs): null keeps their height */
   floor: ((x: number, z: number) => number) | null = null;
 
@@ -155,6 +158,7 @@ export class Person {
         const step = Math.min(d, this.speed * dt);
         p.x += (dx / d) * step;
         p.z += (dz / d) * step;
+        if (this.solid) [p.x, p.z] = this.solid.resolve(p.x, p.z, 0.26, p.y);
         if (this.floor) p.y = this.floor(p.x, p.z);
         this.turnTo = Math.atan2(-dx, -dz);
         this.actor.move(d < 0.15 ? 0.6 : this.speed, 'idle', this.walkClip);

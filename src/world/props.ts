@@ -1197,10 +1197,16 @@ export class Traffic {
         if (col) p.setColorAt(i, col[c.slot]);
       });
       // the wheels: at their hubs, the front ones steered, all rolled by the distance gone
-      const ws = this.wheels[c.kind], bars = ws.find((w) => w.r === 0);
+      const ws = this.wheels[c.kind], bars = ws.find((w) => w.r === 0 && !w.stand);
       ws.forEach((w, wi) => {
         const parts = dr.wheels[wi];
         if (!parts.length) return;
+        // the scooter's centre stand: down while it stands with nobody on it, up out of sight while it is ridden
+        if (w.stand) {
+          const up = c.player || Math.abs(c.v) > 0.3;
+          for (const q of parts) q.mesh.setMatrixAt(i, up ? ZERO : M);
+          return;
+        }
         if (w.steer && c.steer && bars && w.r > 0) {
           // a two-wheeler's front wheel turns with the bars and the fork, about their pivot
           WM.copy(M).multiply(WT.makeTranslation(bars.hub.x, bars.hub.y, bars.hub.z)).multiply(WT.makeRotationY(c.steer))

@@ -121,21 +121,30 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
     const h = bike.heading, fx = Math.sin(h), fz = Math.cos(h), lx = Math.cos(h), lz = -Math.sin(h);
     return [bike.x + lx * 0.75 - fx * 0.55, bike.z + lz * 0.75 - fz * 0.55];
   };
-  // he keeps with Srinivas (running to catch up), and goes to the pillion once Srinivas is at the scooter
+  // he keeps with Srinivas, in his footsteps (where Srinivas walked there is a way: no wall, no railing between), running
+  // to catch up; to the pillion once Srinivas is at the scooter. Nothing solid lets him through (person.ts `solid`)
   let escortT = 0, escortOff = false;
+  const trail: [number, number][] = [];
   const escort = (dt: number) => {
-    if (kidOn || escortOff || (escortT -= dt) > 0) return;
-    escortT = 0.4;
-    const atBike = bike.on || Math.hypot(ramu.position.x - bike.x, ramu.position.z - bike.z) < 4;
-    let tx: number, tz: number;
-    if (atBike) [tx, tz] = sideSpot();
-    else {
-      const f = ramu.facing, rx = Math.cos(f), rz = -Math.sin(f);
-      tx = ramu.position.x + rx * 1.1 + Math.sin(f) * 0.6; tz = ramu.position.z + rz * 1.1 + Math.cos(f) * 0.6;
+    if (kidOn || escortOff) return;
+    const rp = ramu.position, last = trail[trail.length - 1];
+    if (!bike.on && (!last || Math.hypot(rp.x - last[0], rp.z - last[1]) > 0.6)) { trail.push([rp.x, rp.z]); if (trail.length > 400) trail.shift(); }
+    if ((escortT -= dt) > 0) return;
+    escortT = 0.15;
+    const kp = kid.position;
+    // the footsteps he has reached are done with
+    while (trail.length && Math.hypot(trail[0][0] - kp.x, trail[0][1] - kp.z) < 0.55) trail.shift();
+    const atBike = bike.on || Math.hypot(rp.x - bike.x, rp.z - bike.z) < 4;
+    const behind = trail.length * 0.6;
+    if (atBike && trail.length <= 2) {
+      const [tx, tz] = sideSpot(), dk = Math.hypot(tx - kp.x, tz - kp.z);
+      if (dk < 0.5) { kid.faceTowards(bike.x, bike.z); return; }
+      kid.walkTo(tx, tz, dk > 4 ? 3.4 : 1.5);
+      return;
     }
-    const dk = Math.hypot(tx - kid.position.x, tz - kid.position.z);
-    if (dk < 0.6) { if (atBike) kid.faceTowards(bike.x, bike.z); return; }
-    kid.walkTo(tx, tz, dk > 4 ? 3.4 : 1.5);
+    // a step or two behind him: there he stops
+    if (!atBike && behind < 1.5) { if (kid.walking) kid.walkTo(kp.x, kp.z); return; }
+    if (trail.length) kid.walkTo(trail[0][0], trail[0][1], behind > 4.5 ? 3.6 : 1.6);
   };
   d.frame.add(escort);
 
@@ -238,6 +247,7 @@ export async function ride(d: Director, ramu: Ramu, c: RideCast, hooks: StoryHoo
   if (solid) bombs.floor = (x, z) => solid.floorAt(x, z, 1);
   // the boy walks on what is under him (the ghat's steps going down to the water, the promenade)
   if (solid) kid.floor = (x, z) => solid.floorAt(x, z, kid.position.y + 0.6);
+  if (solid) kid.solid = solid;
   world.add(bombs.group);
   d.frame.add((dt) => { bombs.update(dt); bomber.update(dt); });
   // he faces the scooter (in the van's frame)

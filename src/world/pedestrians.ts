@@ -56,6 +56,8 @@ interface Link { to: number; off: number; y: number }
 interface Node { x: number; z: number; links: Link[] }
 
 interface Ped {
+  /** where they last stood clear of everything solid (solid()); how long they have been held there; the floor they are drawn on */
+  gx?: number; gz?: number; stuck?: number; fy?: number;
   speed: number;
   jitter: number;     // personal sideways offset (outward: away from the road's middle)
   /** crossing the road: from (cx0, cz0) to (cx1, cz1), `cross` m of `crossLen` done (0: not crossing); waiting at the
@@ -132,6 +134,12 @@ export class Pedestrians {
   resolve: ((x: number, z: number, y?: number) => [number, number]) | null = null;
   /** the vehicles: a person standing where one is is put beside it (the corrected [x, z]) */
   vehiclePush: ((x: number, z: number, r: number) => [number, number]) | null = null;
+  /** whether (x, z) at foot height y is inside something solid (a planter, a cart, a house: within its outline) */
+  inSolid: ((x: number, z: number, y: number) => boolean) | null = null;
+  /** whether the straight step from one point to another at foot height y goes through a wall */
+  crosses: ((x0: number, z0: number, x1: number, z1: number, y: number) => boolean) | null = null;
+  /** the floor under (x, z) that somebody at foot height y stands on (a step, a plinth they have walked up on to) */
+  floor: ((x: number, z: number, y: number) => number) | null = null;
   /** where the nearest person hit by the last punch was (the puncher turns to face them) */
   lastHit: { x: number; z: number } | null = null;
   /** other people and keep-clear places the walkers step round ([x, z, r]: the story's keepers and line, a cutscene's ground) */
@@ -309,8 +317,8 @@ export class Pedestrians {
         p.a = ways[k][0];
         this.setLink(p, ways[k][1]);
         p.t = Math.random() * p.len;
-        const [x, , z] = this.target(p);
-        ok = band(x, z);
+        const [x, y, z] = this.target(p);
+        ok = band(x, z) && !this.inSolid?.(x, z, y);
       }
       if (!ok) return false;
     }
@@ -320,7 +328,7 @@ export class Pedestrians {
     p.wait = Math.random() < (p.rig === 'security' ? 0.85 : this.local ? 0.35 : 0.14) ? 8 + Math.random() * 40 : 0; // some people just stand around (a guard at his post, mostly)
     this.pickIdle(p);
     const [x, y, z, h] = this.target(p);
-    p.x = x; p.y = y; p.z = z;
+    p.x = x; p.y = y; p.z = z; p.gx = x; p.gz = z; p.stuck = 0;
     p.heading = p.wait ? h + Math.PI / 2 + (Math.random() - 0.5) : h;
     p.moving = p.wait ? 0 : 1;
     return true;
@@ -557,7 +565,30 @@ export class Pedestrians {
       }
       if (this.vehiclePush) [p.x, p.z] = this.vehiclePush(p.x, p.z, BODY);
       if (this.resolve) [p.x, p.z] = this.resolve(p.x, p.z, p.y);
+      // and never through one in a single long step (a slow frame), nor left standing inside a thing's outline, where
+      // no wall pushes any more: back to where they last stood clear. Held there a few seconds (the way runs through it:
+      // too wide to step round), they turn and go back the way they came
+      if (p.gx !== undefined && p.gz !== undefined) {
+        const far = Math.hypot(p.x - p.gx, p.z - p.gz);
+        if (far > 3) { p.gx = p.x; p.gz = p.z; }           // (put somewhere else: a chase, a scene)
+        else if ((far > 0.02 && this.crosses?.(p.gx, p.gz, p.x, p.z, p.y)) || this.inSolid?.(p.x, p.z, p.y)) {
+          p.x = p.gx; p.z = p.gz;
+          p.stuck = (p.stuck ?? 0) + this.dt;
+          if (p.stuck > 2.5 && p.mode === 0 && p.crossLen <= 0) { p.stuck = 0; this.turnBack(p); }
+        } else { p.gx = p.x; p.gz = p.z; if (far > 0.004) p.stuck = Math.max(0, (p.stuck ?? 0) - this.dt * 2); }
+      } else { p.gx = p.x; p.gz = p.z; }
     }
+  }
+
+  /** round, and back along the way they came (from where they are on it) */
+  private turnBack(p: Ped): void {
+    const from = p.a, at = p.t, len = p.len;
+    const l = this.nodes[p.b].links.find((k) => k.to === from);
+    if (!l) return;
+    p.a = p.b;
+    this.setLink(p, l);
+    p.t = Math.max(0, len - at);
+    p.ox = 0; p.oz = 0; p.dodge = 0;
   }
 
   /** Keep Ramu (a circle of radius r at foot height y) out of the people: returns his corrected [x, z]. */
@@ -867,7 +898,15 @@ export class Pedestrians {
       a.root.visible = show;
       if (!show) continue;
       Q.setFromAxisAngle(UP, p.heading);
-      a.root.position.set(p.x, p.y < 0.3 ? Math.max(p.y, FOOTPATHS.at(p.x, p.z)) : p.y, p.z);   // up on a footpath
+      // up on a footpath; and on whatever low thing they have walked on to (a step, a plinth, a threshold): never sunk in it
+      let fy = p.y < 0.3 ? Math.max(p.y, FOOTPATHS.at(p.x, p.z)) : p.y;
+      if (this.floor) {
+        const f = this.floor(p.x, p.z, fy);
+        if (f > fy) fy = f;
+        p.fy = p.fy === undefined || Math.abs(fy - p.fy) > 0.6 ? fy : p.fy + (fy - p.fy) * Math.min(1, this.dt * 12);
+        fy = p.fy;
+      }
+      a.root.position.set(p.x, fy, p.z);
       a.root.quaternion.copy(Q);
       if (p.out) {
         if (p.fwd) a.once('fall2', 'out', 1.1);                                         // face down (shot in the back)

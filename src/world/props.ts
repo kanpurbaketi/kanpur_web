@@ -10,6 +10,7 @@ import { inMela } from './melaSite';
 import { inCorridor } from './stage1Route';
 import { Body, newBody, SPECS, step } from './vehicleSim';
 import { Smoke } from './smoke';
+import { CrashFx } from './crashFx';
 
 /*
  Street props modelled in Blender (tools/blender/build_models.py -> public/models/*.glb):
@@ -121,6 +122,8 @@ export interface Vehicle {
    * was last knocked (a scrape is one knock, not one a frame).
    */
   damage: number; broken: number; own: THREE.Group | null; hitT: number;
+  /** a wheel knocked out of line: it steers itself this much to one side (-1..1 of the lock; + left) */
+  pull: number;
   /** parked at the kerb by its owner (stage 1): stands there for good, costs nothing until Ramu touches it */
   pinned: boolean;
   /** locked: Ramu has to pick the lock to take it (drive.ts) */
@@ -296,6 +299,10 @@ export class Traffic {
   private clock = 0;
   /** smoke from damaged engines */
   private smoke = new Smoke();
+  /** what flies off a vehicle that is hit: paint, glass, sparks */
+  private crashFx = new CrashFx();
+  /** a blow that broke something (`hard` m/s lost; `glass`: a lamp went): for its sound */
+  onCrash: ((x: number, z: number, hard: number, glass: boolean) => void) | null = null;
   /** every road's segments in 24 m cells: [x0, z0, x1, z1, half width] (onRoad) */
   private roadCells = new Map<string, [number, number, number, number, number][]>();
 
@@ -439,11 +446,12 @@ export class Traffic {
         this.cars.push({
           kind: ki, slot: i, vmax: k.speed * (0.85 + Math.random() * 0.3), v: 0, heldBy: 0,
           a: 0, b: 0, link: { to: 0, off: 0, bus: false }, t: 0, len: 1, x: 0, z: 0, heading: 0, fresh: true, near: false,
-          player: false, parked: false, empty: false, dist: 0, steer: 0, sim: null, lamps: 0, dark: false, next: null, blinkT: 0, roll: 0, pitch: 0, lift: 0, tilt: 0, damage: 0, broken: 0, own: null, hitT: 0, pinned: false, locked: false,
+          player: false, parked: false, empty: false, dist: 0, steer: 0, sim: null, lamps: 0, dark: false, next: null, blinkT: 0, roll: 0, pitch: 0, lift: 0, tilt: 0, damage: 0, broken: 0, own: null, hitT: 0, pull: 0, pinned: false, locked: false,
         });
       }
     });
     this.group.add(this.smoke.points);
+    this.group.add(this.crashFx.group);
     const lampN = kinds.reduce((a, k) => a + k.count * 10, 0);
     this.rear = kinds.map((k, ki) => {
       const r = REAR[k.name], p = parts[ki];
@@ -679,6 +687,7 @@ export class Traffic {
   private release(c: Vehicle): void {
     c.damage = 0;
     c.broken = 0;
+    c.pull = 0;
     if (!c.own) return;
     for (const o of c.own.children) {
       const mesh = o as THREE.Mesh;
@@ -707,9 +716,18 @@ export class Traffic {
       if (best >= 0 && bd < 0.6) c.broken |= 1 << best;
     }
     this.onDamage?.(k.name, c.damage - was, c.broken !== lamps, hard > 3);
+    // what flies off it (its paint, glass if a lamp went, sparks), and the sound
+    if (hard > 1.2) {
+      const m = this.meshes[c.kind], col = m.colours.find((q) => q)?.[c.slot] ?? null;
+      this.crashFx.burst(wx, 0.55 + Math.random() * 0.2, wz, nx, nz, hard, col, c.broken !== lamps);
+      this.onCrash?.(wx, wz, hard, c.broken !== lamps);
+    }
+    // a hard one on a front corner puts a wheel out: it pulls to that side from then on
+    if (hard > 5 && p.z > k.halfL * 0.35 && Math.abs(p.x) > k.halfW * 0.35 && k.halfW > 0.5) c.pull = Math.max(-0.22, Math.min(0.22, c.pull + Math.sign(p.x) * 0.02 * hard));
     if (!c.own) return;
-    // the dent: vertices near the point pushed in, the most at the middle, never more than a hand's depth in all
-    const R = Math.min(0.85, 0.3 + hard * 0.035), depth = Math.min(0.14, 0.012 * hard + 0.01);
+    // the dent: vertices near the point pushed in, the most at the middle; a light knock a thumb's depth, a crash at speed
+    // crumples it in (the panel folded back a third of a metre, never more than half a metre in all)
+    const R = Math.min(1.25, 0.3 + hard * 0.06), depth = Math.min(0.34, 0.022 * hard + 0.01), MAXD = 0.5;
     for (const o of c.own.children) {
       const mesh = o as THREE.Mesh;
       const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute, a = pos.array as Float32Array;
@@ -721,14 +739,20 @@ export class Traffic {
         if (d2 >= R * R) continue;
         const f = (1 - Math.sqrt(d2) / R) ** 2 * depth;
         let x = a[i] + n.x * f, z = a[i + 2] + n.z * f, y = a[i + 1] - f * 0.25;
-        // at most 0.22 m from where it was made
+        // at most MAXD from where it was made
         const ox = x - orig[i], oy = y - orig[i + 1], oz = z - orig[i + 2], ol = Math.hypot(ox, oy, oz);
-        if (ol > 0.22) { const s = 0.22 / ol; x = orig[i] + ox * s; y = orig[i + 1] + oy * s; z = orig[i + 2] + oz * s; }
+        if (ol > MAXD) { const s = MAXD / ol; x = orig[i] + ox * s; y = orig[i + 1] + oy * s; z = orig[i + 2] + oz * s; }
         a[i] = x; a[i + 1] = y; a[i + 2] = z;
         moved = true;
       }
       if (moved) pos.needsUpdate = true;
     }
+  }
+
+  /** a blow to a vehicle from something at a world point (somebody it ran into): `hard` ~ m/s */
+  bump(c: Vehicle, hard: number, wx: number, wz: number): void {
+    const dx = c.x - wx, dz = c.z - wz, d = Math.hypot(dx, dz) || 1;
+    this.knocked(c, hard, wx, wz, dx / d, dz / d);
   }
 
   private target(c: Vehicle): [number, number, number] {
@@ -784,7 +808,7 @@ export class Traffic {
     for (const c of this.cars) {
       if (c.player) continue;                 // Ramu drives it (drive())
       if (c.pinned && !c.sim) continue;       // parked by its owner, untouched: stands where it is
-      if (c.fresh) this.place(c, fx, fz, 25, SPAWN_MAX, 0, 0);
+      if (c.fresh) { if (c.own || c.damage) this.release(c); this.place(c, fx, fz, 25, SPAWN_MAX, 0, 0); }
       else if (Math.hypot(c.x - fx, c.z - fz) > DESPAWN || (this.keepOff.length && !c.pinned && this.kept(c.x, c.z))) {
         c.fresh = true;
         c.parked = c.empty = false;           // back in the traffic, with its people
@@ -908,6 +932,7 @@ export class Traffic {
       this.smoke.emit(x, e[2], z, c.damage > 75 ? 0.05 : 0.7, -fxv * c.v, -fzv * c.v);
     }
     this.smoke.update(dt);
+    this.crashFx.update(dt);
     this.separate();
     this.write(fx, fz);
   }
@@ -1047,6 +1072,7 @@ export class Traffic {
       const ok = this.kinds[o.kind], m = SPECS[ok.name].mass;
       for (const [x, z] of this.circles(o)) { circles.push([x, z, ok.halfW, m]); near.push(o); }
     }
+    if (c.pull) steer = Math.max(-1, Math.min(1, steer + c.pull * Math.min(1, Math.abs(b.vx) / 6)));
     step(b, spec, { wb: this.wheelbase(c.kind), halfL: k.halfL, halfW: k.halfW },
       { throttle, steer, handbrake, hold: hold || c.parked, power: c.damage >= 100 ? 0 : c.damage > 75 ? 0.6 : 1 }, {
         grip: (x, z) => (this.onRoad(x, z) ? 1 : 0.6),
@@ -1060,11 +1086,20 @@ export class Traffic {
             o.sim.vy += (jx * fz - jz * fx) / mo;
           } else if (Math.hypot(jx, jz) / mo > 0.3) {          // the traffic's own: stops, and is dented too
             o.v = 0;
-            const hard = Math.hypot(jx, jz) / mo, was = o.damage;
-            o.damage = Math.min(100, o.damage + hard * 2.2);
+            const jl = Math.hypot(jx, jz), hard = jl / mo, was = o.damage;
             const crash = this.clock - o.hitT > 0.35 && hard > 1.5;
-            if (crash) o.hitT = this.clock;
-            this.onDamage?.(this.kinds[o.kind].name, o.damage - was, false, crash);
+            if (crash) {
+              // a body of its own, dented where it was struck (the blow's point: its side nearest him, pushed the blow's way)
+              o.hitT = this.clock;
+              this.takeOwn(o);
+              const [ox, oz] = circles[i], hw = this.kinds[o.kind].halfW, ux = jx / jl, uz = jz / jl;
+              this.knocked(o, hard * 1.6, ox - ux * hw, oz - uz * hw, ux, uz);
+              // wrecked: it stands where it is (its people in it), smoking
+              if (o.damage >= 100 && !o.pinned) { o.parked = true; o.sim = newBody(o.x, o.z, o.heading, 0); }
+            } else {
+              o.damage = Math.min(100, o.damage + hard * 2.2);
+              this.onDamage?.(this.kinds[o.kind].name, o.damage - was, false, false);
+            }
           }
         },
       }, dt);

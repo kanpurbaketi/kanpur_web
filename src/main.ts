@@ -309,12 +309,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // stage 1: the crowd is the corridor's own (footpaths, road edges, round the carts), not the city's around Ramu
   const peds = route ? new Pedestrians(corridorWalks(map, route.stalls), true) : new Pedestrians(map);
   if (!route) peds.addWalks(site.walks?.() ?? []);
+  if (params.has('debug')) (window as unknown as { __walks: unknown }).__walks = site.walks?.() ?? [];
   peds.setCount(!population.on ? 0 : forced ?? crowdFor(loadSettings().crowd));
   if (forced === null && population.on) onSettingsChange((s) => peds.setCount(crowdFor(s.crowd)));
   scene.add(peds.group);
   const stageEdge = new StageEdge(map.bounds);
   scene.add(stageEdge.group);
   let edgeTold = -1e9;
+  const clearAt: [number, number, number] = [NaN, NaN, 0];
   if (population.on) peds.populate(Math.max(crowdFor(CROWD_MAX), forced ?? 0));      // uncles, aunties, women in burqas, college girls and boys, in all their looks (no guards or goons in the street)
   const lookDir = new THREE.Vector3();
   const hud = new Hud(map);
@@ -416,6 +418,12 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const away = (x: number, z: number, y = 0): [number, number] => world.resolve(x, z, 0.3, y);
   peds.onHurt = mugged;
   peds.resolve = away;
+  // nobody inside a solid thing, nor through a wall in one step, nor sunk in a low floor
+  for (const c of [peds, mela?.crowd]) if (c) {
+    c.inSolid = (x, z, y) => world.enclosed(x, z, y);
+    c.crosses = (x0, z0, x1, z1, y) => world.crosses(x0, z0, x1, z1, y);
+    c.floor = (x, z, y) => world.floorAt(x, z, y);
+  }
   peds.vehicleAt = null;   // set once the traffic exists
   if (mela) { mela.crowd.onHurt = mugged; mela.crowd.resolve = away; }
   if (params.has('debug')) (window as unknown as { __peds: Pedestrians }).__peds = peds;
@@ -487,6 +495,13 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     const walkers: number[] = [];
     traffic.people = () => peds.walkers(walkers);
     // the scorecard: what his driving breaks
+    // a crash heard: the blow, and glass if a lamp went (louder the harder, fainter with distance)
+    traffic.onCrash = (x, z, hard, glass) => {
+      const d = Math.hypot(x - camera.position.x, z - camera.position.z), vol = Math.min(1, hard / 9) / (1 + (d / 18) ** 2);
+      if (vol < 0.03) return;
+      void playSfx('thud', Math.min(1, 0.35 + vol));
+      if (glass || hard > 6) void playSfx('glass', Math.min(1, vol * 0.8));
+    };
     traffic.onDamage = (kind, points, lamp, crash) => {
       stats.count('damageRs', repairRs(kind, points, lamp));
       if (lamp) stats.count('lamps');
@@ -519,8 +534,10 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const ambience = new CityAmbience(NIGHT, DAWN);
   if (params.has('debug')) (window as unknown as { __ambience: CityAmbience }).__ambience = ambience;
   // somebody run over: a shout, as loud as it is near the camera, from its side
-  peds.onRunOver = (x, z, _speed, byPlayer) => {
+  peds.onRunOver = (x, z, speed, byPlayer) => {
     if (byPlayer) stats.count('runOver');
+    // what he drives takes it too: a dent where they met (a cycle or a scooter the more)
+    if (byPlayer && traffic && driving?.car) traffic.bump(driving.car, Math.min(7, 1.2 + speed * 0.3), x, z);
     const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz) || 1;
     camera.getWorldDirection(lookDir);
     ambience.shout(d, (-lookDir.z * dx + lookDir.x * dz) / d);
@@ -778,6 +795,13 @@ void main() {
         if (mela) [p.x, p.z] = mela.crowd.pushOut(p.x, p.z, 0.33, p.y);
         [p.x, p.z] = world.resolve(p.x, p.z, 0.33, p.y, true);   // ... nor be pushed by them into a wall (a lake's edge is no wall to him)
       }
+      // nor through a wall in one long step (a slow frame at a run): back to where he last stood clear of it
+      {
+        const p = ramu.position, far = Math.hypot(p.x - clearAt[0], p.z - clearAt[1]);
+        const free = driving?.driving || health.knockedOut || ramu.posed || ramu.cinematic || director?.cutting || ramu.swimming;
+        if (!free && far > 0.02 && far < 2 && Math.abs(p.y - clearAt[2]) < 0.6 && world.crosses(clearAt[0], clearAt[1], p.x, p.z, Math.min(p.y, clearAt[2]), true)) { p.x = clearAt[0]; p.z = clearAt[1]; }
+        else { clearAt[0] = p.x; clearAt[1] = p.z; clearAt[2] = p.y; }
+      }
     }
     // the stage's edge: he is kept inside its area (on foot, swimming, or whatever he drives); the story's own places and
     // wherever a scene has put him are always inside it
@@ -929,7 +953,7 @@ void main() {
             },
             frame: (out: THREE.Matrix4) => traffic.bodyMatrix(v, out),
             knock(side: number, keep: number) { const b = v.sim; if (!b) return; b.vy += side; b.yaw += side * 0.35; b.vx *= keep; },
-            mend(max: number) { if (v.damage > max) v.damage = max; },
+            mend(max: number) { if (v.damage > max) v.damage = max; v.pull = 0; },
             air(lift: number, tilt: number) { v.lift = lift; v.tilt = tilt; },
             mount() { if (driving.car !== v) driving.board(v); },
             kind,

@@ -142,16 +142,18 @@ SITES.atal_ghat = {
     map.buildings = map.buildings.filter((b) => { const [x, z] = centroid(b.pts); return !off(x, z) && !b.pts.some(([px, pz]) => thana?.grounds(px, pz)); });
   },
   get city() { return { holes: gangaRings }; },
-  // people on the ghat (along the river's edge, along the back of the promenade, across between them, out through the
-  // gate into the parking) and on the barrage's two footpaths
+  // people on the ghat (along the river's side of the promenade, along its middle, across between them, and in the
+  // parking) and on the barrage's two footpaths
   walks: () => {
     const out: { pts: P2[]; y: number }[] = [];
     if (ghat) {
       const G = (u: number, v: number): P2 => ghat!.at(u, v);
-      const us = [-46, -28, -12, 5, 22, 40, 56];
-      out.push({ pts: us.map((u) => G(u, -3.5)), y: 0.04 }, { pts: us.map((u) => G(u, -34)), y: 0.04 });
-      for (const u of [-46, 5, 56]) out.push({ pts: [G(u, -3.5), G(u, -19), G(u, -34)], y: 0.04 });
-      out.push({ pts: [G(5, -34), G(2, -43), G(2, -50)], y: 0.04 }, { pts: [G(-40, -50), G(-20, -50), G(2, -50), G(22, -50)], y: 0.04 });
+      // (clear of the lamps and benches by the edge, between the two rows of planters, across where the rows have gaps)
+      // (the river's side stops short of the hall at the far end)
+      const EDGE = -10, MID = -24.3, xs = [-46, -19, -8.5, 11, 24];
+      out.push({ pts: xs.map((u) => G(u, EDGE)), y: 0.04 }, { pts: [...xs, 45, 56].map((u) => G(u, MID)), y: 0.04 });
+      for (const u of xs.slice(1)) out.push({ pts: [G(u, EDGE), G(u, MID)], y: 0.04 });
+      out.push({ pts: [G(-36, -50), G(-18, -50), G(2, -50), G(20, -50)], y: 0.04 });
     }
     if (barrage) for (const t of [-5.1, 13.5]) {
       const pts: P2[] = [];

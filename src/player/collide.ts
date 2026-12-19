@@ -108,6 +108,27 @@ export class CollisionWorld {
     return odd >= 2;
   }
 
+  /**
+   * Whether (x, z) at foot height y is inside a small solid thing's outline (a planter, a cart, a stall, a hut: up to 8 m
+   * across): walls too tall to step over on all four sides of it within 4 m, an odd number of them each way. (In there no
+   * wall pushes anybody out any more: resolve only keeps a body off a wall's line.) A lane between two walls, a yard
+   * with a way out, a thin wall with two faces: not inside.
+   */
+  enclosed(x: number, z: number, y: number): boolean {
+    for (const [dx, dz] of [[4, 0.037], [-4, -0.029], [0.041, 4], [-0.033, -4]]) {
+      let c = 0;
+      for (const s of this.near(Math.min(x, x + dx), Math.min(z, z + dz), Math.max(x, x + dx), Math.max(z, z + dz))) {
+        if (y >= s.h - 0.5 || y + HEAD <= s.base) continue;
+        const sx = s.bx - s.ax, sz = s.bz - s.az, den = dx * sz - dz * sx;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((s.ax - x) * sz - (s.az - z) * sx) / den, u = ((s.ax - x) * dz - (s.az - z) * dx) / den;
+        if (t >= 0 && t <= 1 && u >= 0 && u < 1) c++;
+      }
+      if (c % 2 === 0) return false;
+    }
+    return true;
+  }
+
   /** ways through that a piece of the world leaves on purpose (a door in a curtain): autoSolid.ts fits no outline over them */
   readonly openings: { x0: number; x1: number; z0: number; z1: number }[] = [];
   keepOpen(r: { x0: number; x1: number; z0: number; z1: number }, pad = 0.5): void {
@@ -210,10 +231,10 @@ export class CollisionWorld {
   }
 
   /** Whether walking straight from (x0, z0) to (x1, z1) at foot height y crosses a wall too tall to step over. */
-  crosses(x0: number, z0: number, x1: number, z1: number, y = 0): boolean {
+  crosses(x0: number, z0: number, x1: number, z1: number, y = 0, wader = false): boolean {
     const rx = x1 - x0, rz = z1 - z0;
     for (const s of this.near(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))) {
-      if (y >= s.h - 0.5 || y + HEAD <= s.base) continue;
+      if (y >= s.h - 0.5 || y + HEAD <= s.base || (wader && s.water)) continue;
       const sx = s.bx - s.ax, sz = s.bz - s.az;
       const den = rx * sz - rz * sx;
       if (Math.abs(den) < 1e-9) continue;

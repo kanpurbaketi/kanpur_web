@@ -615,6 +615,24 @@ export class Pedestrians {
     return [x, z];
   }
 
+  /**
+   * Something heavy come down at (x, z), feet at height y (somebody fallen, a thing dropped): whoever stands within r of
+   * it is thrown down, away from it (or the way it was going). How many.
+   */
+  strike(x: number, z: number, r: number, y: number, vx = 0, vz = 0): number {
+    let n = 0;
+    for (let i = 0; i < this.active; i++) {
+      const p = this.peds[i];
+      if (p.fresh || p.out || p.down > 0 || Math.abs(p.y - y) > 1.9) continue;
+      const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
+      if (d > r + BODY) continue;
+      const ax = d > 0.05 ? dx / d : Math.cos(i), az = d > 0.05 ? dz / d : Math.sin(i);
+      this.knockDown(p, ax * 2.2 + vx * 0.5, az * 2.2 + vz * 0.5, 0);
+      n++;
+    }
+    return n;
+  }
+
   /** where the active goons are (for tests) */
   goons(): { x: number; z: number; mode: number; down: number }[] {
     return this.peds.slice(0, this.active).filter((p) => p.hostile).map((p) => ({ x: p.x, z: p.z, mode: p.mode, down: p.down }));

@@ -36,6 +36,10 @@ export interface StoryHooks {
   done(toastKey?: string, big?: boolean): void | Promise<void>;
   /** a toast on the way (a part done) */
   note(toastKey: string): void;
+  /** something heavy come down at (x, z) (a man thrown on to the road): whoever and whatever is there takes it (`speed` m/s, `mass` kg) */
+  impact?(x: number, z: number, r: number, speed: number, mass?: number): void;
+  /** a thing let go to fall (falling.ts): it lands on what is under it */
+  drop?(o: THREE.Object3D, at: THREE.Vector3, v?: THREE.Vector3, opts?: { r?: number; mass?: number; keep?: number; done?: () => void }): void;
   /** the "mission passed" card on the way (a mission done, the stage going on), its line `subKey`; done when it has gone */
   passed?(subKey: string): Promise<void>;
   /** the life bar full again (a bandage) */

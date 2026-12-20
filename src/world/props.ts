@@ -702,14 +702,16 @@ export class Traffic {
    * A knock (`hard` ~ m/s of speed lost) at a world point, pushed along (nx, nz) (away from what it hit, into the body):
    * damage, a dent there, and a headlamp broken by a hard one at the front.
    */
-  private knocked(c: Vehicle, hard: number, wx: number, wz: number, nx: number, nz: number): void {
+  private knocked(c: Vehicle, hard: number, wx: number, wz: number, nx: number, nz: number, top = false): void {
     const k = this.kinds[c.kind];
     const was = c.damage, lamps = c.broken;
     c.damage = Math.min(100, c.damage + hard * 2.2);
     const inv = M2.copy(this.bodyMatrix(c, M2)).invert();
     const p = V3.set(wx, 0.6, wz).applyMatrix4(inv);
     const n = new THREE.Vector3(nx, 0, nz).transformDirection(inv);
-    if (p.z > k.halfL * 0.5 && hard > 3) {
+    // from above (something fell on it): its roof or bonnet pushed down there
+    if (top) { p.y = 1.15; n.set(0, -1, 0); }
+    if (!top && p.z > k.halfL * 0.5 && hard > 3) {
       const at = LAMPS[k.name].at;
       let best = -1, bd = Infinity;
       at.forEach((a, i) => { const d = Math.abs(a[0] - p.x); if (d < bd) { bd = d; best = i; } });
@@ -734,11 +736,11 @@ export class Traffic {
       const orig = mesh.userData.orig as Float32Array;
       let moved = false;
       for (let i = 0; i < a.length; i += 3) {
-        const dx = a[i] - p.x, dy = (a[i + 1] - p.y) * 0.7, dz = a[i + 2] - p.z;
+        const dx = a[i] - p.x, dy = top ? 0 : (a[i + 1] - p.y) * 0.7, dz = a[i + 2] - p.z;
         const d2 = dx * dx + dy * dy + dz * dz;
         if (d2 >= R * R) continue;
         const f = (1 - Math.sqrt(d2) / R) ** 2 * depth;
-        let x = a[i] + n.x * f, z = a[i + 2] + n.z * f, y = a[i + 1] - f * 0.25;
+        let x = a[i] + n.x * f, z = a[i + 2] + n.z * f, y = a[i + 1] + (top ? -f * (a[i + 1] > 0.6 ? 1 : 0) : -f * 0.25);
         // at most MAXD from where it was made
         const ox = x - orig[i], oy = y - orig[i + 1], oz = z - orig[i + 2], ol = Math.hypot(ox, oy, oz);
         if (ol > MAXD) { const s = MAXD / ol; x = orig[i] + ox * s; y = orig[i + 1] + oy * s; z = orig[i + 2] + oz * s; }
@@ -747,6 +749,25 @@ export class Traffic {
       }
       if (moved) pos.needsUpdate = true;
     }
+  }
+
+  /**
+   * Something come down on the vehicle standing or passing at (x, z) (somebody fallen from a height, a thing dropped):
+   * its roof or bonnet pushed in there. False: no vehicle there.
+   */
+  struck(x: number, z: number, hard: number): boolean {
+    for (const c of this.cars) {
+      if (c.fresh || Math.abs(c.x - x) > 7 || Math.abs(c.z - z) > 7) continue;
+      const k = this.kinds[c.kind], fxv = Math.sin(c.heading), fzv = Math.cos(c.heading);
+      const dx = x - c.x, dz = z - c.z;
+      if (Math.abs(dx * fxv + dz * fzv) > k.halfL + 0.15 || Math.abs(dx * fzv - dz * fxv) > k.halfW + 0.15) continue;
+      this.takeOwn(c);
+      c.hitT = this.clock;
+      this.knocked(c, hard, x, z, 0, 0, true);
+      if (!c.player) { c.v = 0; if (c.damage >= 100 && !c.pinned) { c.parked = true; c.sim = newBody(c.x, c.z, c.heading, 0); } }
+      return true;
+    }
+    return false;
   }
 
   /** a blow to a vehicle from something at a world point (somebody it ran into): `hard` ~ m/s */

@@ -54,6 +54,7 @@ import { stage3Home } from './game/story/stage3c';
 import { clearHomeGround, HOME_DOOR, HOME_RING, HOME_START } from './world/srinivasHome';
 import { clearEidgahRow } from './world/eidgahRow';
 import { StageEdge } from './world/stageEdge';
+import { Falling } from './world/falling';
 import { ageCheck, goFree, guardBack, introCard, loadingFailed, loadingScreen, passedCard, toast, UserChip } from './ui/shell';
 import { Director } from './game/story/director';
 import { stage1 } from './game/story/stage1';
@@ -317,6 +318,50 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(stageEdge.group);
   let edgeTold = -1e9;
   const clearAt: [number, number, number] = [NaN, NaN, 0];
+  // ---- falling: what comes down from a height lands on whatever and whoever is there (falling.ts; the player himself too)
+  const falling = new Falling(world);
+  scene.add(falling.group);
+  /** a blow from above at (x, z), feet height y: people thrown down, a vehicle's roof in, the player hurt (unless it is him) */
+  const impact = (i: { x: number; y: number; z: number; r: number; speed: number; mass: number; vx: number; vz: number }, self = false): { people: number; car: boolean } => {
+    const reach = i.r + 0.35;
+    let people = peds.strike(i.x, i.z, reach, i.y, i.vx, i.vz);
+    if (mela) people += mela.crowd.strike(i.x, i.z, reach, i.y, i.vx, i.vz);
+    const hard = Math.min(14, i.speed * Math.min(1.2, 0.25 + i.mass / 90));
+    const car = !!traffic?.struck(i.x, i.z, hard);
+    if (!self && !health.knockedOut && !director?.cutting) {
+      const p = ramu.position, d = Math.hypot(p.x - i.x, p.z - i.z);
+      if (d < reach + 0.3 && Math.abs(p.y - i.y) < 1.9) {
+        health.hurt(Math.min(70, Math.round(i.speed * (1 + i.mass / 25))));
+        const ax = d > 0.05 ? (p.x - i.x) / d : 1, az = d > 0.05 ? (p.z - i.z) / d : 0;
+        ramu.knock(ax * 2.5, az * 2.5, 2.4);
+      }
+    }
+    if (!car && i.speed > 2.5) {
+      const d = Math.hypot(i.x - camera.position.x, i.z - camera.position.z);
+      const vol = Math.min(1, (i.speed / 10) * Math.min(1, 0.3 + i.mass / 60)) / (1 + (d / 20) ** 2);
+      if (vol > 0.04) void playSfx('thud', Math.min(1, 0.3 + vol));
+    }
+    if (people) { camera.getWorldDirection(lookDir); ambience.shout(Math.hypot(i.x - camera.position.x, i.z - camera.position.z)); }
+    return { people, car };
+  };
+  falling.onImpact = (i) => { impact(i); };
+  // (a person's head, a vehicle's roof: what a falling thing meets before the ground)
+  falling.topAt = (x, z, y) => (traffic && traffic.pushOut(x, z, 0)[0] !== x ? 1.2 : peds.pushOut(x, z, 0.05, y)[0] !== x ? 1.5 : 0);
+  // the player down from a height: nothing from a metre or two; from a first floor it hurts; from a roof it may be the end
+  // of him. What he lands on takes it too, and breaks his fall a little
+  ramu.onLand = (speed, x, y, z) => {
+    if (director?.cutting || ramu.cinematic || health.knockedOut) return;
+    const hit = impact({ x, y, z, r: 0.4, speed, mass: 70, vx: 0, vz: 0 }, true);
+    if (speed < 7.5) return;                                  // (under three metres: on his feet)
+    const soft = hit.people || hit.car ? 0.55 : 1;
+    health.hurt(Math.round((speed - 7.5) * 9.5 * soft));
+    ramu.stun = Math.max(ramu.stun, Math.min(1.4, 0.35 + (speed - 7.5) * 0.12));
+  };
+  if (params.has('debug')) (window as unknown as { __falling: unknown }).__falling = { falling, impact, drop: (x: number, y: number, z: number, mass = 30, r = 0.3) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(r * 1.6, r * 1.6, r * 1.6), new THREE.MeshStandardMaterial({ color: '#8a6a3c', roughness: 0.9 }));
+    m.castShadow = true;
+    falling.drop(m, new THREE.Vector3(x, y, z), new THREE.Vector3(), { r, mass });
+  } };
   if (population.on) peds.populate(Math.max(crowdFor(CROWD_MAX), forced ?? 0));      // uncles, aunties, women in burqas, college girls and boys, in all their looks (no guards or goons in the street)
   const lookDir = new THREE.Vector3();
   const hud = new Hud(map);
@@ -825,6 +870,7 @@ void main() {
       }
       stageEdge.update(dt, p.x, p.y, p.z);
     }
+    if (!paused) falling.update(dt);
     if (blood && !paused) blood.update(dt);
     if (!fixed && !paused) { stats.update(dt, ramu.position.x, ramu.position.z, ramu.speed, ramu.jumps); trackRun(dt); }
     const focus = fixed ? camera.position : ramu.position;
@@ -912,6 +958,8 @@ void main() {
         step: (n: number) => { step = n; if (play.run !== null) account.runBeat(play.run, run.played, runStats()); },
         done: finish,
         note: (key: string) => toast(tk(key), 5),
+        impact: (x: number, z: number, r: number, speed: number, mass = 70) => { impact({ x, y: world.floorAt(x, z, 0.5), z, r, speed, mass, vx: 0, vz: 0 }); },
+        drop: (o: THREE.Object3D, at: THREE.Vector3, v?: THREE.Vector3, opts?: { r?: number; mass?: number; keep?: number; done?: () => void }) => falling.drop(o, at, v, opts),
         hurt: (n: number) => mugged(n),
         passed: (subKey: string) => passedCard(t('stage.passed'), tk(subKey), 5),
         heal: () => health.heal(1000),

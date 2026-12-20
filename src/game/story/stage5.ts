@@ -332,6 +332,7 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
     if (!booth.doorBroken) booth.shatter(7);
     p.position.set(to.x, 0, to.z);
     void playSfx('thud', 1);
+    hooks.impact?.(to.x, to.z, 0.8, 6.5, 70);      // out on the road: whoever is passing there, whatever is parked there
     d.timeScale = 1;
     await d.wait(1.3);
     booth.cut(true);

@@ -127,6 +127,8 @@ export class Ramu {
   breathS = 14;
   /** swimming is held this slow (a load on his back: the boy) */
   swimLoad = 1;
+  /** he has landed from a fall, at `speed` m/s down, at (x, y, z) */
+  onLand: ((speed: number, x: number, y: number, z: number) => void) | null = null;
   private swimBob = 0;
   /** the water's current where he swims (m/s in x and z): it carries him along with whatever he does; null: still water */
   stream: ((x: number, z: number) => [number, number]) | null = null;
@@ -569,6 +571,9 @@ export class Ramu {
     if (this.grounded && this.vel.y <= 0 && p.y > floor && p.y - floor < 0.45) p.y = floor;   // walking down a stair keeps his feet on it
     if (p.y <= floor) {
       p.y = floor;
+      // come down hard (a drop of a metre and a half or more): whoever's it is to answer for it (main.ts: the fall hurts
+      // him, and whatever and whoever he lands on)
+      if (this.vel.y < -5.5) this.onLand?.(-this.vel.y, p.x, p.y, p.z);
       this.vel.y = 0;
       this.grounded = true;
       if (this.jumpPhase === 2) { this.jumpPhase = 3; this.jumpT = 0; }   // down: the landing

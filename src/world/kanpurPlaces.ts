@@ -21,31 +21,51 @@ export interface Place {
   skip?: string[];
 }
 
-const WHITE = '#f1ede4', CREAM = '#e8dcc0', BRICK = '#9a3b2c', STONE = '#cfc3a8';
-
 export const PLACES: Place[] = [
   // ---- temples
-  { id: 'jk_temple', name: 'JK Temple', hi: 'जे. के. मंदिर', lat: 26.47356, lon: 80.30536, kind: 'temple', w: 46, d: 58, h: 9, top: 34, col: [WHITE, '#e3dccd'], n: 5, yard: 30 },
-  { id: 'iskcon', name: 'ISKCON Temple', hi: 'इस्कॉन मंदिर', lat: 26.52716, lon: 80.27805, kind: 'temple', w: 50, d: 60, h: 10, top: 36, col: ['#f3ece0', '#e7c9b0'], n: 3, yard: 26 },
-  { id: 'anandeshwar', name: 'Baba Anandeshwar Temple', hi: 'बाबा आनंदेश्वर मंदिर', lat: 26.48745, lon: 80.34299, kind: 'temple', w: 28, d: 30, h: 7, top: 22, col: ['#ecdcb9', '#c9532f'], n: 3, yard: 8 },
-  { id: 'panki_hanuman', name: 'Panki Hanuman Mandir', hi: 'पनकी हनुमान मंदिर', lat: 26.4691, lon: 80.23795, kind: 'temple', w: 26, d: 30, h: 7, top: 21, col: ['#f0e6d0', '#e9842c'], n: 2, yard: 12 },
+  { id: 'jk_temple', name: 'JK Temple', hi: 'जे. के. मंदिर', lat: 26.47355, lon: 80.30533, kind: 'temple', w: 38, d: 58, h: 11, top: 34, col: ['#efe9dc', '#e3dccd'], n: 5, yard: 30 },
+  { id: 'iskcon', name: 'ISKCON Kanpur', hi: 'इस्कॉन मंदिर कानपुर', lat: 26.52705, lon: 80.27806, kind: 'temple', w: 56, d: 66, h: 13, top: 35, col: ['#f3ece0', '#b5533f'], n: 3, yard: 30 },
+  { id: 'anandeshwar', name: 'Baba Anandeshwar Temple', hi: 'बाबा आनंदेश्वर मंदिर', lat: 26.48746, lon: 80.343, kind: 'temple', w: 30, d: 36, h: 8, top: 22, col: ['#f1ede4', '#e8862a'], n: 3, yard: 8 },
+  { id: 'panki_hanuman', name: 'Panki Panchmukhi Hanuman Mandir', hi: 'पनकी पंचमुखी हनुमान मंदिर', lat: 26.4691, lon: 80.23795, kind: 'temple', w: 30, d: 32, h: 8, top: 20, col: ['#f3efe6', '#e8792b'], n: 2, yard: 12 },
+  { id: 'valmiki_ashram', name: 'Valmiki Ashram', hi: 'वाल्मीकि आश्रम, बिठूर', lat: 26.609, lon: 80.273, kind: 'temple', w: 30, d: 26, h: 6, top: 18, col: ['#c9d3dc', '#e9d9a8'], n: 1, yard: 10 },
   // ---- the cricket ground
-  { id: 'green_park', name: 'Green Park Stadium', hi: 'ग्रीन पार्क स्टेडियम', lat: 26.48201, lon: 80.34776, kind: 'stadium', w: 186, d: 172, h: 14, top: 52, col: ['#d9d3c4', '#3d7d9c', '#e8e6e0'], yard: 6 },
-  // ---- the railway and the buses
-  { id: 'kanpur_central', name: 'Kanpur Central', hi: 'कानपुर सेंट्रल', lat: 26.45505, lon: 80.35108, kind: 'station', w: 170, d: 20, h: 12, top: 24, col: [CREAM, '#a5402d', '#a5402d'], yard: 24, face: 330 },
-  { id: 'jhakarkati', name: 'Jhakarkati Bus Station', hi: 'झकरकटी बस अड्डा', lat: 26.4504, lon: 80.34046, kind: 'depot', w: 120, d: 70, h: 8, col: ['#d9cfb8', '#8f8a80', '#b5281c'] },
+  { id: 'green_park', name: 'Green Park Stadium', hi: 'ग्रीन पार्क स्टेडियम', lat: 26.48209, lon: 80.34775, kind: 'stadium', w: 224, d: 220, h: 18, top: 45, col: ['#cfcac0', '#2f6fb0', '#9fb4c2'], yard: 6 },
+  // ---- the railway, the buses, the airport
+  { id: 'kanpur_central', name: 'Kanpur Central', hi: 'कानपुर सेंट्रल', lat: 26.45338, lon: 80.35148, kind: 'station', w: 186, d: 22, h: 12, top: 24, col: ['#b53a30', '#f1ead8', '#efe6cf'], yard: 24, face: 150 },
+  { id: 'jhakarkati', name: 'Jhakarkati Bus Station', hi: 'झकरकटी बस अड्डा', lat: 26.45042, lon: 80.34022, kind: 'depot', w: 150, d: 90, h: 8, col: ['#ead9a0', '#8f8a80', '#b5281c'] },
+  { id: 'airport', name: 'Kanpur Airport', hi: 'कानपुर हवाई अड्डा', lat: 26.39993, lon: 80.42721, kind: 'terminal', w: 143, d: 60, h: 12, col: ['#ece4d0', '#f4f1e8', '#1f4f8f'], yard: 30 },
   // ---- the mills and the power house
-  { id: 'lal_imli', name: 'Lal Imli', hi: 'लाल इमली', lat: 26.4777, lon: 80.3391, kind: 'mill', w: 150, d: 120, h: 15, top: 40, col: [BRICK, '#d8cdb8', '#6f6a66'] },
-  { id: 'panki_thermal', name: 'Panki Thermal Power Station', hi: 'पनकी तापीय विद्युत गृह', lat: 26.47678, lon: 80.23918, kind: 'power', w: 300, d: 220, h: 30, top: 150, col: ['#b9b6ad', '#8f959a'] },
-  // ---- churches
-  { id: 'memorial_church', name: 'Kanpur Memorial Church', hi: 'कानपुर मेमोरियल चर्च', lat: 26.45079, lon: 80.3693, kind: 'church', w: 26, d: 52, h: 14, top: 40, col: ['#a14a35', '#e6dcc8', '#7d3a2c'], yard: 22 },
+  { id: 'lal_imli', name: 'Lal Imli', hi: 'लाल इमली', lat: 26.4774, lon: 80.3392, kind: 'mill', w: 160, d: 130, h: 15, top: 40, col: ['#a23b2a', '#d8cdb8', '#4a4f57'] },
+  { id: 'panki_thermal', name: 'Panki Thermal Power Station', hi: 'पनकी ताप विद्युत गृह', lat: 26.47651, lon: 80.24009, kind: 'power', w: 320, d: 240, h: 40, top: 200, col: ['#bdb9b0', '#8f959a'] },
+  // ---- churches, a tomb
+  { id: 'memorial_church', name: 'Kanpur Memorial Church', hi: 'कानपुर मेमोरियल चर्च', lat: 26.45061, lon: 80.36926, kind: 'church', w: 28, d: 47, h: 16, top: 38, col: ['#b0472f', '#d8c59a', '#8a4a38'], yard: 22 },
   { id: 'christ_church', name: 'Christ Church', hi: 'क्राइस्ट चर्च', lat: 26.47151, lon: 80.35341, kind: 'church', w: 18, d: 34, h: 10, top: 24, col: ['#e2d6b8', '#f3eee0', '#8a4a38'], yard: 10 },
+  { id: 'jajmau_dargah', name: 'Makhdoom Shah Ala Dargah', hi: 'मखदूम शाह आला दरगाह', lat: 26.43192, lon: 80.41011, kind: 'mosque', w: 26, d: 30, h: 7, top: 20, col: ['#f1efe9', '#e3ded0', '#2e7d4f'], yard: 8 },
+  // ---- the clock tower in its crossing
+  { id: 'ghanta_ghar', name: 'Ghanta Ghar', hi: 'घंटाघर', lat: 26.45723, lon: 80.34986, kind: 'tower', w: 6, d: 6, h: 30, top: 30, col: ['#e3c56a', '#f6f1df', '#8c4a3a'] },
   // ---- halls, hospitals, colleges
-  { id: 'kem_hall', name: 'Kanpur Sangrahalaya', hi: 'कानपुर संग्रहालय', lat: 26.46688, lon: 80.36196, kind: 'hall', w: 58, d: 30, h: 13, top: 24, col: ['#ead9a8', '#f4efe2', '#b9b2a2'], yard: 16 },
-  { id: 'llr', name: 'LLR Hospital (Hallet)', hi: 'लाला लाजपत राय अस्पताल', lat: 26.47812, lon: 80.31143, kind: 'block', w: 96, d: 34, h: 15, col: ['#e3d5b8', '#b9532f', '#8c1d18'], yard: 14 },
+  { id: 'kem_hall', name: 'Kanpur Sangrahalaya', hi: 'कानपुर संग्रहालय', lat: 26.46689, lon: 80.36198, kind: 'hall', w: 64, d: 30, h: 11, top: 24, col: ['#e9dcae', '#f6f1df', '#b9ad98'], yard: 16 },
+  { id: 'csa', name: 'CSA University', hi: 'चन्द्र शेखर आजाद कृषि विश्वविद्यालय', lat: 26.49014, lon: 80.30111, kind: 'hall', w: 44, d: 26, h: 10, top: 22, col: ['#cdb690', '#dccaa8', '#cdb690'], yard: 20 },
+  { id: 'kamla_retreat', name: 'Kamla Retreat', hi: 'कमला रिट्रीट', lat: 26.4875, lon: 80.322, kind: 'hall', w: 40, d: 24, h: 8, col: ['#efe9da', '#ffffff', '#b9ad98'], n: 0, yard: 24 },
+  { id: 'hbtu', name: 'HBTU', hi: 'हरकोर्ट बटलर प्राविधिक विश्वविद्यालय', lat: 26.49352, lon: 80.30748, kind: 'block', w: 90, d: 25, h: 11, col: ['#efe2a0', '#ffffff', '#7a2e2a'], yard: 30 },
+  { id: 'llr', name: 'LLR Hospital (Hallet)', hi: 'लाला लाजपत राय अस्पताल', lat: 26.47812, lon: 80.31143, kind: 'block', w: 96, d: 34, h: 14, col: ['#e3d5b8', '#b9532f', '#8c1d18'], yard: 14 },
+  { id: 'iit_library', name: 'P. K. Kelkar Library', hi: 'पी. के. केलकर पुस्तकालय', lat: 26.5124, lon: 80.23376, kind: 'block', w: 63, d: 44, h: 17, col: ['#a8513a', '#b5b0a5', '#3a3f45'], yard: 16 },
+  // ---- gates
+  { id: 'gsvm_gate', name: 'G.S.V.M. Medical College', hi: 'गणेश शंकर विद्यार्थी स्मारक चिकित्सा महाविद्यालय', lat: 26.48102, lon: 80.30753, kind: 'gate', w: 14, d: 3, h: 8, col: ['#cdbb9c', '#e3d9c4', '#2c4fa3'] },
+  { id: 'csjm_gate', name: 'CSJM University', hi: 'छत्रपति शाहू जी महाराज विश्वविद्यालय', lat: 26.4972, lon: 80.2668, kind: 'gate', w: 16, d: 3, h: 8, col: ['#ece7da', '#8c2f2a', '#7a1f1f'], face: 180 },
+  { id: 'iit_gate', name: 'IIT Kanpur', hi: 'भारतीय प्रौद्योगिकी संस्थान कानपुर', lat: 26.5104, lon: 80.2462, kind: 'gate', w: 18, d: 3, h: 7, col: ['#a9503a', '#b9b4a8', '#1c3f6e'] },
+  { id: 'zoo_gate', name: 'Kanpur Zoological Park', hi: 'कानपुर प्राणी उद्यान', lat: 26.5005, lon: 80.304, kind: 'gate', w: 14, d: 3, h: 7, col: ['#e9e2c8', '#3f7a45', '#2d5a2b'] },
+  // ---- malls
+  { id: 'z_square', name: 'Z Square Mall', hi: 'ज़ेड स्क्वायर मॉल', lat: 26.47338, lon: 80.35273, kind: 'mall', w: 120, d: 100, h: 28, col: ['#d9d6cf', '#8f9499', '#c2262d'], yard: 12 },
+  { id: 'rave_moti', name: 'Rave@Moti', hi: 'रेव @ मोती', lat: 26.48152, lon: 80.30003, kind: 'mall', w: 100, d: 86, h: 22, col: ['#e9e6dc', '#8f9499', '#c2262d'], yard: 16 },
   { id: 'rave3', name: 'Rave 3', hi: 'रेव 3', lat: 26.49188, lon: 80.32778, kind: 'mall', w: 62, d: 50, h: 22, col: ['#d6d2c8', '#8f9499', '#b3202a'], yard: 12 },
-  { id: 'z_square', name: 'Z Square Mall', hi: 'ज़ेड स्क्वायर मॉल', lat: 26.47341, lon: 80.35265, kind: 'mall', w: 110, d: 88, h: 26, col: ['#d9d6cf', '#8f9499', '#c2262d'], yard: 12 },
-  // ---- parks
-  { id: 'phool_bagh', name: 'Phool Bagh', hi: 'फूल बाग', lat: 26.46725, lon: 80.36072, kind: 'park', w: 110, d: 110, h: 6, col: [STONE, '#e9e2d0', '#a8402f'] },
-  { id: 'nana_rao_park', name: 'Nana Rao Park', hi: 'नाना राव पार्क', lat: 26.47185, lon: 80.36056, kind: 'park', w: 130, d: 130, h: 6, col: [STONE, '#e9e2d0', '#a8402f'] },
+  // ---- parks, the fun park
+  { id: 'phool_bagh', name: 'Phool Bagh', hi: 'फूल बाग', lat: 26.46724, lon: 80.36078, kind: 'park', w: 110, d: 110, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'] },
+  { id: 'nana_rao_park', name: 'Nana Rao Park', hi: 'नाना राव पार्क', lat: 26.47184, lon: 80.36121, kind: 'park', w: 130, d: 130, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'] },
+  { id: 'nana_rao_smarak', name: 'Nana Rao Peshwa Smarak Park', hi: 'नाना राव पेशवा स्मारक पार्क', lat: 26.61146, lon: 80.2697, kind: 'park', w: 120, d: 120, h: 6, col: ['#d9c3a5', '#e9e2d0', '#d9a79a'] },
+  { id: 'blue_world', name: 'Blue World', hi: 'ब्लू वर्ल्ड', lat: 26.57073, lon: 80.2382, kind: 'fun', w: 60, d: 90, h: 9, top: 30, col: ['#f2efe6', '#2f7fd0', '#c0392b'] },
+  // ---- the ghats (+z is the river)
+  { id: 'sarsaiya_ghat', name: 'Sarsaiya Ghat', hi: 'सरसैया घाट', lat: 26.47892, lon: 80.35897, kind: 'ghat', w: 120, d: 36, h: 8, col: ['#b9b4a8', '#cfc9bb', '#e8862a'] },
+  { id: 'massacre_ghat', name: 'Satti Chaura Ghat', hi: 'सत्ती चौरा घाट', lat: 26.45876, lon: 80.38092, kind: 'ghat', w: 44, d: 30, h: 7, col: ['#cfc9bb', '#e9e4d6', '#e9e4d6'], face: 45 },
+  { id: 'brahmavart_ghat', name: 'Brahmavart Ghat', hi: 'ब्रह्मावर्त घाट, बिठूर', lat: 26.615, lon: 80.2752, kind: 'ghat', w: 120, d: 40, h: 8, col: ['#d9d2c4', '#f1efe9', '#8fc3e0'] },
 ];

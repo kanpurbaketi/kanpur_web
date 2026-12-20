@@ -8,7 +8,7 @@
 "parts": [
 {
 "id": "bithoor",
-"title": "Bithoor",
+"title": "Mandhana North",
 "row": 9,
 "col": -8,
 "bbox": [
@@ -84,7 +84,7 @@
 },
 {
 "id": "chaubeypur",
-"title": "Chaubeypur",
+"title": "Mandhana North-West",
 "row": 8,
 "col": -9,
 "bbox": [
@@ -103,7 +103,7 @@
 },
 {
 "id": "bithoor_2",
-"title": "Bithoor 2",
+"title": "Mandhana North-East",
 "row": 8,
 "col": -6,
 "bbox": [
@@ -274,7 +274,7 @@
 },
 {
 "id": "bithoor_4",
-"title": "Bithoor 4",
+"title": "Mandhana",
 "row": 7,
 "col": -8,
 "bbox": [
@@ -293,7 +293,7 @@
 },
 {
 "id": "bithoor_5",
-"title": "Bithoor 5",
+"title": "Mandhana East",
 "row": 7,
 "col": -7,
 "bbox": [
@@ -312,7 +312,7 @@
 },
 {
 "id": "bithoor_6",
-"title": "Bithoor 6",
+"title": "Singhpur North 2",
 "row": 7,
 "col": -5,
 "bbox": [
@@ -331,7 +331,7 @@
 },
 {
 "id": "shuklaganj",
-"title": "Shuklaganj",
+"title": "Shuklaganj North 2",
 "row": 7,
 "col": 7,
 "bbox": [
@@ -369,7 +369,7 @@
 },
 {
 "id": "kanpur_grid_n7_e13",
-"title": "Kanpur grid N7 E13",
+"title": "Unnao North-West",
 "row": 7,
 "col": 13,
 "bbox": [
@@ -388,7 +388,7 @@
 },
 {
 "id": "kanpur_grid_n7_e14",
-"title": "Kanpur grid N7 E14",
+"title": "Unnao North",
 "row": 7,
 "col": 14,
 "bbox": [
@@ -407,7 +407,7 @@
 },
 {
 "id": "kanpur_grid_n7_e15",
-"title": "Kanpur grid N7 E15",
+"title": "Unnao North-East",
 "row": 7,
 "col": 15,
 "bbox": [
@@ -426,7 +426,7 @@
 },
 {
 "id": "chaubeypur_2",
-"title": "Chaubeypur 2",
+"title": "Mandhana South-West",
 "row": 6,
 "col": -9,
 "bbox": [
@@ -445,7 +445,7 @@
 },
 {
 "id": "bithoor_7",
-"title": "Bithoor 7",
+"title": "Mandhana South",
 "row": 6,
 "col": -8,
 "bbox": [
@@ -464,7 +464,7 @@
 },
 {
 "id": "bithoor_8",
-"title": "Bithoor 8",
+"title": "Mandhana South-East",
 "row": 6,
 "col": -7,
 "bbox": [
@@ -483,7 +483,7 @@
 },
 {
 "id": "bithoor_9",
-"title": "Bithoor 9",
+"title": "Singhpur North",
 "row": 6,
 "col": -5,
 "bbox": [
@@ -502,7 +502,7 @@
 },
 {
 "id": "bithoor_10",
-"title": "Bithoor 10",
+"title": "Singhpur North-East",
 "row": 6,
 "col": -4,
 "bbox": [
@@ -521,7 +521,7 @@
 },
 {
 "id": "magarwara",
-"title": "Magarwara",
+"title": "Magarwara North",
 "row": 6,
 "col": 10,
 "bbox": [
@@ -540,7 +540,7 @@
 },
 {
 "id": "kanpur_grid_n6_e12",
-"title": "Kanpur grid N6 E12",
+"title": "Gandhi Nagar (Unnao) West",
 "row": 6,
 "col": 12,
 "bbox": [
@@ -559,7 +559,7 @@
 },
 {
 "id": "kanpur_grid_n6_e13",
-"title": "Kanpur grid N6 E13",
+"title": "Gandhi Nagar (Unnao)",
 "row": 6,
 "col": 13,
 "bbox": [
@@ -578,7 +578,7 @@
 },
 {
 "id": "kanpur_grid_n6_e14",
-"title": "Kanpur grid N6 E14",
+"title": "Unnao",
 "row": 6,
 "col": 14,
 "bbox": [
@@ -597,7 +597,7 @@
 },
 {
 "id": "kanpur_grid_n6_e15",
-"title": "Kanpur grid N6 E15",
+"title": "Unnao East",
 "row": 6,
 "col": 15,
 "bbox": [
@@ -616,7 +616,7 @@
 },
 {
 "id": "bithoor_11",
-"title": "Bithoor 11",
+"title": "Naramau North-West 2",
 "row": 5,
 "col": -7,
 "bbox": [
@@ -635,7 +635,7 @@
 },
 {
 "id": "bithoor_12",
-"title": "Bithoor 12",
+"title": "Singhpur",
 "row": 5,
 "col": -5,
 "bbox": [
@@ -654,7 +654,7 @@
 },
 {
 "id": "bithoor_13",
-"title": "Bithoor 13",
+"title": "Pratappur",
 "row": 5,
 "col": -3,
 "bbox": [
@@ -673,7 +673,7 @@
 },
 {
 "id": "shuklaganj_2",
-"title": "Shuklaganj 2",
+"title": "Trans Ganga City",
 "row": 5,
 "col": 3,
 "bbox": [
@@ -692,7 +692,7 @@
 },
 {
 "id": "shuklaganj_3",
-"title": "Shuklaganj 3",
+"title": "Trans Ganga City East",
 "row": 5,
 "col": 6,
 "bbox": [
@@ -749,7 +749,7 @@
 },
 {
 "id": "magarwara_4",
-"title": "Magarwara 4",
+"title": "Gandhi Nagar (Unnao) South-West 2",
 "row": 5,
 "col": 12,
 "bbox": [
@@ -768,7 +768,7 @@
 },
 {
 "id": "kanpur_grid_n5_e13",
-"title": "Kanpur grid N5 E13",
+"title": "Gandhi Nagar (Unnao) South-West",
 "row": 5,
 "col": 13,
 "bbox": [
@@ -787,7 +787,7 @@
 },
 {
 "id": "kanpur_grid_n5_e14",
-"title": "Kanpur grid N5 E14",
+"title": "Unnao South",
 "row": 5,
 "col": 14,
 "bbox": [
@@ -806,7 +806,7 @@
 },
 {
 "id": "kanpur_grid_n5_e15",
-"title": "Kanpur grid N5 E15",
+"title": "Unnao South-East",
 "row": 5,
 "col": 15,
 "bbox": [
@@ -825,7 +825,7 @@
 },
 {
 "id": "kanpur_grid_n4_w8",
-"title": "Kanpur grid N4 W8",
+"title": "Kursauli",
 "row": 4,
 "col": -8,
 "bbox": [
@@ -844,7 +844,7 @@
 },
 {
 "id": "kanpur_grid_n4_w7",
-"title": "Kanpur grid N4 W7",
+"title": "Naramau North-West",
 "row": 4,
 "col": -7,
 "bbox": [
@@ -863,7 +863,7 @@
 },
 {
 "id": "bithoor_14",
-"title": "Bithoor 14",
+"title": "Barasirohi",
 "row": 4,
 "col": -5,
 "bbox": [
@@ -882,7 +882,7 @@
 },
 {
 "id": "bithoor_15",
-"title": "Bithoor 15",
+"title": "NRI City North-West 2",
 "row": 4,
 "col": -3,
 "bbox": [
@@ -920,7 +920,7 @@
 },
 {
 "id": "magarwara_6",
-"title": "Magarwara 6",
+"title": "Magarwara North-East",
 "row": 4,
 "col": 10,
 "bbox": [
@@ -939,7 +939,7 @@
 },
 {
 "id": "magarwara_7",
-"title": "Magarwara 7",
+"title": "Magarwara North-East 2",
 "row": 4,
 "col": 11,
 "bbox": [
@@ -977,7 +977,7 @@
 },
 {
 "id": "kanpur_grid_n4_e14",
-"title": "Kanpur grid N4 E14",
+"title": "Deeh North-West",
 "row": 4,
 "col": 14,
 "bbox": [
@@ -996,7 +996,7 @@
 },
 {
 "id": "kanpur_grid_n3_w9",
-"title": "Kanpur grid N3 W9",
+"title": "Kursauli South-West",
 "row": 3,
 "col": -9,
 "bbox": [
@@ -1015,7 +1015,7 @@
 },
 {
 "id": "kanpur_grid_n3_w8",
-"title": "Kanpur grid N3 W8",
+"title": "Kursauli South-East",
 "row": 3,
 "col": -8,
 "bbox": [
@@ -1034,7 +1034,7 @@
 },
 {
 "id": "kanpur_grid_n3_w7",
-"title": "Kanpur grid N3 W7",
+"title": "Nankari",
 "row": 3,
 "col": -7,
 "bbox": [
@@ -1053,7 +1053,7 @@
 },
 {
 "id": "kanpur_grid_n3_w6",
-"title": "Kanpur grid N3 W6",
+"title": "Naramau",
 "row": 3,
 "col": -6,
 "bbox": [
@@ -1072,7 +1072,7 @@
 },
 {
 "id": "kanpur_grid_n3_w5",
-"title": "Kanpur grid N3 W5",
+"title": "Kalyanpur Purani",
 "row": 3,
 "col": -5,
 "bbox": [
@@ -1091,7 +1091,7 @@
 },
 {
 "id": "kanpur_grid_n3_w4",
-"title": "Kanpur grid N3 W4",
+"title": "Indira Nagar North-West",
 "row": 3,
 "col": -4,
 "bbox": [
@@ -1110,7 +1110,7 @@
 },
 {
 "id": "kanpur_grid_n3_w3",
-"title": "Kanpur grid N3 W3",
+"title": "NRI City North-West",
 "row": 3,
 "col": -3,
 "bbox": [
@@ -1129,7 +1129,7 @@
 },
 {
 "id": "kanpur_grid_n3_w2",
-"title": "Kanpur grid N3 W2",
+"title": "NRI City",
 "row": 3,
 "col": -2,
 "bbox": [
@@ -1148,7 +1148,7 @@
 },
 {
 "id": "magarwara_9",
-"title": "Magarwara 9",
+"title": "Farehpur",
 "row": 3,
 "col": 8,
 "bbox": [
@@ -1167,7 +1167,7 @@
 },
 {
 "id": "magarwara_10",
-"title": "Magarwara 10",
+"title": "Magarwara",
 "row": 3,
 "col": 9,
 "bbox": [
@@ -1186,7 +1186,7 @@
 },
 {
 "id": "magarwara_11",
-"title": "Magarwara 11",
+"title": "Magarwara South-East",
 "row": 3,
 "col": 10,
 "bbox": [
@@ -1205,7 +1205,7 @@
 },
 {
 "id": "kanpur_grid_n3_e13",
-"title": "Kanpur grid N3 E13",
+"title": "Deeh West",
 "row": 3,
 "col": 13,
 "bbox": [
@@ -1224,7 +1224,7 @@
 },
 {
 "id": "kanpur_grid_n3_e14",
-"title": "Kanpur grid N3 E14",
+"title": "Deeh",
 "row": 3,
 "col": 14,
 "bbox": [
@@ -1243,7 +1243,7 @@
 },
 {
 "id": "kanpur_grid_n3_e15",
-"title": "Kanpur grid N3 E15",
+"title": "Deeh East",
 "row": 3,
 "col": 15,
 "bbox": [
@@ -1262,7 +1262,7 @@
 },
 {
 "id": "kanpur_grid_n2_w9",
-"title": "Kanpur grid N2 W9",
+"title": "Kursauli South",
 "row": 2,
 "col": -9,
 "bbox": [
@@ -1281,7 +1281,7 @@
 },
 {
 "id": "panki",
-"title": "Panki",
+"title": "Nankari South",
 "row": 2,
 "col": -7,
 "bbox": [
@@ -1300,7 +1300,7 @@
 },
 {
 "id": "armapur",
-"title": "Armapur",
+"title": "Siddharth Nagar",
 "row": 2,
 "col": -6,
 "bbox": [
@@ -1319,7 +1319,7 @@
 },
 {
 "id": "armapur_2",
-"title": "Armapur 2",
+"title": "Kalyanpur",
 "row": 2,
 "col": -5,
 "bbox": [
@@ -1338,7 +1338,7 @@
 },
 {
 "id": "armapur_3",
-"title": "Armapur 3",
+"title": "Awadhpuri",
 "row": 2,
 "col": -4,
 "bbox": [
@@ -1357,7 +1357,7 @@
 },
 {
 "id": "armapur_4",
-"title": "Armapur 4",
+"title": "Indira Nagar",
 "row": 2,
 "col": -3,
 "bbox": [
@@ -1376,7 +1376,7 @@
 },
 {
 "id": "kanpur_grid_n2_w2",
-"title": "Kanpur grid N2 W2",
+"title": "Khyora",
 "row": 2,
 "col": -2,
 "bbox": [
@@ -1395,7 +1395,7 @@
 },
 {
 "id": "kanpur_grid_n2_w1",
-"title": "Kanpur grid N2 W1",
+"title": "Azad Nagar",
 "row": 2,
 "col": -1,
 "bbox": [
@@ -1414,7 +1414,7 @@
 },
 {
 "id": "kanpur_grid_n2_e0",
-"title": "Kanpur grid N2 E0",
+"title": "Vishnupuri",
 "row": 2,
 "col": 0,
 "bbox": [
@@ -1433,7 +1433,7 @@
 },
 {
 "id": "magarwara_12",
-"title": "Magarwara 12",
+"title": "Gangaghat",
 "row": 2,
 "col": 7,
 "bbox": [
@@ -1471,7 +1471,7 @@
 },
 {
 "id": "kanpur_grid_n1_w9",
-"title": "Kanpur grid N1 W9",
+"title": "Shatabdi Nagar North-West",
 "row": 1,
 "col": -9,
 "bbox": [
@@ -1490,7 +1490,7 @@
 },
 {
 "id": "panki_2",
-"title": "Panki 2",
+"title": "Ratanpur",
 "row": 1,
 "col": -8,
 "bbox": [
@@ -1509,7 +1509,7 @@
 },
 {
 "id": "panki_3",
-"title": "Panki 3",
+"title": "Ratanpur North-East",
 "row": 1,
 "col": -7,
 "bbox": [
@@ -1528,7 +1528,7 @@
 },
 {
 "id": "panki_4",
-"title": "Panki 4",
+"title": "Kailash Vihar",
 "row": 1,
 "col": -6,
 "bbox": [
@@ -1547,7 +1547,7 @@
 },
 {
 "id": "armapur_5",
-"title": "Armapur 5",
+"title": "Keshavpuram",
 "row": 1,
 "col": -5,
 "bbox": [
@@ -1566,7 +1566,7 @@
 },
 {
 "id": "armapur_6",
-"title": "Armapur 6",
+"title": "Hasanpur",
 "row": 1,
 "col": -4,
 "bbox": [
@@ -1585,7 +1585,7 @@
 },
 {
 "id": "armapur_7",
-"title": "Armapur 7",
+"title": "Vinayakpur",
 "row": 1,
 "col": -3,
 "bbox": [
@@ -1604,7 +1604,7 @@
 },
 {
 "id": "armapur_8",
-"title": "Armapur 8",
+"title": "Geeta Nagar",
 "row": 1,
 "col": -2,
 "bbox": [
@@ -1623,7 +1623,7 @@
 },
 {
 "id": "kanpur_grid_n1_w1",
-"title": "Kanpur grid N1 W1",
+"title": "Nawabganj",
 "row": 1,
 "col": -1,
 "bbox": [
@@ -1642,7 +1642,7 @@
 },
 {
 "id": "laxman_bagh_income_tax_cgst",
-"title": "Laxman Bagh Income Tax & CGST",
+"title": "Laxman Bagh",
 "row": 1,
 "col": 0,
 "bbox": [
@@ -1661,7 +1661,7 @@
 },
 {
 "id": "kanpur_grid_n1_e1",
-"title": "Kanpur grid N1 E1",
+"title": "Gwaltoli",
 "row": 1,
 "col": 1,
 "bbox": [
@@ -1680,7 +1680,7 @@
 },
 {
 "id": "kanpur_grid_n1_e2",
-"title": "Kanpur grid N1 E2",
+"title": "Parmat North",
 "row": 1,
 "col": 2,
 "bbox": [
@@ -1699,7 +1699,7 @@
 },
 {
 "id": "shuklaganj_4",
-"title": "Shuklaganj 4",
+"title": "Shuklaganj North",
 "row": 1,
 "col": 6,
 "bbox": [
@@ -1718,7 +1718,7 @@
 },
 {
 "id": "magarwara_14",
-"title": "Magarwara 14",
+"title": "Gangaghat South",
 "row": 1,
 "col": 7,
 "bbox": [
@@ -1737,7 +1737,7 @@
 },
 {
 "id": "magarwara_15",
-"title": "Magarwara 15",
+"title": "Kathadal Narainpur",
 "row": 1,
 "col": 8,
 "bbox": [
@@ -1756,7 +1756,7 @@
 },
 {
 "id": "magarwara_16",
-"title": "Magarwara 16",
+"title": "Banthar North-West 3",
 "row": 1,
 "col": 11,
 "bbox": [
@@ -1775,7 +1775,7 @@
 },
 {
 "id": "magarwara_17",
-"title": "Magarwara 17",
+"title": "Banthar North-West 2",
 "row": 1,
 "col": 12,
 "bbox": [
@@ -1794,7 +1794,7 @@
 },
 {
 "id": "panki_5",
-"title": "Panki 5",
+"title": "Shatabdi Nagar West",
 "row": 0,
 "col": -9,
 "bbox": [
@@ -1813,7 +1813,7 @@
 },
 {
 "id": "panki_6",
-"title": "Panki 6",
+"title": "Shatabdi Nagar",
 "row": 0,
 "col": -8,
 "bbox": [
@@ -1832,7 +1832,7 @@
 },
 {
 "id": "panki_7",
-"title": "Panki 7",
+"title": "Ratanpur South-East",
 "row": 0,
 "col": -7,
 "bbox": [
@@ -1851,7 +1851,7 @@
 },
 {
 "id": "panki_8",
-"title": "Panki 8",
+"title": "Ambedkarpuram",
 "row": 0,
 "col": -6,
 "bbox": [
@@ -1870,7 +1870,7 @@
 },
 {
 "id": "armapur_9",
-"title": "Armapur 9",
+"title": "Armapur North-West",
 "row": 0,
 "col": -5,
 "bbox": [
@@ -1889,7 +1889,7 @@
 },
 {
 "id": "armapur_10",
-"title": "Armapur 10",
+"title": "Armapur North-East",
 "row": 0,
 "col": -4,
 "bbox": [
@@ -1908,7 +1908,7 @@
 },
 {
 "id": "armapur_11",
-"title": "Armapur 11",
+"title": "Rawatpur Gaon",
 "row": 0,
 "col": -3,
 "bbox": [
@@ -1927,7 +1927,7 @@
 },
 {
 "id": "armapur_12",
-"title": "Armapur 12",
+"title": "Kulwanti Colony",
 "row": 0,
 "col": -2,
 "bbox": [
@@ -1946,7 +1946,7 @@
 },
 {
 "id": "kanpur_grid_n0_w1",
-"title": "Kanpur grid N0 W1",
+"title": "Swaroop Nagar",
 "row": 0,
 "col": -1,
 "bbox": [
@@ -1984,7 +1984,7 @@
 },
 {
 "id": "kidwai_nagar",
-"title": "Kidwai Nagar",
+"title": "Benajhabar",
 "row": 0,
 "col": 1,
 "bbox": [
@@ -2003,7 +2003,7 @@
 },
 {
 "id": "kidwai_nagar_2",
-"title": "Kidwai Nagar 2",
+"title": "Parmat",
 "row": 0,
 "col": 2,
 "bbox": [
@@ -2022,7 +2022,7 @@
 },
 {
 "id": "kidwai_nagar_3",
-"title": "Kidwai Nagar 3",
+"title": "Civil Lines",
 "row": 0,
 "col": 3,
 "bbox": [
@@ -2041,7 +2041,7 @@
 },
 {
 "id": "shuklaganj_5",
-"title": "Shuklaganj 5",
+"title": "Shuklaganj West",
 "row": 0,
 "col": 5,
 "bbox": [
@@ -2060,7 +2060,7 @@
 },
 {
 "id": "shuklaganj_6",
-"title": "Shuklaganj 6",
+"title": "Shuklaganj",
 "row": 0,
 "col": 6,
 "bbox": [
@@ -2079,7 +2079,7 @@
 },
 {
 "id": "shuklaganj_7",
-"title": "Shuklaganj 7",
+"title": "Shuklaganj East",
 "row": 0,
 "col": 7,
 "bbox": [
@@ -2098,7 +2098,7 @@
 },
 {
 "id": "magarwara_18",
-"title": "Magarwara 18",
+"title": "Bhitwa",
 "row": 0,
 "col": 8,
 "bbox": [
@@ -2117,7 +2117,7 @@
 },
 {
 "id": "shuklaganj_8",
-"title": "Shuklaganj 8",
+"title": "Banthar North-West",
 "row": 0,
 "col": 12,
 "bbox": [
@@ -2136,7 +2136,7 @@
 },
 {
 "id": "kanpur_grid_n0_e13",
-"title": "Kanpur grid N0 E13",
+"title": "Banthar",
 "row": 0,
 "col": 13,
 "bbox": [
@@ -2155,7 +2155,7 @@
 },
 {
 "id": "panki_9",
-"title": "Panki 9",
+"title": "Shatabdi Nagar South",
 "row": -1,
 "col": -8,
 "bbox": [
@@ -2174,7 +2174,7 @@
 },
 {
 "id": "panki_10",
-"title": "Panki 10",
+"title": "Panki West",
 "row": -1,
 "col": -7,
 "bbox": [
@@ -2193,7 +2193,7 @@
 },
 {
 "id": "panki_11",
-"title": "Panki 11",
+"title": "Panki",
 "row": -1,
 "col": -6,
 "bbox": [
@@ -2212,7 +2212,7 @@
 },
 {
 "id": "armapur_13",
-"title": "Armapur 13",
+"title": "Armapur",
 "row": -1,
 "col": -5,
 "bbox": [
@@ -2231,7 +2231,7 @@
 },
 {
 "id": "armapur_14",
-"title": "Armapur 14",
+"title": "Khajuri",
 "row": -1,
 "col": -4,
 "bbox": [
@@ -2250,7 +2250,7 @@
 },
 {
 "id": "armapur_15",
-"title": "Armapur 15",
+"title": "Tatarpur",
 "row": -1,
 "col": -3,
 "bbox": [
@@ -2269,7 +2269,7 @@
 },
 {
 "id": "armapur_16",
-"title": "Armapur 16",
+"title": "Shastri Nagar",
 "row": -1,
 "col": -2,
 "bbox": [
@@ -2288,7 +2288,7 @@
 },
 {
 "id": "kanpur_grid_s1_w1",
-"title": "Kanpur grid S1 W1",
+"title": "Narayanpur",
 "row": -1,
 "col": -1,
 "bbox": [
@@ -2307,7 +2307,7 @@
 },
 {
 "id": "kidwai_nagar_4",
-"title": "Kidwai Nagar 4",
+"title": "Gumti No. 5",
 "row": -1,
 "col": 0,
 "bbox": [
@@ -2326,7 +2326,7 @@
 },
 {
 "id": "kidwai_nagar_5",
-"title": "Kidwai Nagar 5",
+"title": "Prem Nagar",
 "row": -1,
 "col": 1,
 "bbox": [
@@ -2345,7 +2345,7 @@
 },
 {
 "id": "kidwai_nagar_6",
-"title": "Kidwai Nagar 6",
+"title": "Beconganj",
 "row": -1,
 "col": 2,
 "bbox": [
@@ -2364,7 +2364,7 @@
 },
 {
 "id": "kidwai_nagar_7",
-"title": "Kidwai Nagar 7",
+"title": "Chowk",
 "row": -1,
 "col": 3,
 "bbox": [
@@ -2383,7 +2383,7 @@
 },
 {
 "id": "kidwai_nagar_8",
-"title": "Kidwai Nagar 8",
+"title": "Phool Bagh",
 "row": -1,
 "col": 4,
 "bbox": [
@@ -2402,7 +2402,7 @@
 },
 {
 "id": "shuklaganj_9",
-"title": "Shuklaganj 9",
+"title": "Sati Chaura North",
 "row": -1,
 "col": 5,
 "bbox": [
@@ -2421,7 +2421,7 @@
 },
 {
 "id": "shuklaganj_10",
-"title": "Shuklaganj 10",
+"title": "Brahm Nagar",
 "row": -1,
 "col": 6,
 "bbox": [
@@ -2440,7 +2440,7 @@
 },
 {
 "id": "shuklaganj_11",
-"title": "Shuklaganj 11",
+"title": "Brahm Nagar South-East",
 "row": -1,
 "col": 7,
 "bbox": [
@@ -2459,7 +2459,7 @@
 },
 {
 "id": "shuklaganj_12",
-"title": "Shuklaganj 12",
+"title": "Bhitwa South-West",
 "row": -1,
 "col": 8,
 "bbox": [
@@ -2478,7 +2478,7 @@
 },
 {
 "id": "shuklaganj_13",
-"title": "Shuklaganj 13",
+"title": "Poni",
 "row": -1,
 "col": 9,
 "bbox": [
@@ -2497,7 +2497,7 @@
 },
 {
 "id": "kanpur_grid_s1_e13",
-"title": "Kanpur grid S1 E13",
+"title": "Ata",
 "row": -1,
 "col": 13,
 "bbox": [
@@ -2516,7 +2516,7 @@
 },
 {
 "id": "panki_12",
-"title": "Panki 12",
+"title": "Bhauti Pratappur",
 "row": -2,
 "col": -9,
 "bbox": [
@@ -2535,7 +2535,7 @@
 },
 {
 "id": "panki_13",
-"title": "Panki 13",
+"title": "Bhauti Pratappur North-East",
 "row": -2,
 "col": -8,
 "bbox": [
@@ -2554,7 +2554,7 @@
 },
 {
 "id": "panki_14",
-"title": "Panki 14",
+"title": "Panki South-West",
 "row": -2,
 "col": -7,
 "bbox": [
@@ -2573,7 +2573,7 @@
 },
 {
 "id": "panki_15",
-"title": "Panki 15",
+"title": "Panki South",
 "row": -2,
 "col": -6,
 "bbox": [
@@ -2592,7 +2592,7 @@
 },
 {
 "id": "panki_16",
-"title": "Panki 16",
+"title": "Shahpur",
 "row": -2,
 "col": -5,
 "bbox": [
@@ -2611,7 +2611,7 @@
 },
 {
 "id": "armapur_17",
-"title": "Armapur 17",
+"title": "Armapur Estate",
 "row": -2,
 "col": -4,
 "bbox": [
@@ -2630,7 +2630,7 @@
 },
 {
 "id": "armapur_18",
-"title": "Armapur 18",
+"title": "Dabauli",
 "row": -2,
 "col": -3,
 "bbox": [
@@ -2649,7 +2649,7 @@
 },
 {
 "id": "armapur_19",
-"title": "Armapur 19",
+"title": "Vijay Nagar",
 "row": -2,
 "col": -2,
 "bbox": [
@@ -2668,7 +2668,7 @@
 },
 {
 "id": "kidwai_nagar_9",
-"title": "Kidwai Nagar 9",
+"title": "Govindpuri",
 "row": -2,
 "col": -1,
 "bbox": [
@@ -2687,7 +2687,7 @@
 },
 {
 "id": "kidwai_nagar_10",
-"title": "Kidwai Nagar 10",
+"title": "Northern Railway Colony",
 "row": -2,
 "col": 0,
 "bbox": [
@@ -2706,7 +2706,7 @@
 },
 {
 "id": "kidwai_nagar_11",
-"title": "Kidwai Nagar 11",
+"title": "Anwarganj",
 "row": -2,
 "col": 1,
 "bbox": [
@@ -2725,7 +2725,7 @@
 },
 {
 "id": "kidwai_nagar_12",
-"title": "Kidwai Nagar 12",
+"title": "Cooperganj",
 "row": -2,
 "col": 2,
 "bbox": [
@@ -2744,7 +2744,7 @@
 },
 {
 "id": "kidwai_nagar_13",
-"title": "Kidwai Nagar 13",
+"title": "Ghantaghar",
 "row": -2,
 "col": 3,
 "bbox": [
@@ -2763,7 +2763,7 @@
 },
 {
 "id": "kanpur_grid_s2_e4",
-"title": "Kanpur grid S2 E4",
+"title": "Nayaganj",
 "row": -2,
 "col": 4,
 "bbox": [
@@ -2782,7 +2782,7 @@
 },
 {
 "id": "kanpur_grid_s2_e5",
-"title": "Kanpur grid S2 E5",
+"title": "Sati Chaura",
 "row": -2,
 "col": 5,
 "bbox": [
@@ -2801,7 +2801,7 @@
 },
 {
 "id": "shuklaganj_14",
-"title": "Shuklaganj 14",
+"title": "Poni South-West",
 "row": -2,
 "col": 9,
 "bbox": [
@@ -2820,7 +2820,7 @@
 },
 {
 "id": "shuklaganj_15",
-"title": "Shuklaganj 15",
+"title": "Karmi Bhilamau",
 "row": -2,
 "col": 10,
 "bbox": [
@@ -2839,7 +2839,7 @@
 },
 {
 "id": "kanpur_grid_s2_e13",
-"title": "Kanpur grid S2 E13",
+"title": "Supasi",
 "row": -2,
 "col": 13,
 "bbox": [
@@ -2858,7 +2858,7 @@
 },
 {
 "id": "kanpur_grid_s2_e15",
-"title": "Kanpur grid S2 E15",
+"title": "Supasi East",
 "row": -2,
 "col": 15,
 "bbox": [
@@ -2877,7 +2877,7 @@
 },
 {
 "id": "panki_17",
-"title": "Panki 17",
+"title": "Patarsa North-West",
 "row": -3,
 "col": -6,
 "bbox": [
@@ -2896,7 +2896,7 @@
 },
 {
 "id": "panki_18",
-"title": "Panki 18",
+"title": "Patarsa North",
 "row": -3,
 "col": -5,
 "bbox": [
@@ -2915,7 +2915,7 @@
 },
 {
 "id": "armapur_20",
-"title": "Armapur 20",
+"title": "Gujaini North-West",
 "row": -3,
 "col": -4,
 "bbox": [
@@ -2934,7 +2934,7 @@
 },
 {
 "id": "armapur_21",
-"title": "Armapur 21",
+"title": "Gujaini North",
 "row": -3,
 "col": -3,
 "bbox": [
@@ -2953,7 +2953,7 @@
 },
 {
 "id": "armapur_22",
-"title": "Armapur 22",
+"title": "Ratan Lal Nagar",
 "row": -3,
 "col": -2,
 "bbox": [
@@ -2972,7 +2972,7 @@
 },
 {
 "id": "kidwai_nagar_14",
-"title": "Kidwai Nagar 14",
+"title": "Saket Nagar North",
 "row": -3,
 "col": -1,
 "bbox": [
@@ -2991,7 +2991,7 @@
 },
 {
 "id": "kidwai_nagar_15",
-"title": "Kidwai Nagar 15",
+"title": "Juhi Bari",
 "row": -3,
 "col": 0,
 "bbox": [
@@ -3010,7 +3010,7 @@
 },
 {
 "id": "kidwai_nagar_16",
-"title": "Kidwai Nagar 16",
+"title": "Transport Nagar",
 "row": -3,
 "col": 1,
 "bbox": [
@@ -3029,7 +3029,7 @@
 },
 {
 "id": "kidwai_nagar_17",
-"title": "Kidwai Nagar 17",
+"title": "Kidwai Nagar",
 "row": -3,
 "col": 2,
 "bbox": [
@@ -3048,7 +3048,7 @@
 },
 {
 "id": "kanpur_grid_s3_e3",
-"title": "Kanpur grid S3 E3",
+"title": "Rail Bazar",
 "row": -3,
 "col": 3,
 "bbox": [
@@ -3067,7 +3067,7 @@
 },
 {
 "id": "kanpur_grid_s3_e5",
-"title": "Kanpur grid S3 E5",
+"title": "Krishna Nagar North",
 "row": -3,
 "col": 5,
 "bbox": [
@@ -3086,7 +3086,7 @@
 },
 {
 "id": "shuklaganj_16",
-"title": "Shuklaganj 16",
+"title": "Jajmau (old town / mound) North",
 "row": -3,
 "col": 8,
 "bbox": [
@@ -3105,7 +3105,7 @@
 },
 {
 "id": "shuklaganj_17",
-"title": "Shuklaganj 17",
+"title": "Karmi Bhilamau South-West 2",
 "row": -3,
 "col": 9,
 "bbox": [
@@ -3124,7 +3124,7 @@
 },
 {
 "id": "shuklaganj_18",
-"title": "Shuklaganj 18",
+"title": "Karmi Bhilamau South-West",
 "row": -3,
 "col": 10,
 "bbox": [
@@ -3143,7 +3143,7 @@
 },
 {
 "id": "shuklaganj_19",
-"title": "Shuklaganj 19",
+"title": "Karmi Bhilamau South-East",
 "row": -3,
 "col": 11,
 "bbox": [
@@ -3162,7 +3162,7 @@
 },
 {
 "id": "kanpur_grid_s3_e15",
-"title": "Kanpur grid S3 E15",
+"title": "Supasi East 2",
 "row": -3,
 "col": 15,
 "bbox": [
@@ -3181,7 +3181,7 @@
 },
 {
 "id": "panki_19",
-"title": "Panki 19",
+"title": "Patarsa West",
 "row": -4,
 "col": -6,
 "bbox": [
@@ -3200,7 +3200,7 @@
 },
 {
 "id": "panki_20",
-"title": "Panki 20",
+"title": "Patarsa",
 "row": -4,
 "col": -5,
 "bbox": [
@@ -3219,7 +3219,7 @@
 },
 {
 "id": "armapur_23",
-"title": "Armapur 23",
+"title": "Mardanpur",
 "row": -4,
 "col": -4,
 "bbox": [
@@ -3238,7 +3238,7 @@
 },
 {
 "id": "kanpur_grid_s4_w3",
-"title": "Kanpur grid S4 W3",
+"title": "Gujaini",
 "row": -4,
 "col": -3,
 "bbox": [
@@ -3257,7 +3257,7 @@
 },
 {
 "id": "kanpur_grid_s4_w2",
-"title": "Kanpur grid S4 W2",
+"title": "Jai Prakash Nagar",
 "row": -4,
 "col": -2,
 "bbox": [
@@ -3276,7 +3276,7 @@
 },
 {
 "id": "kidwai_nagar_18",
-"title": "Kidwai Nagar 18",
+"title": "Saket Nagar",
 "row": -4,
 "col": -1,
 "bbox": [
@@ -3295,7 +3295,7 @@
 },
 {
 "id": "kidwai_nagar_19",
-"title": "Kidwai Nagar 19",
+"title": "Juhi Lal Colony",
 "row": -4,
 "col": 0,
 "bbox": [
@@ -3314,7 +3314,7 @@
 },
 {
 "id": "kidwai_nagar_20",
-"title": "Kidwai Nagar 20",
+"title": "Baradevi",
 "row": -4,
 "col": 1,
 "bbox": [
@@ -3333,7 +3333,7 @@
 },
 {
 "id": "kidwai_nagar_21",
-"title": "Kidwai Nagar 21",
+"title": "Bagahi",
 "row": -4,
 "col": 2,
 "bbox": [
@@ -3352,7 +3352,7 @@
 },
 {
 "id": "kanpur_grid_s4_e3",
-"title": "Kanpur grid S4 E3",
+"title": "Sujatganj",
 "row": -4,
 "col": 3,
 "bbox": [
@@ -3371,7 +3371,7 @@
 },
 {
 "id": "kanpur_grid_s4_e5",
-"title": "Kanpur grid S4 E5",
+"title": "Krishna Nagar",
 "row": -4,
 "col": 5,
 "bbox": [
@@ -3390,7 +3390,7 @@
 },
 {
 "id": "jajmau",
-"title": "Jajmau",
+"title": "Pokharpur North-West",
 "row": -4,
 "col": 6,
 "bbox": [
@@ -3409,7 +3409,7 @@
 },
 {
 "id": "jajmau_2",
-"title": "Jajmau 2",
+"title": "Pokharpur",
 "row": -4,
 "col": 7,
 "bbox": [
@@ -3428,7 +3428,7 @@
 },
 {
 "id": "shuklaganj_20",
-"title": "Shuklaganj 20",
+"title": "Jajmau (old town / mound)",
 "row": -4,
 "col": 8,
 "bbox": [
@@ -3447,7 +3447,7 @@
 },
 {
 "id": "kanpur_grid_s4_e13",
-"title": "Kanpur grid S4 E13",
+"title": "Supasi South",
 "row": -4,
 "col": 13,
 "bbox": [
@@ -3466,7 +3466,7 @@
 },
 {
 "id": "kanpur_grid_s5_w8",
-"title": "Kanpur grid S5 W8",
+"title": "Bhimsen",
 "row": -5,
 "col": -8,
 "bbox": [
@@ -3485,7 +3485,7 @@
 },
 {
 "id": "kanpur_grid_s5_w4",
-"title": "Kanpur grid S5 W4",
+"title": "Pipauri",
 "row": -5,
 "col": -4,
 "bbox": [
@@ -3504,7 +3504,7 @@
 },
 {
 "id": "kanpur_grid_s5_w3",
-"title": "Kanpur grid S5 W3",
+"title": "Mehrban Singh Ka Purwa",
 "row": -5,
 "col": -3,
 "bbox": [
@@ -3523,7 +3523,7 @@
 },
 {
 "id": "kanpur_grid_s5_w2",
-"title": "Kanpur grid S5 W2",
+"title": "Jarauli",
 "row": -5,
 "col": -2,
 "bbox": [
@@ -3542,7 +3542,7 @@
 },
 {
 "id": "naubasta",
-"title": "Naubasta",
+"title": "Damodar Nagar",
 "row": -5,
 "col": -1,
 "bbox": [
@@ -3561,7 +3561,7 @@
 },
 {
 "id": "kidwai_nagar_22",
-"title": "Kidwai Nagar 22",
+"title": "Usmanpur",
 "row": -5,
 "col": 0,
 "bbox": [
@@ -3580,7 +3580,7 @@
 },
 {
 "id": "kidwai_nagar_23",
-"title": "Kidwai Nagar 23",
+"title": "Dhansinghpur",
 "row": -5,
 "col": 1,
 "bbox": [
@@ -3599,7 +3599,7 @@
 },
 {
 "id": "kidwai_nagar_24",
-"title": "Kidwai Nagar 24",
+"title": "Nihura",
 "row": -5,
 "col": 2,
 "bbox": [
@@ -3618,7 +3618,7 @@
 },
 {
 "id": "kidwai_nagar_25",
-"title": "Kidwai Nagar 25",
+"title": "Shyam Nagar",
 "row": -5,
 "col": 3,
 "bbox": [
@@ -3637,7 +3637,7 @@
 },
 {
 "id": "kanpur_grid_s5_e4",
-"title": "Kanpur grid S5 E4",
+"title": "Tatiyan (Tatiyaganj area)",
 "row": -5,
 "col": 4,
 "bbox": [
@@ -3656,7 +3656,7 @@
 },
 {
 "id": "kanpur_grid_s5_e5",
-"title": "Kanpur grid S5 E5",
+"title": "Krishnapuram",
 "row": -5,
 "col": 5,
 "bbox": [
@@ -3675,7 +3675,7 @@
 },
 {
 "id": "jajmau_3",
-"title": "Jajmau 3",
+"title": "Shivkatra",
 "row": -5,
 "col": 6,
 "bbox": [
@@ -3694,7 +3694,7 @@
 },
 {
 "id": "jajmau_4",
-"title": "Jajmau 4",
+"title": "Muzaffarpur (Gaushala)",
 "row": -5,
 "col": 7,
 "bbox": [
@@ -3713,7 +3713,7 @@
 },
 {
 "id": "jajmau_5",
-"title": "Jajmau 5",
+"title": "Wajidpur",
 "row": -5,
 "col": 8,
 "bbox": [
@@ -3732,7 +3732,7 @@
 },
 {
 "id": "kanpur_grid_s6_w4",
-"title": "Kanpur grid S6 W4",
+"title": "Pipauri South",
 "row": -6,
 "col": -4,
 "bbox": [
@@ -3751,7 +3751,7 @@
 },
 {
 "id": "kanpur_grid_s6_w2",
-"title": "Kanpur grid S6 W2",
+"title": "Karrahi",
 "row": -6,
 "col": -2,
 "bbox": [
@@ -3770,7 +3770,7 @@
 },
 {
 "id": "naubasta_2",
-"title": "Naubasta 2",
+"title": "Khandipur",
 "row": -6,
 "col": -1,
 "bbox": [
@@ -3789,7 +3789,7 @@
 },
 {
 "id": "naubasta_3",
-"title": "Naubasta 3",
+"title": "Pashupati Nagar",
 "row": -6,
 "col": 0,
 "bbox": [
@@ -3808,7 +3808,7 @@
 },
 {
 "id": "naubasta_4",
-"title": "Naubasta 4",
+"title": "Yashoda Nagar",
 "row": -6,
 "col": 1,
 "bbox": [
@@ -3827,7 +3827,7 @@
 },
 {
 "id": "kidwai_nagar_26",
-"title": "Kidwai Nagar 26",
+"title": "Semra",
 "row": -6,
 "col": 2,
 "bbox": [
@@ -3846,7 +3846,7 @@
 },
 {
 "id": "kidwai_nagar_27",
-"title": "Kidwai Nagar 27",
+"title": "Daheli Sujanpur North",
 "row": -6,
 "col": 3,
 "bbox": [
@@ -3865,7 +3865,7 @@
 },
 {
 "id": "kidwai_nagar_28",
-"title": "Kidwai Nagar 28",
+"title": "Tatiyan (Tatiyaganj area) South",
 "row": -6,
 "col": 4,
 "bbox": [
@@ -3884,7 +3884,7 @@
 },
 {
 "id": "jajmau_6",
-"title": "Jajmau 6",
+"title": "Gandhigram",
 "row": -6,
 "col": 5,
 "bbox": [
@@ -3903,7 +3903,7 @@
 },
 {
 "id": "jajmau_7",
-"title": "Jajmau 7",
+"title": "Harjinder Nagar",
 "row": -6,
 "col": 6,
 "bbox": [
@@ -3922,7 +3922,7 @@
 },
 {
 "id": "jajmau_8",
-"title": "Jajmau 8",
+"title": "Ghau Khera",
 "row": -6,
 "col": 7,
 "bbox": [
@@ -3941,7 +3941,7 @@
 },
 {
 "id": "jajmau_9",
-"title": "Jajmau 9",
+"title": "Jagatpur",
 "row": -6,
 "col": 8,
 "bbox": [
@@ -3960,7 +3960,7 @@
 },
 {
 "id": "jajmau_10",
-"title": "Jajmau 10",
+"title": "Paiwandi",
 "row": -6,
 "col": 9,
 "bbox": [
@@ -3998,7 +3998,7 @@
 },
 {
 "id": "kanpur_grid_s7_w2",
-"title": "Kanpur grid S7 W2",
+"title": "Fatehpur South",
 "row": -7,
 "col": -2,
 "bbox": [
@@ -4017,7 +4017,7 @@
 },
 {
 "id": "naubasta_5",
-"title": "Naubasta 5",
+"title": "Arra",
 "row": -7,
 "col": -1,
 "bbox": [
@@ -4036,7 +4036,7 @@
 },
 {
 "id": "naubasta_6",
-"title": "Naubasta 6",
+"title": "Naubasta South-West",
 "row": -7,
 "col": 0,
 "bbox": [
@@ -4055,7 +4055,7 @@
 },
 {
 "id": "naubasta_7",
-"title": "Naubasta 7",
+"title": "Naubasta",
 "row": -7,
 "col": 1,
 "bbox": [
@@ -4074,7 +4074,7 @@
 },
 {
 "id": "naubasta_8",
-"title": "Naubasta 8",
+"title": "Gangapur",
 "row": -7,
 "col": 2,
 "bbox": [
@@ -4093,7 +4093,7 @@
 },
 {
 "id": "naubasta_9",
-"title": "Naubasta 9",
+"title": "Daheli Sujanpur",
 "row": -7,
 "col": 3,
 "bbox": [
@@ -4112,7 +4112,7 @@
 },
 {
 "id": "jajmau_11",
-"title": "Jajmau 11",
+"title": "Daheli Sujanpur East",
 "row": -7,
 "col": 4,
 "bbox": [
@@ -4131,7 +4131,7 @@
 },
 {
 "id": "jajmau_12",
-"title": "Jajmau 12",
+"title": "Gandhigram South",
 "row": -7,
 "col": 5,
 "bbox": [
@@ -4150,7 +4150,7 @@
 },
 {
 "id": "jajmau_13",
-"title": "Jajmau 13",
+"title": "Koyla Nagar",
 "row": -7,
 "col": 6,
 "bbox": [
@@ -4169,7 +4169,7 @@
 },
 {
 "id": "jajmau_14",
-"title": "Jajmau 14",
+"title": "Jajmau",
 "row": -7,
 "col": 7,
 "bbox": [
@@ -4188,7 +4188,7 @@
 },
 {
 "id": "jajmau_15",
-"title": "Jajmau 15",
+"title": "Maweya",
 "row": -7,
 "col": 8,
 "bbox": [
@@ -4207,7 +4207,7 @@
 },
 {
 "id": "kanpur_grid_s8_w6",
-"title": "Kanpur grid S8 W6",
+"title": "Gambhirpur",
 "row": -8,
 "col": -6,
 "bbox": [
@@ -4226,7 +4226,7 @@
 },
 {
 "id": "naubasta_10",
-"title": "Naubasta 10",
+"title": "Paharpur North",
 "row": -8,
 "col": -1,
 "bbox": [
@@ -4245,7 +4245,7 @@
 },
 {
 "id": "naubasta_11",
-"title": "Naubasta 11",
+"title": "Hanspur",
 "row": -8,
 "col": 0,
 "bbox": [
@@ -4264,7 +4264,7 @@
 },
 {
 "id": "jajmau_16",
-"title": "Jajmau 16",
+"title": "Shakrapur West",
 "row": -8,
 "col": 1,
 "bbox": [
@@ -4283,7 +4283,7 @@
 },
 {
 "id": "naubasta_12",
-"title": "Naubasta 12",
+"title": "Shakrapur",
 "row": -8,
 "col": 2,
 "bbox": [
@@ -4302,7 +4302,7 @@
 },
 {
 "id": "jajmau_17",
-"title": "Jajmau 17",
+"title": "Satbari",
 "row": -8,
 "col": 3,
 "bbox": [
@@ -4321,7 +4321,7 @@
 },
 {
 "id": "jajmau_18",
-"title": "Jajmau 18",
+"title": "Satbari East",
 "row": -8,
 "col": 4,
 "bbox": [
@@ -4340,7 +4340,7 @@
 },
 {
 "id": "jajmau_19",
-"title": "Jajmau 19",
+"title": "Sajari",
 "row": -8,
 "col": 5,
 "bbox": [
@@ -4359,7 +4359,7 @@
 },
 {
 "id": "jajmau_20",
-"title": "Jajmau 20",
+"title": "Ahirwan West",
 "row": -8,
 "col": 6,
 "bbox": [
@@ -4378,7 +4378,7 @@
 },
 {
 "id": "jajmau_21",
-"title": "Jajmau 21",
+"title": "Ahirwan",
 "row": -8,
 "col": 7,
 "bbox": [
@@ -4397,7 +4397,7 @@
 },
 {
 "id": "jajmau_22",
-"title": "Jajmau 22",
+"title": "Maweya South-West",
 "row": -8,
 "col": 8,
 "bbox": [
@@ -4416,7 +4416,7 @@
 },
 {
 "id": "jajmau_23",
-"title": "Jajmau 23",
+"title": "Khajurha",
 "row": -8,
 "col": 10,
 "bbox": [
@@ -4435,7 +4435,7 @@
 },
 {
 "id": "kanpur_grid_s9_w1",
-"title": "Kanpur grid S9 W1",
+"title": "Paharpur",
 "row": -9,
 "col": -1,
 "bbox": [
@@ -4454,7 +4454,7 @@
 },
 {
 "id": "kanpur_grid_s9_e0",
-"title": "Kanpur grid S9 E0",
+"title": "Bingawan North-East",
 "row": -9,
 "col": 0,
 "bbox": [
@@ -4473,7 +4473,7 @@
 },
 {
 "id": "jajmau_24",
-"title": "Jajmau 24",
+"title": "Parsoli",
 "row": -9,
 "col": 1,
 "bbox": [
@@ -4492,7 +4492,7 @@
 },
 {
 "id": "jajmau_25",
-"title": "Jajmau 25",
+"title": "Satbari South",
 "row": -9,
 "col": 3,
 "bbox": [
@@ -4511,7 +4511,7 @@
 },
 {
 "id": "jajmau_26",
-"title": "Jajmau 26",
+"title": "Sajari South",
 "row": -9,
 "col": 5,
 "bbox": [
@@ -4530,7 +4530,7 @@
 },
 {
 "id": "jajmau_27",
-"title": "Jajmau 27",
+"title": "Sajari South-East",
 "row": -9,
 "col": 6,
 "bbox": [
@@ -4549,7 +4549,7 @@
 },
 {
 "id": "jajmau_28",
-"title": "Jajmau 28",
+"title": "Chakeri West",
 "row": -9,
 "col": 7,
 "bbox": [
@@ -4568,7 +4568,7 @@
 },
 {
 "id": "jajmau_29",
-"title": "Jajmau 29",
+"title": "Chakeri",
 "row": -9,
 "col": 8,
 "bbox": [
@@ -4587,7 +4587,7 @@
 },
 {
 "id": "kanpur_grid_s10_w2",
-"title": "Kanpur grid S10 W2",
+"title": "Neori",
 "row": -10,
 "col": -2,
 "bbox": [
@@ -4606,7 +4606,7 @@
 },
 {
 "id": "kanpur_grid_s10_w1",
-"title": "Kanpur grid S10 W1",
+"title": "Bingawan",
 "row": -10,
 "col": -1,
 "bbox": [
@@ -4625,7 +4625,7 @@
 },
 {
 "id": "jajmau_30",
-"title": "Jajmau 30",
+"title": "Parsoli South-West",
 "row": -10,
 "col": 1,
 "bbox": [
@@ -4644,7 +4644,7 @@
 },
 {
 "id": "jajmau_31",
-"title": "Jajmau 31",
+"title": "Sanigwan (Sungawan)",
 "row": -10,
 "col": 4,
 "bbox": [
@@ -4663,7 +4663,7 @@
 },
 {
 "id": "jajmau_32",
-"title": "Jajmau 32",
+"title": "Tikra",
 "row": -10,
 "col": 8,
 "bbox": [
@@ -4682,7 +4682,7 @@
 },
 {
 "id": "jajmau_33",
-"title": "Jajmau 33",
+"title": "Rooma",
 "row": -10,
 "col": 9,
 "bbox": [
@@ -4701,7 +4701,7 @@
 },
 {
 "id": "jajmau_34",
-"title": "Jajmau 34",
+"title": "Gadanpur",
 "row": -10,
 "col": 11,
 "bbox": [
@@ -4720,7 +4720,7 @@
 },
 {
 "id": "jajmau_35",
-"title": "Jajmau 35",
+"title": "Aima",
 "row": -10,
 "col": 12,
 "bbox": [

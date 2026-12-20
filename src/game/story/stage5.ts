@@ -1,3 +1,4 @@
+import { studioScene } from '../../studio/apply';
 import * as THREE from 'three';
 import { gunInFist } from '../../player/gun';
 import type { Ramu } from '../../player/ramu';
@@ -186,10 +187,13 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
   wife.visible = false;                                   // (indoors until he is back)
 
   // ---- the ring: where he and the men stand for the fight, the camera behind the back wall
+  // (where the studio put them: studio.html, Scenes, "Stage 5: the fight in the ATM")
+  const fixed = studioScene<{ cast?: Record<string, { dx: number; dz: number; turn: number }> }>('s5.fight')?.cast;
+  const moved = (who: string, at: THREE.Vector3): [number, number] => [at.x + (fixed?.[who]?.dx ?? 0), at.z + (fixed?.[who]?.dz ?? 0)];
   const ring: Ring = {
-    me: [booth.at(0, 11.6).x, booth.at(0, 11.6).z], face: booth.out,
-    spot: [booth.at(0.3, 10.45).x, booth.at(0.3, 10.45).z],
-    waits: [[booth.at(-1.8, 9.3).x, booth.at(-1.8, 9.3).z], [booth.at(1.9, 9.3).x, booth.at(1.9, 9.3).z]],
+    me: moved('me', booth.at(0, 11.6)), face: booth.out + (fixed?.me?.turn ?? 0),
+    spot: moved('thief', booth.at(0.3, 10.45)),
+    waits: [[booth.at(-1.8, 9.3).x, booth.at(-1.8, 9.3).z], moved('thief2', booth.at(1.9, 9.3))],
   };
   const fightCam: Shot = { pos: booth.at(0.95, 14.5, 2.1), look: booth.at(0.15, 10.6, 1.14), fov: 43 };
   const [c1, c2] = men;

@@ -1,3 +1,4 @@
+import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
 import { AdaptiveRes } from './game/adaptiveRes';
@@ -110,7 +111,9 @@ const PART = Number(params.get('stage')) === 3 && (params.get('part') === '2' ||
 async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> {
   const status = document.getElementById('status')!;
   // which part of Kanpur: ?area=<id>, if the admin has opened it and its data is built; otherwise home (Moti Jheel)
+  const studioAsked = loadStudio();            // the studio's animations (studio.html), before any body loads
   const manifest = await loadManifest();
+  await studioAsked;
   const open = new Set(playable(manifest).map((p) => p.id));
   // a stage plays in its own area (stage 2: harsh_nagar, which is not a part of the city grid); in development
   // ?debug&area=harsh_nagar opens it without the stage, for testing

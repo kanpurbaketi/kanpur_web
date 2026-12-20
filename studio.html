@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Studio — Ramu</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: #ece5d8; color: #2a241e; font: 14px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    header { display: flex; align-items: center; gap: 18px; padding: 10px 16px; background: #1f1a16; color: #f3eee6; flex: none; }
+    header h1 { margin: 0; font-size: 16px; font-weight: 650; }
+    header h1 span { color: #f2992a; }
+    header .tabs { display: flex; gap: 4px; flex: 1; }
+    header .tabs button { border: 0; background: none; color: #cfc6b8; padding: 7px 14px; border-radius: 8px; font-weight: 600; }
+    header .tabs button[aria-selected="true"] { background: #f2992a; color: #2a1a08; }
+    header a, header .plain { color: #f3eee6; font-size: 13px; border: 0; background: none; text-decoration: underline; padding: 0; }
+    #app { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr 270px; }
+    #app.notes { display: block; overflow: auto; }
+    aside { background: #f7f3ec; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    aside.left { border-right: 1px solid #e0d7c8; }
+    aside.right { border-left: 1px solid #e0d7c8; }
+    aside h2 { margin: 6px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #7a6e62; }
+    select, input[type=text], input[type=search], input[type=number], input[type=password], textarea { width: 100%; padding: 7px 9px; border: 1px solid #cfc5b4; border-radius: 8px; background: #fff; color: inherit; }
+    .list { flex: 1; min-height: 120px; overflow: auto; border: 1px solid #e4dccf; border-radius: 10px; background: #fff; }
+    .list button { display: flex; width: 100%; align-items: center; gap: 6px; text-align: left; padding: 6px 10px; border: 0; border-top: 1px solid #f1ebdf; background: none; color: inherit; }
+    .list button:first-child { border-top: 0; }
+    .list button:hover { background: #f6f0e4; }
+    .list button[aria-selected="true"] { background: #2a241e; color: #fff; }
+    .list button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e6f2e6; color: #1f6a2a; }
+    .chip.draft { background: #fff0c9; color: #7a5600; }
+    .chip.new { background: #dde8fb; color: #1d4a9a; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn { padding: 7px 11px; border-radius: 8px; border: 1px solid #d0c6b5; background: #fff; color: #2a241e; }
+    .btn:hover { background: #f0e9dd; }
+    .btn[aria-pressed="true"] { background: #2a241e; border-color: #2a241e; color: #fff; }
+    .btn.go { background: #d9621a; border-color: #d9621a; color: #fff; font-weight: 650; }
+    .btn.go:hover { background: #c25313; }
+    .btn.danger { color: #b3261e; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #d9621a; outline-offset: 1px; }
+    kbd { font: 11px ui-monospace, monospace; padding: 0 4px; border: 1px solid #cfc5b4; border-radius: 4px; background: #fff; color: #6f6357; }
+    .btn[aria-pressed="true"] kbd { background: #4a4037; color: #fff; border-color: #6f6357; }
+    .hint { font-size: 12.5px; color: #6f6357; margin: 0; }
+    .mid { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    #view { flex: 1; min-height: 0; position: relative; }
+    #what { position: absolute; left: 12px; top: 10px; padding: 5px 10px; border-radius: 8px; background: rgba(31,26,22,.78); color: #fff; font-size: 13px; pointer-events: none; max-width: 70%; }
+    #status { position: absolute; right: 12px; top: 10px; padding: 5px 10px; border-radius: 8px; background: rgba(31,26,22,.78); color: #b9f0bd; font-size: 13px; pointer-events: none; }
+    #status.err { color: #ffb4ab; }
+    #status:empty, #what:empty { display: none; }
+    .time { flex: none; background: #f7f3ec; border-top: 1px solid #e0d7c8; padding: 8px 12px 10px; display: grid; gap: 6px; }
+    .time .row { flex-wrap: nowrap; }
+    #frame { font-variant-numeric: tabular-nums; min-width: 150px; color: #6f6357; }
+    #track { position: relative; height: 34px; border-radius: 8px; background: #fff; border: 1px solid #d8cfc1; touch-action: none; cursor: ew-resize; }
+    #track i { position: absolute; top: 4px; bottom: 4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #b9ad9b; }
+    #track i.on { background: #d9621a; }
+    #track b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #1f1a16; pointer-events: none; }
+    #track b::before { content: ''; position: absolute; left: -5px; top: -4px; border: 6px solid transparent; border-top-color: #1f1a16; }
+    #login { max-width: 340px; margin: 12vh auto 0; padding: 20px; background: #f7f3ec; border: 1px solid #e0d7c8; border-radius: 14px; display: grid; gap: 10px; }
+    #login h2 { margin: 0; font-size: 18px; }
+    .notes-wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 12px; }
+    .note { background: #f7f3ec; border: 1px solid #e0d7c8; border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
+    .note .top { display: flex; gap: 8px; align-items: center; }
+    .note .top strong { flex: 1; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #7a6e62; }
+    .note p { margin: 0; font-size: 15px; }
+    .note textarea { min-height: 54px; resize: vertical; }
+    .note.fixed, .note.answered { opacity: .78; }
+    .note .state { width: auto; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) { #app { grid-template-columns: 190px 1fr; } aside.right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #e0d7c8; max-height: 40vh; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ramu <span>Studio</span></h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="anim" aria-selected="true">Animations</button>
+      <button role="tab" data-tab="scenes" aria-selected="false">Scenes</button>
+      <button role="tab" data-tab="notes" aria-selected="false">Notes</button>
+    </div>
+    <a href="admin.html">Admin</a>
+    <a href="index.html">The game</a>
+  </header>
+  <div id="app"></div>
+  <script type="module" src="/src/studio/main.ts"></script>
+</body>
+</html>

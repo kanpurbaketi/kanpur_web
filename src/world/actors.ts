@@ -1,3 +1,4 @@
+import { studioClips } from '../studio/apply';
 import * as THREE from 'three';
 import { storeMicPose } from './handProp';
 import { gltfLoader, lookUrl, shrinkTexture } from './gltf';
@@ -192,7 +193,7 @@ function load(name: RigName): Promise<Source> {
       });
       let material!: THREE.MeshStandardMaterial;
       gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) material = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; });
-      const clips = prepareClips(gltf.animations);
+      const clips = studioClips(RIGS[name].file, prepareClips(gltf.animations), gltf.scene);
       storeMicPose(gltf.scene, clips);                       // (copied onto each clone with userData)
       const by = (n: string) => clips.find((c) => c.name === n);
       return { scene: gltf.scene, clips, material, lie: hipsAt(by('fall'), true).sub(hipsAt(by('get_up'), false)) };

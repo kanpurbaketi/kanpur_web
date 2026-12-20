@@ -1,3 +1,4 @@
+import { studioClips } from '../studio/apply';
 import * as THREE from 'three';
 import { storeMicPose } from '../world/handProp';
 import { gltfLoader, TEX_MAX_NEAR } from '../world/gltf';
@@ -1014,7 +1015,7 @@ export class Ramu {
       }
       this.face = new Face(gltf.scene);
       this.mixer = new THREE.AnimationMixer(gltf.scene);
-      const clips = prepareClips(gltf.animations);
+      const clips = studioClips(this.body.model, prepareClips(gltf.animations), gltf.scene);
       storeMicPose(gltf.scene, clips);
       for (const clip of clips) {
         const a = this.mixer.clipAction(clip);

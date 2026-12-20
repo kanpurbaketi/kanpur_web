@@ -14,14 +14,14 @@ export class HttpError extends Error {
 }
 
 /** the JSON body (Vercel may have parsed it already) */
-export async function body(req: Req): Promise<Record<string, unknown>> {
+export async function body(req: Req, max = 64_000): Promise<Record<string, unknown>> {
   if (req.body && typeof req.body === 'object') return req.body as Record<string, unknown>;
   if (typeof req.body === 'string') return JSON.parse(req.body || '{}');
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
     size += (c as Buffer).length;
-    if (size > 64_000) throw new HttpError(413, 'too_large');
+    if (size > max) throw new HttpError(413, 'too_large');
     chunks.push(c as Buffer);
   }
   const text = Buffer.concat(chunks).toString('utf8');

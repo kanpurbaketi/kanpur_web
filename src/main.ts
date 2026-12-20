@@ -1,3 +1,4 @@
+import { CityLandmarks, clearFor } from './world/cityLandmarks';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -125,6 +126,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  clearFor(map);                                   // (Kanpur's known places are drawn in the place of the map's boxes: cityLandmarks.ts)
   const site = siteOf(map.area);
   if (site.mela) {
     map.roads = clipRoadsToMela(map.roads);   // no park path across the mela ground
@@ -240,7 +242,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     if (built.ganga) { const g = built.ganga, gh = built.ghat; world.ground = (x, z) => (gh?.land(x, z) ? 0 : g.heightAt(x, z)); }
   }
   // the lakes and ponds: water he wades and swims in (ponds.ts), a bed under each, the ground cut away over it
-  const ponds = map.water.length ? new Ponds(map.water.map((w) => w.pts)) : null;
+  const ponds = map.water.length ? new Ponds(map.water.map((w) => w.pts), map.bounds) : null;
   if (ponds) {
     scene.add(ponds.group);
     const prev = world.ground;
@@ -284,6 +286,11 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   weatherScene(landmarks.group);
   for (const [x, z, r] of landmarks.posts) world.addPost(x, z, r);
   for (const ring of landmarks.walls) world.addWall(ring, 6);
+  const known = new CityLandmarks(map);
+  scene.add(known.group);
+  weatherScene(known.group);
+  for (const w of known.walls) world.addWall(w.ring, w.h);
+  if (params.has('debug')) Object.assign(window, { __known: known });
   // stage 1: Ramu can only reach the way from the Shivaji Putla gate to the mela (walls, barricades, an invisible edge behind them)
   const route = site.mela ? new Stage1Route(map, NIGHT ? lightPool : null) : null;
   if (route) {
@@ -320,6 +327,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageEdge = new StageEdge(map.bounds);
   scene.add(stageEdge.group);
   let edgeTold = -1e9;
+  let edgePush = 0, leaving = false;
+  const herePart = manifest.parts.find((q) => q.id === AREA) ?? null;
   const clearAt: [number, number, number] = [NaN, NaN, 0];
   // ---- falling: what comes down from a height lands on whatever and whoever is there (falling.ts; the player himself too)
   const falling = new Falling(world);
@@ -868,9 +877,24 @@ void main() {
             if (b.vx * (fx * nx + fz * nz) < 0) b.vx *= 0.3;
             b.vy *= 0.3;
           } else { p.x = x; p.z = z; }
-          if (performance.now() - edgeTold > 8000) { edgeTold = performance.now(); toast(t('edge.back'), 4); }
+          // free roam: past this edge is the next part of Kanpur. Kept walking (or driving) into it, he goes on there
+          const ox = -nx, oz = -nz, east = Math.abs(ox) > Math.abs(oz);
+          const next = !play && herePart ? manifest.parts.find((q) => q.built && open.has(q.id) && q.row === herePart.row + (east ? 0 : -Math.sign(oz)) && q.col === herePart.col + (east ? Math.sign(ox) : 0)) : null;
+          if (next) {
+            edgePush += dt * 2;                     // (it drains at half this below)
+            if (edgePush > 1.3 && !leaving) {
+              leaving = true;
+              const u = new URL(location.href), gx = x + ox * 40, gz = z + oz * 40;
+              u.searchParams.set('area', next.id);
+              u.searchParams.set('spawn', `${(map.origin_latlon[0] - gz / map.meters_per_deg[1]).toFixed(6)},${(map.origin_latlon[1] + gx / map.meters_per_deg[0]).toFixed(6)}`);
+              for (const k of ['cam', 'at']) u.searchParams.delete(k);
+              toast(t('edge.going', { place: next.title }), 6);
+              setTimeout(() => { location.href = u.toString(); }, 350);
+            } else if (performance.now() - edgeTold > 5000) { edgeTold = performance.now(); toast(t('edge.next', { place: next.title }), 3); }
+          } else if (performance.now() - edgeTold > 8000) { edgeTold = performance.now(); toast(t('edge.back'), 4); }
         }
       }
+      edgePush = Math.max(0, edgePush - dt);
       stageEdge.update(dt, p.x, p.y, p.z);
     }
     if (!paused) falling.update(dt);

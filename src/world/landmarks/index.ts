@@ -22,6 +22,17 @@ export class Landmarks {
     }
     const st = map.pois.find((p) => p.kind === 'stop' && p.name === 'Moti Jheel');
     if (st) this.metroStation(mb, map, st.p, st.name, st.name_hi);
+    else if (map.area !== 'moti_jheel' && map.area !== 'harsh_nagar') {
+      // the other parts of the city: a station at every stop on the metro's line (the map names each stop twice or more:
+      // once a platform)
+      const metro = map.rails.filter((r) => r.kind === 'subway'), done: P2[] = [];
+      const onLine = (p: P2): boolean => metro.some((r) => r.pts.some((q, i) => i > 0 && segDist(p, r.pts[i - 1], q) < 45));
+      for (const s of map.pois) {
+        if (s.kind !== 'stop' || !s.name || !onLine(s.p) || done.some((q) => Math.hypot(q[0] - s.p[0], q[1] - s.p[1]) < 220)) continue;
+        done.push(s.p);
+        this.metroStation(mb, map, s.p, s.name, s.name_hi);
+      }
+    }
     const mesh = new THREE.Mesh(mb.build(), makeGroundMaterial()); // weathered concrete / stone
     mesh.castShadow = mesh.receiveShadow = true;
     this.group.add(mesh);
@@ -159,4 +170,10 @@ function nameBoard(name: string, hi: string): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
+}
+
+function segDist(p: P2, a: P2, b: P2): number {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9;
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2));
+  return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t);
 }

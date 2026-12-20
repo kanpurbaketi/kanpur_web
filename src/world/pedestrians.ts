@@ -363,6 +363,7 @@ export class Pedestrians {
   update(dt: number, fx: number, fz: number, dirX: number, dirZ: number, px = Infinity, pz = Infinity, py = 0): void {
     this.dt = dt; this.fx = fx; this.fz = fz;
     this.hunt = Number.isFinite(px) && (!this.huntIf || this.huntIf(px, pz));
+    if (!this.nodes.some((n) => n.links.length)) { this.active = 0; }      // (a part of the city with no roads on the map: nobody walks)
     for (let i = 0; i < this.active; i++) {
       const p = this.peds[i];
       if (p.fresh) {

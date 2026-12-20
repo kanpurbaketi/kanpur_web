@@ -13,32 +13,38 @@ import { pondMask } from './ground';
 export const POND_LEVEL = 0.08;
 const DMAX = 2.6;        // m: the deepest
 const SHELF = 0.42;      // m down per m out from the edge
-const RES = 0.5;         // m: the depth's grid
+const MIN_RES = 0.5;     // m: the depth's grid (coarser for a big water)
 
-interface Grid { x0: number; z0: number; nx: number; nz: number; d: Float32Array }   // depth (m) inside, -1 outside
+interface Grid { x0: number; z0: number; nx: number; nz: number; res: number; d: Float32Array }   // depth (m) inside, -1 outside
 
 export class Ponds {
   readonly group = new THREE.Group();
   private grids: Grid[] = [];
 
-  constructor(polys: P2[][]) {
+  /** `bounds`: the map's own [x0, z0, x1, z1]: water that runs on past it (a river, a canal) is only made that far */
+  constructor(polys: P2[][], bounds?: [number, number, number, number]) {
     let mx0 = Infinity, mz0 = Infinity, mx1 = -Infinity, mz1 = -Infinity;
     for (const pts of polys) {
       if (pts.length < 3) continue;
       const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-      const x0 = Math.min(...xs) - 2, z0 = Math.min(...zs) - 2, x1 = Math.max(...xs) + 2, z1 = Math.max(...zs) + 2;
+      let x0 = Math.min(...xs) - 2, z0 = Math.min(...zs) - 2, x1 = Math.max(...xs) + 2, z1 = Math.max(...zs) + 2;
+      if (bounds) { x0 = Math.max(x0, bounds[0] - 90); z0 = Math.max(z0, bounds[1] - 90); x1 = Math.min(x1, bounds[2] + 90); z1 = Math.min(z1, bounds[3] + 90); }
+      if (x1 - x0 < 1 || z1 - z0 < 1) continue;
+      // (a big water is kept on a coarser grid: half a metre over a kilometre of river is millions of cells)
+      const RES = Math.max(MIN_RES, Math.sqrt(((x1 - x0) * (z1 - z0)) / 400_000));
       mx0 = Math.min(mx0, x0); mz0 = Math.min(mz0, z0); mx1 = Math.max(mx1, x1); mz1 = Math.max(mz1, z1);
       const nx = Math.ceil((x1 - x0) / RES) + 1, nz = Math.ceil((z1 - z0) / RES) + 1, d = new Float32Array(nx * nz);
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = x0 + i * RES, z = z0 + j * RES;
         d[j * nx + i] = inside(pts, x, z) ? 0.05 + Math.min(DMAX, edgeDist(pts, x, z) * SHELF) : -1;
       }
-      const g: Grid = { x0, z0, nx, nz, d };
+      const g: Grid = { x0, z0, nx, nz, res: RES, d };
       this.grids.push(g);
       this.group.add(bedMesh(g));
     }
     if (!this.grids.length) return;
     // the mask: where the ground is cut away (a little inside the edge: the bank's mud shows at the waterline)
+    const RES = Math.max(MIN_RES, Math.max(mx1 - mx0, mz1 - mz0) / 2048);
     const W = Math.ceil((mx1 - mx0) / RES), H = Math.ceil((mz1 - mz0) / RES), px = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) px[j * W + i] = this.depth(mx0 + (i + 0.5) * RES, mz0 + (j + 0.5) * RES) > 0.06 ? 255 : 0;
     const tex = new THREE.DataTexture(px, W, H, THREE.RedFormat, THREE.UnsignedByteType);
@@ -52,7 +58,7 @@ export class Ponds {
   /** depth of water at (x, z) (bilinear), -1 outside every pond */
   private depth(x: number, z: number): number {
     for (const g of this.grids) {
-      const fx = (x - g.x0) / RES, fz = (z - g.z0) / RES;
+      const fx = (x - g.x0) / g.res, fz = (z - g.z0) / g.res;
       if (fx < 0 || fz < 0 || fx >= g.nx - 1 || fz >= g.nz - 1) continue;
       const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, d = g.d, n = g.nx;
       const a = d[j * n + i], b = d[j * n + i + 1], c = d[(j + 1) * n + i], e = d[(j + 1) * n + i + 1];
@@ -99,7 +105,7 @@ function edgeDist(pts: P2[], x: number, z: number): number {
 
 /** the bed: mud, darker and greener as it goes down, a metre's grid over the pond (outside it, just under the ground) */
 function bedMesh(g: Grid): THREE.Mesh {
-  const step = 2, sx = Math.ceil((g.nx - 1) / step), sz = Math.ceil((g.nz - 1) / step);
+  const RES = g.res, step = 2, sx = Math.ceil((g.nx - 1) / step), sz = Math.ceil((g.nz - 1) / step);
   const geo = new THREE.PlaneGeometry(sx * step * RES, sz * step * RES, sx, sz).rotateX(-Math.PI / 2);
   geo.translate(g.x0 + (sx * step * RES) / 2, 0, g.z0 + (sz * step * RES) / 2);
   const P = geo.attributes.position as THREE.BufferAttribute, col = new Float32Array(P.count * 3);

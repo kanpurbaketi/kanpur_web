@@ -65,6 +65,7 @@ import { stage3 } from './game/story/stage3';
 import { stage4 } from './game/story/stage4';
 import { stage5 } from './game/story/stage5';
 import { atmGround } from './world/atmBooth';
+import { setAtmStage } from './world/aryaNagarRoad';
 import { cinemaGround, clearCinemaGround } from './world/khandarCinema';
 import { siteOf } from './world/sites';
 import { LEVEL as GANGA_LEVEL } from './world/ganga';
@@ -184,6 +185,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(sun, sun.target);
 
   const t0 = performance.now();
+  setAtmStage(!!s5);                         // (the booth on its lot in Sabzi Mandi Road, else a shop there)
   site.dress?.(map);
   if (home2 || s4 || s5) { clearHomeGround(map); clearEidgahRow(map); }   // (Srinivas's house and his lane stand there)
   if (s4) clearCinemaGround(map);

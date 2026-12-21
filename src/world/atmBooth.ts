@@ -4,21 +4,21 @@ import { playSfx } from '../game/story/sfx';
 import { grimeMat } from './grime';
 import { canvasTex } from './srinivasHome';
 import { pointInPoly } from './types';
+import { ATM_PLACE } from './aryaNagarRoad';
 
 /*
- The ATM in Arya Nagar (stage 5): a cash-machine lobby on the east side of the road through Arya Nagar (the map's
- tertiary road 39988674, between its two lanes to the west), in front of the houses there. A fictional bank ("Ganga
+ The ATM in Arya Nagar (stage 5): a cash-machine lobby on the north-east side of Sabzi Mandi Road, just past the
+ concrete lane, where the user's map has the bank's ATM (aryaNagarRoad.ts: ATM_PLACE), in front of the houses there. A fictional bank ("Ganga
  Kinara Bank"). A glass front with a glass door in its middle; inside, two machines against the back wall, a CCTV dome
  over them, a tube light. The door's pane breaks (`shatter`: a man thrown through it).
- Its own frame: u along the road (south-west +), d out from the road's middle (east-south-east), `at(u, d, y)` gives
+ Its own frame: u along the road (north-west +), d out from the road's middle (north-east), `at(u, d, y)` gives
  world coordinates. The room is u -3.2..3.2, d 7..13.4.
  Seen from inside (the story's camera stands behind the back wall): `cut(true)` takes the outer shell and the roof away;
  the room's own faces are one-sided, so they do not hide what is in it.
 */
 
 type P2 = [number, number];
-const C: P2 = [-3.5, -454];
-const T: P2 = [-0.5448, -0.8386], N: P2 = [0.8386, -0.5448];
+const C: P2 = ATM_PLACE.c, T: P2 = ATM_PLACE.t, N: P2 = ATM_PLACE.n;
 const W = (u: number, d: number): P2 => [C[0] + T[0] * u + N[0] * d, C[1] + T[1] * u + N[1] * d];
 /** the room: half its width, its front and back (d), its height; the door's half width and height */
 const HW = 3.2, D0 = 7, D1 = 13.4, H = 3.0, DOOR_W = 0.62, DOOR_H = 2.15;

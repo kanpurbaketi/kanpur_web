@@ -28,6 +28,7 @@ import { PaanShop } from './paanShop';
 import { PalikaStadium } from './palikaStadium';
 import { centroid, type MapData, type P2 } from './types';
 import { WaterTank } from './waterTank';
+import { aryaGround, aryaKeepOff, buildAryaNagar, dressAryaNagar } from './aryaNagarRoad';
 
 export interface Site {
   /** the i18n key of the place's name (loading page, profile) */
@@ -91,11 +92,11 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { cutEidgahRoad(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); woodEidgahCorner(map); },
+    dress: (map) => { cutEidgahRoad(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); woodEidgahCorner(map); dressAryaNagar(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
-    clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z); },
-    keepOff: () => PalikaStadium.keepOff(),
+    clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z) || aryaGround(x, z); },
+    keepOff: () => { const stadium = PalikaStadium.keepOff(); return (x, z, what) => stadium(x, z, what) || aryaKeepOff(x, z, what); },
     // up on the water tank's roof (stage 2 starts there)
     spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },
     build: (map, ctx) => {
@@ -118,8 +119,10 @@ const SITES: Record<string, Site> = {
       if (cg) group.add(cg.group);
       const end = buildEidgahEnd();
       group.add(end.group);
+      const arya = buildAryaNagar();                       // the way to the ATM: BS Park Lane past the stadium, Sabzi Mandi Road
+      group.add(arya.group);
       return {
-        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? []), ...end.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
+        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? []), ...end.walls, ...arya.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
         tank, paan, park, stadium, parking: roads.parking, lamps: [...roads.lamps, ...(cg?.lamps ?? [])],
       };
     },

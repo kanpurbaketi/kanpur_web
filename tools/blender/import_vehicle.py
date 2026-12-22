@@ -49,6 +49,11 @@ VEHICLES = {
     # its body is many thin separate panels: cut part by part only (a cut of the whole tears the panels away; a smaller
     # budget spikes the bumpers). The game draws it in full only near the player (tools/blender/make_lod.py)
     'bolero': dict(src='bolero-car-modified-with-alloy-wheel/source/Bolero Car.fbx', length=4.0, tris=40000, tex=4096, normal=True, whole=False),
+    # Mahindra Scorpio-N (1.35M triangles, most of them the cabin and the wheels' treads): the police's car in stage 4.
+    # Its front is toward +y; its colours are little one-colour textures; the body ('primary') is the paint
+    'scorpio': dict(src='2022-mahindra-scorpio-n/inner/scorpio_n/scorpio_n.fbx', length=4.66, yaw=180, tris=42000, tex=2048, normal=True,
+                    glass=r'^glass$', paint=r'primary', colour={'primary': (0.86, 0.86, 0.86)},
+                    weights={r'_int_|^int_|movsteer|sunroof': 0.06, r'^wheel': 0.35, r'_ext_|^chassis|^door|^boot$|light': 3}),
     'ambassador': dict(src='hindustan-ambassador/source/ambassador.fbx', length=4.32, yaw=-90, tris=9000, tex=2048, normal=True, glass=r'blinn2',
                        maps={'blinn1': dict(base='Ambassador_Base_Color.png', rough='Ambassador_Roughness.png', normal='Ambassador_Normal_OpenGL.png', metal='Ambassador_Metallic.png')}),
     # Royal Enfield Classic 350, modelled (in place of the old photo scan, bike-royal-enfield); a stray 12 m curve and an
@@ -91,6 +96,11 @@ else:
     else:
         bpy.ops.import_scene.gltf(filepath=SRC)
 sc = bpy.context.scene
+# a part hung from an empty (a door on its hinge, a wheel on its hub) stays where it stands when the empties go
+bpy.context.view_layer.update()
+for o, mw in [(o, o.matrix_world.copy()) for o in bpy.data.objects if o.type == 'MESH' and o.parent]:
+    o.parent = None
+    o.matrix_world = mw
 for o in list(bpy.data.objects):
     if o.type != 'MESH' or any(re.search(p, o.name, re.I) for p in V.get('drop', [])) or not len(o.data.polygons):
         bpy.data.objects.remove(o, do_unlink=True)

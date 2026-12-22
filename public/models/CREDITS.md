@@ -27,6 +27,8 @@ tools/blender/import_vehicle.py. Source page, author and licence still to be fil
 | swift.glb | 2024-suzuki-swift-hybrid-plus.zip | |
 | ambassador.glb | hindustan-ambassador.zip | |
 | bolero.glb | bolero-car-modified-with-alloy-wheel.zip | |
+| scorpio.glb | 2022-mahindra-scorpio-n.zip (tools/blender/import_vehicle.py scorpio) | |
+| police_lights.glb | police_lights.glb, as it came | |
 | truck.glb | tata-truck.zip | |
 | pulsar.glb | pulsar-135-ls-2.zip | |
 | enfield.glb | bike-royal-enfield.zip | |

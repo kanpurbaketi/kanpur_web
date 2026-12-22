@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import type { Ramu } from '../../player/ramu';
 import { Rider, type RidePose } from '../../player/rider';
 import { makeActors } from '../../world/actors';
+import { gltfLoader } from '../../world/gltf';
 import { HandProp } from '../../world/handProp';
 import { RIDE } from '../../world/lallanRide';
 import { SISAMAU } from '../../world/sisamauBazar';
@@ -122,14 +123,45 @@ class Pillion {
 
 // ============================================================================================ the police van
 
-const policeSide = (): THREE.CanvasTexture => canvasTex(512, 128, (x) => {
-  x.clearRect(0, 0, 512, 128);
-  x.fillStyle = '#1d3f9e'; x.font = 'bold 92px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('POLICE', 256, 54, 490);
-  x.fillStyle = '#c0161c'; x.font = 'bold 30px sans-serif'; x.fillText('DIAL 112', 256, 112, 300);
+/** the Scorpio's roof (m), where the light bar sits on it (z forward of the middle), the bar's length */
+const ROOF_Y = 1.78, BAR_Z = 0.12, BAR_W = 1.2;
+
+const DEVA = "'Noto Sans Devanagari','Kohinoor Devanagari','Devanagari Sangam MN',Arial,sans-serif";
+/** the car's own number (made up; UP 112's cars carry their registration, of the series UP 32 DG, as their number) */
+const PRV = '4127';
+/** the doors' livery: 112 large in red, the force's name, the blue band and the red line along the bottom */
+const policeSide = (): THREE.CanvasTexture => canvasTex(1024, 352, (x) => {
+  x.clearRect(0, 0, 1024, 352);
+  x.textBaseline = 'middle';
+  x.fillStyle = '#c0161c'; x.font = 'bold 200px Arial, sans-serif'; x.textAlign = 'left'; x.fillText('112', 40, 118);
+  x.fillStyle = '#1d3f9e'; x.font = `bold 96px ${DEVA}`; x.fillText('पुलिस', 420, 70, 300);
+  x.font = 'bold 84px Arial, sans-serif'; x.fillText('POLICE', 420, 168, 330);
+  x.fillStyle = '#c0161c'; x.font = `bold 40px ${DEVA}`; x.textAlign = 'right'; x.fillText('आपातकालीन सेवा', 1000, 52, 240);
+  x.fillStyle = '#1b1b1d'; x.font = 'bold 44px Arial, sans-serif'; x.fillText(`PRV ${PRV}`, 1000, 120, 240);
+  x.fillStyle = '#c0161c'; x.fillRect(0, 226, 1024, 16);
+  x.fillStyle = '#1d3f9e'; x.fillRect(0, 248, 1024, 92);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.font = `bold 54px ${DEVA}`; x.fillText('उत्तर प्रदेश पुलिस   ·   UP POLICE   ·   DIAL 112', 512, 296, 980);
+});
+const policeBack = (): THREE.CanvasTexture => canvasTex(512, 96, (x) => {
+  x.clearRect(0, 0, 512, 96);
+  x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.fillStyle = '#1d3f9e'; x.font = 'bold 76px Arial, sans-serif'; x.fillText('POLICE', 170, 50, 300);
+  x.fillStyle = '#c0161c'; x.font = 'bold 84px Arial, sans-serif'; x.fillText('112', 420, 50, 160);
+});
+const plateTex = (): THREE.CanvasTexture => canvasTex(256, 64, (x) => {
+  x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, 256, 64);
+  x.strokeStyle = '#111'; x.lineWidth = 3; x.strokeRect(2, 2, 252, 60);
+  x.fillStyle = '#1d3f9e'; x.fillRect(4, 4, 22, 56);
+  x.fillStyle = '#111'; x.font = 'bold 36px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(`UP 32 DG ${PRV}`, 140, 34, 216);
+});
+const roofTex = (): THREE.CanvasTexture => canvasTex(512, 256, (x) => {
+  x.clearRect(0, 0, 512, 256);
+  x.fillStyle = '#1b1b1d'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = 'bold 120px Arial, sans-serif'; x.fillText('PRV', 256, 70, 480); x.fillText(PRV, 256, 190, 480);
 });
 
-/** a white Bolero in police colours, its light bar flashing, its siren wailing; it follows the way he has gone */
+/** a white Scorpio in UP 112's colours: the light bar on its roof flashing, the PA horns, the wireless aerial and the
+ camera behind it (what the force's patrol cars carry), its siren wailing; it follows the way he has gone */
 export class PoliceVan {
   readonly group = new THREE.Group();
   x = 0; z = 0; y = 0; v = 0;
@@ -147,8 +179,29 @@ export class PoliceVan {
 
   static async make(scene: THREE.Object3D): Promise<PoliceVan> {
     const van = new PoliceVan();
-    const parts = await loadPBR('bolero').catch(() => []);
-    van.group.add(cloneCar(parts, '#ffffff'));
+    const parts = await loadPBR('scorpio').catch(() => []);
+    const car = cloneCar(parts, '#ffffff');
+    // its tyres and black trim are dull (their baked gloss, on a mesh cut this far down, glints in blotches)
+    car.traverse((o) => {
+      const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial;
+      if (!m.isMesh || mat.name === 'paint' || mat.name === 'glass') return;
+      const dull = mat.clone();
+      dull.roughnessMap = null; dull.roughness = 0.82; dull.metalness = 0; dull.normalScale.setScalar(0.35);
+      m.material = dull;
+    });
+    van.group.add(car);
+    // the light bar (models/police_lights.glb): across the roof over the front seats, 1.2 m long
+    void gltfLoader().loadAsync('models/police_lights.glb').then((g) => {
+      const bar = g.scene, box = new THREE.Box3().setFromObject(bar), size = box.getSize(new THREE.Vector3());
+      if (size.z > size.x) bar.rotation.y = Math.PI / 2;
+      const k = BAR_W / Math.max(size.x, size.z);
+      bar.scale.setScalar(k);
+      bar.updateMatrixWorld(true);
+      const b2 = new THREE.Box3().setFromObject(bar), c = b2.getCenter(new THREE.Vector3());
+      bar.position.set(-c.x, ROOF_Y - b2.min.y, BAR_Z - c.z);
+      bar.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+      van.group.add(bar);
+    }).catch(() => undefined);
     scene.add(van.group);
     return van;
   }
@@ -156,35 +209,65 @@ export class PoliceVan {
   private constructor() {
     const g = this.group;
     g.visible = false;
-    const flat = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
-    // the stripes down each side, the word on the doors
+    const flat = (color: string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
+    const decal = (tex: THREE.Texture, w: number, h: number): THREE.Mesh =>
+      new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 }));
+    // the doors' livery on each side (between the wheel arches), the word across the tailgate, the number on the roof
     const side = policeSide();
     for (const s of [-1, 1]) {
-      const blue = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.13, 3.7), flat('#1d3f9e'));
-      blue.position.set(s * 0.957, 0.86, -0.02);
-      const red = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 3.7), flat('#c0161c'));
-      red.position.set(s * 0.957, 0.75, -0.02);
-      const word = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.33), new THREE.MeshStandardMaterial({ map: side, transparent: true, roughness: 0.5 }));
-      word.position.set(s * 0.962, 1.08, 0.35);
-      word.rotation.y = s * Math.PI / 2;
-      g.add(blue, red, word);
+      const d = decal(side, 1.74, 0.6);
+      d.position.set(s * 0.972, 0.88, 0.1);
+      d.rotation.y = s * Math.PI / 2;
+      g.add(d);
     }
-    // the light bar on the roof: red on the driver's side, blue on the other
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 0.3), flat('#1b1b1d'));
-    base.position.set(0, 1.86, 0.15);
-    g.add(base);
-    this.red = new THREE.MeshBasicMaterial({ color: '#ff2020', toneMapped: false });
-    this.blue = new THREE.MeshBasicMaterial({ color: '#2050ff', toneMapped: false });
+    const back = decal(policeBack(), 0.95, 0.18);
+    back.position.set(0, 1.12, -2.3); back.rotation.y = Math.PI;
+    const roof = decal(roofTex(), 0.9, 0.45);
+    roof.position.set(0, ROOF_Y + 0.025, -1.35); roof.rotation.set(-Math.PI / 2, 0, Math.PI);
+    g.add(back, roof);
+    // its number plates
+    const plate = plateTex();
+    for (const [z, y, ry] of [[2.345, 0.5, 0], [-2.31, 0.86, Math.PI]] as const) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), new THREE.MeshStandardMaterial({ map: plate, roughness: 0.4 }));
+      p.position.set(0, y, z); p.rotation.y = ry;
+      g.add(p);
+    }
+    // the lamps in the bar: red on the driver's side, blue on the other (lit through its lens), their glow
+    this.red = new THREE.MeshBasicMaterial({ color: '#ff2020', toneMapped: false, transparent: true, opacity: 0.85 });
+    this.blue = new THREE.MeshBasicMaterial({ color: '#2050ff', toneMapped: false, transparent: true, opacity: 0.85 });
     for (const [m, s] of [[this.red, -1], [this.blue, 1]] as const) {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.11, 0.26), m);
-      lamp.position.set(s * 0.29, 1.95, 0.15);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(BAR_W * 0.44, 0.07, 0.34), m);
+      lamp.position.set(s * BAR_W * 0.25, ROOF_Y + 0.13, BAR_Z);
       g.add(lamp);
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: m.color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
-      spr.position.set(s * 0.29, 1.97, 0.15);
+      spr.position.set(s * BAR_W * 0.27, ROOF_Y + 0.16, BAR_Z);
       spr.scale.setScalar(1.6);
       g.add(spr);
       this.glow.push(spr);
     }
+    // the PA system's two horns behind the bar, facing forward; the wireless set's aerial at the back of the roof;
+    // the camera on its short mast (UP 112's cars: light bar, PA system, digital wireless, a mounted camera)
+    const grey = flat('#c9cbcc', { metalness: 0.3 }), dark = flat('#1b1b1d');
+    for (const s of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.035, 0.26, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#c9cbcc', roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide }));
+      horn.rotation.x = Math.PI / 2; horn.position.set(s * 0.3, ROOF_Y + 0.15, BAR_Z - 0.42);
+      const drv = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), dark);
+      drv.rotation.x = Math.PI / 2; drv.position.set(s * 0.3, ROOF_Y + 0.15, BAR_Z - 0.6);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.16), dark);
+      foot.position.set(s * 0.3, ROOF_Y + 0.04, BAR_Z - 0.5);
+      g.add(horn, drv, foot);
+    }
+    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.008, 1.05, 5), dark);
+    whip.position.set(0.5, ROOF_Y + 0.5, -1.85); whip.rotation.x = -0.16;
+    const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.09, 8), dark);
+    coil.position.set(0.5, ROOF_Y + 0.03, -1.77);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.2, 8), grey);
+    mast.position.set(0, ROOF_Y + 0.1, -0.72);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 14), flat('#f1f1ee'));
+    head.position.set(0, ROOF_Y + 0.23, -0.72);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), flat('#101216', { roughness: 0.15, metalness: 0.4 }));
+    eye.position.set(0, ROOF_Y + 0.2, -0.72);
+    g.add(whip, coil, mast, head, eye);
   }
 
   get visible(): boolean { return this.group.visible; }

@@ -9,7 +9,7 @@ import { RIDE } from '../../world/lallanRide';
 import { SISAMAU } from '../../world/sisamauBazar';
 import { Person } from '../../world/person';
 import { canvasTex } from '../../world/srinivasHome';
-import { cloneCar, loadPBR } from '../../world/vehicleModels';
+import { cloneCar, loadPBR, loadWheels } from '../../world/vehicleModels';
 import { Brawler, Fists } from '../brawl';
 import type { Director } from './director';
 import { audio, playSfx } from './sfx';
@@ -124,7 +124,7 @@ class Pillion {
 // ============================================================================================ the police van
 
 /** the Scorpio's roof (m), where the light bar sits on it (z forward of the middle), the bar's length */
-const ROOF_Y = 1.78, BAR_Z = 0.12, BAR_W = 1.2;
+const ROOF_Y = 1.78, BAR_Z = 0.12, BAR_W = 1.2, WHEELBASE = 2.75;
 
 const DEVA = "'Noto Sans Devanagari','Kohinoor Devanagari','Devanagari Sangam MN',Arial,sans-serif";
 /** the car's own number (made up; UP 112's cars carry their registration, of the series UP 32 DG, as their number) */
@@ -176,11 +176,25 @@ export class PoliceVan {
   private clock = 0;
   private siren: { o: OscillatorNode; lfo: OscillatorNode; g: GainNode } | null = null;
   private vol = 0;
+  private wheels: { hub: THREE.Group; spin: THREE.Group; r: number; steer: boolean }[] = [];
+  /** where it was last drawn (x, z, heading): what its wheels have rolled and turned since */
+  private last: [number, number, number] | null = null;
+  private steer = 0;
 
   static async make(scene: THREE.Object3D): Promise<PoliceVan> {
     const van = new PoliceVan();
-    const parts = await loadPBR('scorpio').catch(() => []);
-    const car = cloneCar(parts, '#ffffff');
+    const [parts, wheels] = await Promise.all([loadPBR('scorpio').catch(() => []), loadWheels('scorpio').catch(() => [])]);
+    // the body without its wheels; each wheel on its own hub, to roll (and the front two to steer)
+    const car = cloneCar(parts.filter((q) => !q.wheel), '#ffffff');
+    for (const w of wheels) {
+      if (w.r <= 0 || !w.parts.length) continue;
+      const hub = new THREE.Group(), spin = new THREE.Group();
+      hub.position.copy(w.hub);
+      for (const q of w.parts) { const m = new THREE.Mesh(q.geo, q.mat); m.castShadow = true; spin.add(m); }
+      hub.add(spin);
+      van.group.add(hub);
+      van.wheels.push({ hub, spin, r: w.r, steer: w.steer });
+    }
     // its tyres and black trim are dull (their baked gloss, on a mesh cut this far down, glints in blotches)
     car.traverse((o) => {
       const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial;
@@ -356,8 +370,21 @@ export class PoliceVan {
   }
 
   private place(): void {
+    const yaw = Math.atan2(this.dir.x, this.dir.z);
     this.group.position.set(this.x, this.y, this.z);
-    this.group.rotation.set(0, Math.atan2(this.dir.x, this.dir.z), 0);
+    this.group.rotation.set(0, yaw, 0);
+    // the wheels: rolled by how far it has come along its heading, the front two turned into the bend it is making
+    const l = this.last;
+    if (l) {
+      const dx = this.x - l[0], dz = this.z - l[1], d = dx * this.dir.x + dz * this.dir.z;
+      if (Math.abs(d) < 4) {                                         // (not when the story has put it somewhere else)
+        let dy = yaw - l[2];
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        if (Math.abs(d) > 0.01) this.steer += (Math.max(-0.55, Math.min(0.55, Math.atan(WHEELBASE * dy / d))) - this.steer) * 0.25;
+        for (const w of this.wheels) { w.spin.rotation.x += d / w.r; if (w.steer) w.hub.rotation.y = this.steer; }
+      }
+    }
+    this.last = [this.x, this.z, yaw];
   }
 
   /** the siren: on (wailing) or off; `vol` how loud it is heard */

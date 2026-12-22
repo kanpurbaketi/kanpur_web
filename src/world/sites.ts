@@ -29,6 +29,8 @@ import { PalikaStadium } from './palikaStadium';
 import { centroid, type MapData, type P2 } from './types';
 import { WaterTank } from './waterTank';
 import { aryaGround, aryaKeepOff, buildAryaNagar, dressAryaNagar } from './aryaNagarRoad';
+import { buildRidePlaces, dressRide, rideGround, rideKeepOff } from './lallanRide';
+import { buildSisamau, dressSisamau, sisamauGround, sisamauKeepOff } from './sisamauBazar';
 
 export interface Site {
   /** the i18n key of the place's name (loading page, profile) */
@@ -92,11 +94,11 @@ const SITES: Record<string, Site> = {
   moti_jheel: { place: 'place.moti_jheel', crowd: 3, mela: true, spawn: () => null },
   harsh_nagar: {
     place: 'place.harsh_nagar', crowd: 1, mela: false,
-    dress: (map) => { cutEidgahRoad(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); woodEidgahCorner(map); dressAryaNagar(map); },
+    dress: (map) => { cutEidgahRoad(map); PalikaStadium.dress(map); spreadDualRoads(map); markOldRows(map); dressChandraGupta(map); dressHarshNagar(map); woodEidgahCorner(map); dressAryaNagar(map); dressRide(map); dressSisamau(map); },
     city: { twinViaduct: true, arcades: 0.4 },
     ground: harshNagarGround,
-    clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z) || aryaGround(x, z); },
-    keepOff: () => { const stadium = PalikaStadium.keepOff(); return (x, z, what) => stadium(x, z, what) || aryaKeepOff(x, z, what); },
+    clear: (map) => { const park = BsPark.ground(map), stadium = PalikaStadium.ground(); return (x, z) => stadium(x, z) || !!park?.(x, z) || aryaGround(x, z) || rideGround(x, z) || sisamauGround(x, z); },
+    keepOff: () => { const stadium = PalikaStadium.keepOff(); return (x, z, what) => stadium(x, z, what) || aryaKeepOff(x, z, what) || rideKeepOff(x, z) || sisamauKeepOff(x, z); },
     // up on the water tank's roof (stage 2 starts there)
     spawn: (_map, built) => { const s = built?.tank?.roofSpot; return s ? [s.x, s.z, s.y] : null; },
     build: (map, ctx) => {
@@ -121,8 +123,12 @@ const SITES: Record<string, Site> = {
       group.add(end.group);
       const arya = buildAryaNagar();                       // the way to the ATM: BS Park Lane past the stadium, Sabzi Mandi Road
       group.add(arya.group);
+      const ride = buildRidePlaces();                     // stage 4's ride with Bips: the parking, her house, the chai tapri
+      group.add(ride.group);
+      const bazaar = buildSisamau();                      // Sisamau Bazar: the lanes the police van is lost in
+      group.add(bazaar.group);
       return {
-        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? []), ...end.walls, ...arya.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
+        group, walls: [...tank.walls, ...(paan?.walls ?? []), ...(park?.walls ?? []), ...stadium.walls, ...roads.walls, ...(cg?.walls ?? []), ...end.walls, ...arya.walls, ...ride.walls, ...bazaar.walls], floors: [...tank.floors, ...(park?.floors ?? []), ...stadium.floors],
         tank, paan, park, stadium, parking: roads.parking, lamps: [...roads.lamps, ...(cg?.lamps ?? [])],
       };
     },

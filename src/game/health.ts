@@ -1,7 +1,8 @@
 import { onLang, t } from '../i18n';
 /*
  Ramu's life bar (top-left, under the menu button). hurt(n) lowers it with a short red flash and a hit cooldown;
- it refills slowly after a few quiet seconds; at zero Ramu is knocked out and wakes at the spawn point with a full bar.
+ it does not fill by itself: only food does that (food.ts), or a story's bandage. At zero he is knocked out; then
+ `onKnockedOut` takes him away (the hospital: hospital.ts) and, if it answers true, he stays out until `revive()`.
 */
 export class Health {
   readonly max = 100;
@@ -15,7 +16,7 @@ export class Health {
   private banner: HTMLElement;
 
   /** `lallan`: stage 2's lead (the bar's name and the knockout line); `srinivas`: stage 3's */
-  constructor(private onKnockedOut: () => void, who: 'ramu' | 'lallan' | 'srinivas' = 'ramu') {
+  constructor(private onKnockedOut: () => boolean | void, who: 'ramu' | 'lallan' | 'srinivas' = 'ramu') {
     const root = document.createElement('div');
     root.id = 'life';
     root.innerHTML = '<span class="life-name"></span><div class="life-track"><div class="life-fill"></div></div><span class="life-num"></span>';
@@ -62,15 +63,27 @@ export class Health {
     if (this.out > 0) {
       this.out -= dt;
       if (this.out <= 0) {
-        this.value = this.max;
         this.banner.style.opacity = '0';
-        this.draw();
-        this.onKnockedOut();
+        if (this.onKnockedOut() === true) this.out = Infinity;     // (held: in the hospital until revive())
+        else { this.value = this.max; this.draw(); }
       }
-    } else if (this.since > 6 && this.value < this.max) {
-      this.value = Math.min(this.max, this.value + 3 * dt);
-      this.draw();
     }
+  }
+
+  /** blood paid for a thing he does (stage 4's stopped time): no flinch, no cooldown; false (and nothing taken) if it would lay him out */
+  spend(n: number): boolean {
+    if (this.out > 0 || this.value <= n) return false;
+    this.value -= n;
+    this.flash.style.opacity = '0.3';
+    this.draw();
+    return true;
+  }
+
+  /** up again with a full bar (the hospital lets him go) */
+  revive(): void {
+    this.out = 0;
+    this.value = this.max;
+    this.draw();
   }
 
   private draw(): void {

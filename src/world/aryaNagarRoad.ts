@@ -29,7 +29,7 @@ import { pointInPoly, type Building, type MapData, type P2, type Road } from './
    the junction       Ganges Club Lane crossing (it goes on north-east here: the map's road stopped at its edge)
    Sabzi Mandi Road   (the map had only its first metres) the bazaar on to the crossing with James Princep Street:
                       houses over shops wall to wall on both sides, the white corner house with rounded balconies and a
-                      doctor's board, a mobile shop, a chemist, a polyclinic in dark cladding, a namkeen shop under a
+                      doctor's board, a mobile shop, a chemist, the hospital in dark cladding (hospital.ts: its ward), a namkeen shop under a
                       striped awning, a bakery, an ice cream parlour; across, the long cream house with brown shutters,
                       a kirana store, the old corner house, a concrete lane, and past the lane the ATM (atmBooth.ts
                       stands there now, where the map's pin is); then sweets, paan, toys, a jeweller with a round pillar
@@ -64,6 +64,8 @@ const FRONT = 6.2;
 /** the ATM (atmBooth.ts): its middle on the road's line, along the road, out to its side */
 export const ATM_PLACE: { c: P2; t: P2; n: P2 } = { c: at(S, 85, 0), t: S.u, n: S.n };
 const ATM_LOT: [number, number] = [79.8, 90.2];
+/** the hospital on the bazaar's left (the ward he wakes in: hospital.ts): the ward's middle, along its back wall, outside its door */
+export const HOSPITAL_PLACE: { c: P2; u: P2; door: P2 } = { c: at(S, 46.5, -(FRONT + 4.2)), u: S.u, door: at(S, 46.5, -4.7) };
 let atmStands = false;
 /** stage 5: the booth stands on its lot (else a shuttered shop does) */
 export const setAtmStage = (on: boolean): void => { atmStands = on; };
@@ -76,7 +78,7 @@ const LEFT: Lot[] = [
   { s0: 17, s1: 25, fl: 3, col: '#ece8dc' },
   { s0: 25, s1: 33, fl: 3, col: '#d9cdb4', board: ['#e8b92c', '#15306e', 'GOYAL MOBILE POINT', 'Mobile · Accessories · Repairing', '#3a2a10'] },
   { s0: 33, s1: 42, fl: 3, col: '#efe9dc', board: ['#f6f4ee', '#c8261a', '✚ शिवा मेडिकल्स', 'अंग्रेजी दवाखाना  ·  आर्य नगर', '#1c2f7a'], up: ['#c9764a', '#fff6e6', 'A-ONE HOME TUTORS', 'Teacher at your doorstep · All classes'] },
-  { s0: 42, s1: 51, fl: 3, col: '#dbbcb6', board: ['#4b4d52', '#e4e6ea', 'आरोग्य सुपर स्पेशलिटी पॉलीक्लिनिक', 'AROGYA SUPER SPECIALITY POLYCLINIC', '#e4e6ea'] },
+  { s0: 42, s1: 51, fl: 3, col: '#dbbcb6', board: ['#4b4d52', '#e4e6ea', '✚ आरोग्य हॉस्पिटल', 'AROGYA HOSPITAL  ·  EMERGENCY 24 x 7', '#ff8a7a'] },
   { s0: 51, s1: 59, fl: 2, col: '#efe4c8', board: ['#1f3f9a', '#f4d35e', 'Gujarat Namkeen Bhandar', 'Specialist in Gujarati Namkeen, Dhokla & Khasta', '#ffffff'], up: ['#ece6d2', '#3a3a3a', 'Make milk delicious', 'MODERN BAKERS'], awn: ['#2c3f7c', '#e9e2c8'] },
   { s0: 59, s1: 65.5, fl: 3, col: '#b9b3a6', board: ['#2456b8', '#ffffff', 'MODERN BAKERS', 'Patties · Pastries · Cake · Ice Cream', '#f4d35e'] },
   { s0: 65.5, s1: 72, fl: 3, col: '#b9b3a6', board: ['#d5342b', '#ffffff', 'Himalaya ICE CREAM', 'FAST FOOD', '#ffe9a8'] },

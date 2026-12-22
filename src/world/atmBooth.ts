@@ -10,7 +10,7 @@ import { ATM_PLACE } from './aryaNagarRoad';
  The ATM in Arya Nagar (stage 5): a cash-machine lobby on the north-east side of Sabzi Mandi Road, just past the
  concrete lane, where the user's map has the bank's ATM (aryaNagarRoad.ts: ATM_PLACE), in front of the houses there. A fictional bank ("Ganga
  Kinara Bank"). A glass front with a glass door in its middle; inside, two machines against the back wall, a CCTV dome
- over them, a tube light. The door's pane breaks (`shatter`: a man thrown through it).
+ over them, a tube light. Its panes break (`shatter`: a man thrown through one: the door's, or the big one on either side of it).
  Its own frame: u along the road (north-west +), d out from the road's middle (north-east), `at(u, d, y)` gives
  world coordinates. The room is u -3.2..3.2, d 7..13.4.
  Seen from inside (the story's camera stands behind the back wall): `cut(true)` takes the outer shell and the roof away;
@@ -90,7 +90,9 @@ export class AtmBooth {
   private shell = new THREE.Group();
   private door: THREE.Group;
   private pane: THREE.Mesh;
-  private broken = false;
+  /** the panes that are gone: -1 the glass left of the door (seen from the road), 0 the door's, 1 the glass right of it */
+  private gone = new Set<number>();
+  private sides: Record<number, THREE.Object3D[]> = { [-1]: [], 1: [] };
   private shards: { m: THREE.Mesh; v: THREE.Vector3; w: THREE.Vector3; t: number; lie: boolean }[] = [];
   private glass: THREE.MeshStandardMaterial;
   private screens: THREE.MeshBasicMaterial[] = [];
@@ -181,7 +183,9 @@ export class AtmBooth {
       const w = HW - DOOR_W - 0.12, x = s * (HW + DOOR_W + 0.04) / 2;
       const p = plane(w, GH - 0.14, this.glass, x, 0.12 + (GH - 0.14) / 2, D0, 0);
       p.renderOrder = 3;
-      plane(w, 0.16, band, x, 1.05, D0 - 0.004, 0).renderOrder = 4;
+      const bd = plane(w, 0.16, band, x, 1.05, D0 - 0.004, 0);
+      bd.renderOrder = 4;
+      this.sides[s].push(p, bd);
     }
     plane(DOOR_W * 2, GH - DOOR_H - 0.1, this.glass, 0, DOOR_H + 0.08 + (GH - DOOR_H - 0.1) / 2, D0, 0).renderOrder = 3;
     // the door: hung at its left post, a steel bar across it to push
@@ -283,27 +287,30 @@ export class AtmBooth {
     this.cash.position.z = this.cashAt.z - 0.085 * Math.min(1, k);
   }
 
-  get doorBroken(): boolean { return this.broken; }
+  get doorBroken(): boolean { return this.gone.has(0); }
+  isBroken(which: number): boolean { return this.gone.has(which); }
 
-  /** the door's glass gone, its pieces flung out toward the road (`push`: how hard, m/s) */
-  shatter(push = 5): void {
-    if (this.broken) return;
-    this.broken = true;
-    this.pane.visible = false;
-    this.door.rotation.y = 0;
+  /** a pane's glass gone (`which`: 0 the door's, -1 / 1 the big one on that side of it), its pieces flung out toward the
+   road (`push`: how hard, m/s) */
+  shatter(push = 5, which = 0): void {
+    if (this.gone.has(which)) return;
+    this.gone.add(which);
+    const cx = which * (HW + DOOR_W + 0.04) / 2, hw = which ? (HW - DOOR_W - 0.12) / 2 : DOOR_W, top = which ? H - 0.6 : DOOR_H;
+    if (which) for (const o of this.sides[which]) o.visible = false;
+    else { this.pane.visible = false; this.door.rotation.y = 0; }
     void playSfx('glass', 1);
     const mat = this.glass.clone();
     mat.opacity = 0.42;
-    for (let k = 0; k < 90; k++) {
+    for (let k = 0; k < (which ? 150 : 90); k++) {
       const s = 0.03 + Math.random() * 0.09;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute([0, s, 0, -s * 0.8, -s * 0.5, 0, s * 0.7, -s * 0.6, s * 0.15], 3));
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat);
-      m.position.set((Math.random() - 0.5) * DOOR_W * 2, 0.1 + Math.random() * (DOOR_H - 0.15), D0 - 0.02);
+      m.position.set(cx + (Math.random() - 0.5) * hw * 2, 0.1 + Math.random() * (top - 0.15), D0 - 0.02);
       m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       this.group.add(m);
-      const near = 1 - Math.min(1, Math.hypot(m.position.x, m.position.y - 1.1) / 1.3);     // (the middle goes hardest: where he went through)
+      const near = 1 - Math.min(1, Math.hypot(m.position.x - cx, m.position.y - 1.1) / 1.3);     // (the middle goes hardest: where he went through)
       this.shards.push({
         m, t: 0, lie: false,
         v: new THREE.Vector3((Math.random() - 0.5) * 3.4, 0.4 + Math.random() * 2.4, -(0.6 + Math.random() * push * (0.35 + near * 0.65))),

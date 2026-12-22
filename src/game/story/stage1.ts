@@ -46,6 +46,8 @@ export interface StoryHooks {
   heal?(): void;
   /** hurt him (a blow in a story fight: the life bar, the flinch) */
   hurt?(n: number): void;
+  /** pay `frac` of a full life bar (stage 4's stopped time); false if he has not that much to spare */
+  spend?(frac: number): boolean;
   /** laid out (the life bar ran out): up again by himself after a moment */
   knockedOut?(): boolean;
   /** the gun in his hand (stage 2's gunfight): the collision world, the revolver (made the first time), a daaku's bullet in him */
@@ -60,6 +62,14 @@ export interface StoryHooks {
   vehicles?(x: number, z: number, r: number): { x: number; z: number; heading: number; v: number; halfL: number; halfW: number }[];
   /** on to the stage's next part, in another area (stage 3: home, in Harsh Nagar): the page goes there */
   nextPart?(): void;
+  /** a lock being picked (drive.ts): seconds done and needed; null when he is at none */
+  picking?(): { t: number; need: number } | null;
+  /** he stops at the lock (caught at it) */
+  stopPicking?(): void;
+  /** half the width of the road at (x, z) (0: off the roads) */
+  roadHalf?(x: number, z: number): number;
+  /** stage 4's chai: the world through it, 0 (as it is) .. 1 (as far gone as it goes) */
+  trip?(k: number): void;
   /** Palika Stadium (stage 2, part 3), as the site built it */
   stadium?(): PalikaStadium | null;
 }
@@ -86,6 +96,8 @@ export interface StoryBike {
   mend(max: number): void;
   /** its kind (the rider's seats) */
   readonly kind: string;
+  /** locked (its lock to be picked before he can take it: drive.ts) or not */
+  lock?(on: boolean): void;
   /** off the road (a jump, scripted): lifted `lift` m and pitched `tilt` rad nose up; (0, 0) back on its wheels */
   air?(lift: number, tilt: number): void;
 }

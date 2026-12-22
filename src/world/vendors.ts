@@ -17,7 +17,7 @@ import { centroid, DRIVABLE, MapData, P2, hash2, pointInPoly } from './types';
  Everything is procedural, merged into a few meshes; bulbs and signboards glow at night.
 */
 
-export type Kind = 'chai' | 'paan' | 'chaat' | 'juice' | 'fruit' | 'momos' | 'kulfi';
+export type Kind = 'chai' | 'paan' | 'chaat' | 'panipuri' | 'juice' | 'fruit' | 'momos' | 'kulfi';
 /** a stall put at a given spot (stage 1's carts outside the mela): its kind, where (y: the ground), which way it faces */
 /** `live`: its keeper is a rigged person placed by the story (src/world/cartKeepers.ts), and nobody stands buying at it */
 export interface VendorSpot { kind: Kind; x: number; y: number; z: number; rot: number; live?: boolean }
@@ -25,6 +25,7 @@ const KINDS: { kind: Kind; weight: number; r: number; label: string; sub: string
   { kind: 'chai', weight: 28, r: 1.7, label: 'चाय', sub: 'TEA STALL', bg: '#1f6f43', fg: '#ffe9a8' },
   { kind: 'paan', weight: 22, r: 1.1, label: 'पान भंडार', sub: 'PAN • CIGARETTE', bg: '#b3261e', fg: '#fff1c9' },
   { kind: 'chaat', weight: 14, r: 1.3, label: 'चाट • समोसा', sub: 'CHAAT • SAMOSA', bg: '#f2b822', fg: '#5b1410' },
+  { kind: 'panipuri', weight: 12, r: 1.3, label: 'पानी पूरी', sub: 'PANI PURI • GOLGAPPE', bg: '#7a2a8a', fg: '#ffe45c' },
   { kind: 'juice', weight: 8, r: 1.3, label: 'गन्ना रस', sub: 'SUGARCANE JUICE', bg: '#2e8b57', fg: '#ffffff' },
   { kind: 'fruit', weight: 12, r: 1.2, label: '', sub: '', bg: '', fg: '' },
   { kind: 'momos', weight: 8, r: 1.1, label: 'मोमोज़', sub: 'MOMOS • CHOWMEIN', bg: '#c62828', fg: '#ffe45c' },
@@ -271,6 +272,8 @@ export class Vendors {
   readonly group = new THREE.Group();
   /** solid circles for collision: [x, z, r] */
   readonly posts: [number, number, number][] = [];
+  /** every cart: where, how far it reaches, what it sells (food.ts: he eats at them) */
+  readonly stalls: { x: number; z: number; r: number; kind: Kind }[] = [];
   readonly stats = { vendors: 0, frontages: 0, signs: 0 };
   /** where signboards hang: [x, z, facing angle] (for test scripts / debugging) */
   readonly signSpots: [number, number, number][] = [];
@@ -299,7 +302,7 @@ export class Vendors {
       switch (kind) {
         case 'chai': return (s) => chai(s, seed);
         case 'paan': return (s) => paan(s, seed);
-        case 'chaat': return (s) => chaat(s, seed);
+        case 'chaat': case 'panipuri': return (s) => chaat(s, seed);
         case 'juice': return (s) => juice(s);
         case 'fruit': return (s) => fruit(s, seed);
         case 'momos': return (s) => momos(s, seed);
@@ -329,6 +332,7 @@ export class Vendors {
       geos.push(geo);
       placed.push([x, z]);
       this.posts.push([x, z, I.r]);
+      this.stalls.push({ x, z, r: I.r, kind });
       this.stats.vendors++;
       // the one who sells, behind it (a paan wala sits inside his gumti, out of sight), and now and then somebody buying
       const n = Math.floor(hash2(x * 1.7, z * 2.3) * 9973);

@@ -1077,6 +1077,20 @@ export class Traffic {
     return false;
   }
 
+  /** half the width of the widest road at (x, z): 0 off the roads (stage 4's police van: slow in the lanes) */
+  halfWidthAt(x: number, z: number): number {
+    const l = this.roadCells.get(`${Math.floor(x / 24)},${Math.floor(z / 24)}`);
+    let best = 0;
+    if (!l) return 0;
+    for (const [x0, z0, x1, z1, hw] of l) {
+      if (hw <= best) continue;
+      const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz;
+      const t = L2 ? Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / L2)) : 0;
+      if ((x - x0 - dx * t) ** 2 + (z - z0 - dz * t) ** 2 < hw * hw) best = hw;
+    }
+    return best;
+  }
+
   /**
    * Move a vehicle Ramu drives (or left parked) by its physics (vehicleSim.ts): `throttle` -1..1 (back: brake, then
    * reverse), `steer` -1..1 (to the left), `handbrake`. It bounces off walls and posts, and shoves the vehicles it hits.

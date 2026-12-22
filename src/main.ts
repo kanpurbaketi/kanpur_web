@@ -10,6 +10,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { AfterimagePass } from 'three/examples/jsm/postprocessing/AfterimagePass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { addSolids } from './world/solid';
 import { AutoSolid } from './world/autoSolid';
@@ -65,7 +66,13 @@ import { stage3 } from './game/story/stage3';
 import { stage4 } from './game/story/stage4';
 import { stage5 } from './game/story/stage5';
 import { atmGround } from './world/atmBooth';
-import { setAtmStage } from './world/aryaNagarRoad';
+import { HOSPITAL_PLACE, setAtmStage } from './world/aryaNagarRoad';
+import { rideClear } from './world/lallanRide';
+import { sisamauKeepOff } from './world/sisamauBazar';
+import { Hospital } from './world/hospital';
+import { CutCam } from './game/story/cutcam';
+import { Wallet } from './game/money';
+import { Food } from './game/food';
 import { cinemaGround, clearCinemaGround } from './world/khandarCinema';
 import { siteOf } from './world/sites';
 import { LEVEL as GANGA_LEVEL } from './world/ganga';
@@ -196,7 +203,9 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(city.group);
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied0 = makeOccupancy(map);
-  const occupied = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : s5 ? (x: number, z: number) => occupied0(x, z) || atmGround(x, z) : occupied0;   // (nothing of the street's on the cinema's plot, no weeds in Lallan's room)
+  const occupied1 = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : s5 ? (x: number, z: number) => occupied0(x, z) || atmGround(x, z) : occupied0;
+  // (stage 4's ride with Bips: no stall nor cart before the parking's gate, her gate, the tapri)
+  const occupied = map.area === 'harsh_nagar' ? (x: number, z: number) => occupied1(x, z) || rideClear(x, z) || sisamauKeepOff(x, z) : occupied1;   // (nothing of the street's on the cinema's plot, no weeds in Lallan's room)
   const detail = new StreetDetail(map, occupied, site.keepOff?.());
   scene.add(detail.group);
   const litter = new Litter(map, occupied, desktop);
@@ -451,6 +460,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     run.done = true;
     if (play?.run != null) account.runBeat(play.run, run.played, runStats(), true);
     if (!play) return;
+    wallet.stage(play.stage.n, true);                   // (what the stage pays him: the mantri's 500, the reward for the child)
     const line = toastKey ? tk(toastKey) : t('stage.complete', { n: play.stage.n, goal: tk(`stage.${play.stage.n}.goal`) });
     if (big) return passedCard(t('stage.passed'), line, 5);
     toast(line, 6);
@@ -464,9 +474,28 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     run.played += dt;
     if (play.run !== null && (run.beat -= dt) <= 0) { run.beat = 60; account.runBeat(play.run, run.played, runStats()); }
   };
-  // life bar: vehicles hurt; a knockout wakes Ramu back at the spawn point
+  // life bar: vehicles hurt; it fills only with food (food.ts). A knockout: he wakes in a bed of the hospital in Arya Nagar
+  // (hospital.ts) and walks out of its door; in the other parts of the city the ward is a set of its own, out of sight
+  // high over the place the stage began, and he is back there after it
   let daakus: Daakus | null = null;
-  const health = new Health(() => { ramu.standAt(spawnAt[0], spawnAt[1], spawnY); ramu.releaseKeys(); stats.count('knockouts'); daakus?.calm(); }, play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined));
+  const lead = play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined) ?? 'ramu';
+  const inArya = AREA === 'harsh_nagar';
+  const hospital = new Hospital(inArya ? HOSPITAL_PLACE.c : [spawnAt[0], spawnAt[1]], inArya ? HOSPITAL_PLACE.u : [1, 0]);
+  hospital.group.position.y = inArya ? 0.03 : 420;
+  scene.add(hospital.group);
+  const hospCam = new CutCam(camera, ramu);
+  const health: Health = new Health(() => {
+    ramu.releaseKeys(); stats.count('knockouts'); daakus?.calm();
+    hospital.wake(ramu, hospCam, () => {
+      if (inArya) ramu.standUp(HOSPITAL_PLACE.door[0], HOSPITAL_PLACE.door[1], 0.3); else ramu.standUp(spawnAt[0], spawnAt[1], spawnY);
+      health.revive();
+      toast(t('hospital.wake'), 8);
+    });
+    return true;
+  }, lead);
+  const wallet = new Wallet(lead);
+  wallet.onGiven = (n) => toast(t('money.got', { n }), 6);
+  if (play) wallet.stage(play.stage.n, false);
   if (params.has('debug')) (window as unknown as { __health: Health }).__health = health;
   // goons (dark-clothed men in the crowd) run at Ramu and punch / kick; his own punch staggers them
   const mugged = (d: number) => { const was = health.value; health.hurt(d); if (health.value < was) { ramu.flinch(); void playSfx('punch', 0.9); } };
@@ -660,12 +689,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     };
   }
   // the story's offers on the use key (E — stand in line) come before the vehicles'
+  // (then a stall's: what it sells, for his money: food.ts)
   let storyTip: (() => string | null) | null = null;
-  if (director) {
+  {
+    const food = new Food(vendors.stalls, wallet, health, () => (driving?.driving || ramu.posed || ramu.cinematic ? null : ramu.position), (line) => toast(line, 3));
     const useKey = () => label(controls.get('use')[0] || controls.get('use')[1]);
     const prev = ramu.onUse;
-    ramu.onUse = () => { if (!director.use()) prev?.(); };
-    storyTip = () => director.promptText(useKey());
+    ramu.onUse = () => { if (!director?.use() && !food.use()) prev?.(); };
+    storyTip = () => director?.promptText(useKey()) ?? food.tip(useKey());
     if (driving) { driving.storyTip = storyTip; storyTip = null; }
   }
   const tipEl = document.getElementById('use-tip');
@@ -685,6 +716,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // given the depth of the one the scene was just drawn into (aoDepth, before composer.render).
   let composer: EffectComposer | null = null;
   let bloom: UnrealBloomPass | null = null, grade: ShaderPass | null = null;
+  let tripPass: ShaderPass | null = null, trails: AfterimagePass | null = null;
   let aoDepth: (() => void) | null = null;
   if (useAO) {
     const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(innerWidth, innerHeight) });
@@ -724,8 +756,49 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`,
     }));
+    // stage 4's chai (the trip): the picture swims, its colours part and drift, everything leaves a trail; off until then
+    trails = new AfterimagePass(0);
+    trails.enabled = false;
+    composer.addPass(trails);
+    composer.addPass(tripPass = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, amt: { value: 0 }, time: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float amt; uniform float time; varying vec2 vUv;
+vec3 hue(vec3 c, float a) {
+  const vec3 k = vec3(0.57735);
+  float ca = cos(a);
+  return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca);
+}
+void main() {
+  vec2 uv = (vUv - 0.5) * (1.0 - amt * 0.045 * (0.5 + 0.5 * sin(time * 0.9))) + 0.5;
+  uv += amt * vec2(sin(uv.y * 11.0 + time * 1.3), cos(uv.x * 9.0 + time * 1.1)) * 0.009;
+  vec2 dir = (uv - 0.5) * amt * 0.018;
+  vec3 c = vec3(texture2D(tDiffuse, uv + dir).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - dir).b);
+  vec3 twin = texture2D(tDiffuse, uv + amt * vec2(sin(time * 0.7), cos(time * 0.53)) * 0.022).rgb;
+  c = mix(c, twin, 0.33 * amt);
+  c = hue(c, amt * 0.9 * sin(time * 0.37));
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, 1.0 + amt * 0.65);
+  vec2 d = vUv - 0.5;
+  c *= 1.0 - dot(d, d) * amt * (1.1 + 0.4 * sin(time * 1.7));
+  gl_FragColor = vec4(c, 1.0);
+}`,
+    }));
+    tripPass.enabled = false;
     composer.addPass(new OutputPass());
   }
+  /** the trip, 0..1 (where the picture has no post: the canvas filtered instead) */
+  const setTrip = (k: number): void => {
+    const on = k > 0.001, s = performance.now() / 1000;
+    if (tripPass && trails) {
+      tripPass.enabled = on; trails.enabled = on;
+      tripPass.uniforms.amt.value = k;
+      tripPass.uniforms.time.value = s;
+      (trails.uniforms as { damp: { value: number } }).damp.value = 0.82 * k;
+    } else {
+      renderer.domElement.style.filter = on ? `hue-rotate(${Math.round(Math.sin(s * 0.37) * 70 * k)}deg) saturate(${1 + 0.7 * k}) blur(${(0.9 * k).toFixed(2)}px)` : '';
+    }
+  };
 
   // stage 2's evening (and stage 3's sunset, held at 0.5): the light goes from what it was built with (day) through dusk to night as the story's level
   // rises (night.ts setNightLevel): the sun sinks red in the west and becomes the moon, the sky and haze darken, the
@@ -844,6 +917,8 @@ void main() {
       if (daakus && !paused) daakus.update(dt);
       if (bulletCam && !paused) bulletCam.update(dt, real);   // (before the director: its camera shot this frame)
       if (director && !paused) director.update(dt);
+      if (!paused) hospital.update(dt);
+      if (hospital.busy || hospCam.active) hospCam.update(dt);
       if (keepers && !paused) keepers.update(dt, ramu.position.x, ramu.position.z);
       if (queue && !paused) queue.update(dt, ramu.position.x, ramu.position.z);     // the story: after Ramu, so a cutscene's camera has the last word
       if (!driving?.driving && !health.knockedOut && !ramu.posed) {   // (posed: a scene has put him exactly where he is, a chair at a table)
@@ -992,6 +1067,7 @@ void main() {
         hurt: (n: number) => mugged(n),
         passed: (subKey: string) => passedCard(t('stage.passed'), tk(subKey), 5),
         heal: () => health.heal(1000),
+        spend: (frac: number) => health.spend(Math.round(health.max * frac)),
         knockedOut: () => health.knockedOut,
         solid: () => world,
         stadium: () => built?.stadium ?? null,
@@ -1004,6 +1080,10 @@ void main() {
           location.href = `${location.pathname}?${q}`;
         },
         vehicles: (x: number, z: number, r: number) => traffic?.near(x, z, r) ?? [],
+        picking: () => driving?.picking ?? null,
+        stopPicking: () => driving?.stopPicking(),
+        roadHalf: (x: number, z: number) => traffic?.halfWidthAt(x, z) ?? 4,
+        trip: (k: number) => setTrip(k),
         keepTrafficOff: (x: number, z: number, r: number) => { traffic?.keepOff.push([x, z, r]); },
         bike: (x: number, z: number, heading: number, kind = 'pulsar') => {
           if (!traffic || !driving) return null;
@@ -1033,6 +1113,7 @@ void main() {
             mend(max: number) { if (v.damage > max) v.damage = max; v.pull = 0; },
             air(lift: number, tilt: number) { v.lift = lift; v.tilt = tilt; },
             mount() { if (driving.car !== v) driving.board(v); },
+            lock(on: boolean) { v.locked = on; },
             kind,
             ...(params.has('debug') ? { v } : {}),
           };
@@ -1062,6 +1143,7 @@ void main() {
               b.spray(at, new THREE.Vector3(-Math.sin(ramu.facing), 0, -Math.cos(ramu.facing)).negate(), false);
             },
             heal: () => health.heal(1000),
+        spend: (frac: number) => health.spend(Math.round(health.max * frac)),
           };
         },
       };

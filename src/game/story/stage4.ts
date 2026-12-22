@@ -16,6 +16,7 @@ import { buildHome, HOME_DOOR } from '../../world/srinivasHome';
 import type { MapData } from '../../world/types';
 import type { Director } from './director';
 import { hangUp, ring } from './phone';
+import { EarPhone, stage4Ride } from './stage4b';
 import { playSfx } from './sfx';
 import type { Combat, StoryBike, StoryHooks } from './stage1';
 
@@ -32,7 +33,10 @@ import type { Combat, StoryBike, StoryHooks } from './stage1';
                   3. bottles Pappu throws in the air
    mission 4    the bullets he can curve: hold the trigger, swing the aim, let go (src/player/gun.ts `curve`): four
                 bottles behind things, out of sight from where he stands. "Bhaiya, kamaal kar diya!"
-   mission 5    Pappu dropped back at the stadium, home
+   mission 5    back toward the stadium with Pappu: Bips rings ("ji kaun bol raha hai, hume insurance nhi chahiye"),
+                wants Kanpur shown to her; Lallan gets off and sends Pappu home with the cycle ("beta tum niklo")
+   missions 6-9 in stage4b.ts: a Bullet stolen from a parking lot (the family who own it fight him), Bips picked up,
+                the police van lost in the lanes, the chai, and Bips taken home through the trip
  `from`: 0 the stage from its start; else a test start (src/game/stages.ts TEST_STARTS[4]).
 */
 
@@ -42,6 +46,8 @@ const VEST = 'models/looks/ramu_adult_vest.jpg';
 const LIE = 0.78;
 /** how many he must hit in each round */
 const NEED_MOVING = 3, NEED_THROWN = 3;
+/** stopped time (round 3): its key, how long it lasts */
+const STOP_KEY = 'KeyT', STOP_SECS = 5;
 
 const P = (x: number, z: number, y = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const dist = (ax: number, az: number, bx: number, bz: number): number => Math.hypot(ax - bx, az - bz);
@@ -180,6 +186,14 @@ export async function stage4(d: Director, ramu: Ramu, map: MapData, hooks: Story
     document.body.classList.add('armed');
   };
 
+  // a test start past Bips's call: straight to the ride (stage4b.ts)
+  if (from >= 9) {
+    bagOn = true;
+    pa.root.visible = false;
+    await stage4Ride(d, ramu, hooks, scene, from);
+    return;
+  }
+
   // =========================================================== the opening, mission 1
   if (from <= 2) {
     d.fastForward = from === 2;
@@ -267,7 +281,7 @@ export async function stage4(d: Director, ramu: Ramu, map: MapData, hooks: Story
   bottles.floor = (x, z) => solid?.floorAt(x, z, 3) ?? 0;
   scene.add(bottles.group);
   d.frame.add((dt) => bottles.update(dt));
-  if (import.meta.env.DEV) Object.assign((window as unknown as { __s4: object }).__s4, { bottles, pappu });
+  if (import.meta.env.DEV) Object.assign((window as unknown as { __s4: object }).__s4, { bottles, pappu, bike, meet });
   // Pappu is in front of the gun for two of the rounds: a bullet that would hit him stops short of it (and he says so)
   let ouch = 0;
   const guard: Targets = {
@@ -395,9 +409,44 @@ export async function stage4(d: Director, ramu: Ramu, map: MapData, hooks: Story
       pappu.gesture('throw', `toss${n++}`, 1.5);
       release = 0.62;
     };
-    d.frame.add(toss);
-    await d.mission(3, 'm.s4.practice', [{ at: null, hint: () => t('m.s4.practice.h3', { n: hits, of: NEED_THROWN }), done: () => hits >= NEED_THROWN }]);
-    d.frame.delete(toss);
+    // his skill (the user's note, 2026-12-21): a key stops time for the bottles and for Pappu (he himself moves and aims
+    // as ever), and it costs a third of a full life bar each time
+    let held = 0;
+    const veil = document.createElement('div');
+    veil.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(90,140,255,0) 35%,rgba(40,70,190,0.42) 100%);box-shadow:inset 0 0 0 3px rgba(150,190,255,0.5)';
+    document.body.append(veil);
+    const stopTime = (): void => {
+      if (held > 0 || hits >= NEED_THROWN || d.cutting) return;
+      if (!hooks.spend) return;
+      if (!hooks.spend(1 / 3)) { hooks.note('m.s4.stop.weak'); return; }
+      held = STOP_SECS;
+      bottles.hold = true;
+      veil.style.opacity = '1';
+    };
+    const onKey = (e: KeyboardEvent): void => { if (e.code === STOP_KEY && !e.repeat) stopTime(); };
+    window.addEventListener('keydown', onKey);
+    const btn = isTouch ? document.createElement('button') : null;
+    if (btn) {
+      btn.type = 'button';
+      btn.textContent = '⏸';
+      btn.style.cssText = 'position:fixed;right:18px;top:42%;width:58px;height:58px;border-radius:50%;border:2px solid rgba(170,200,255,0.9);background:rgba(30,50,130,0.6);color:#fff;font-size:24px;z-index:6;touch-action:none';
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); stopTime(); });
+      document.body.append(btn);
+    }
+    const tossOrHold = (dt: number): void => {
+      if (held > 0) {
+        if ((held -= dt) <= 0 || hits >= NEED_THROWN) { held = 0; bottles.hold = false; veil.style.opacity = '0'; }
+        return;                                        // (Pappu's next throw waits too)
+      }
+      toss(dt);
+    };
+    d.frame.add(tossOrHold);
+    await d.mission(3, 'm.s4.practice', [{ at: null, hint: () => t(isTouch ? 'm.s4.practice.h3.touch' : 'm.s4.practice.h3', { n: hits, of: NEED_THROWN }), done: () => hits >= NEED_THROWN }]);
+    d.frame.delete(tossOrHold);
+    window.removeEventListener('keydown', onKey);
+    btn?.remove();
+    bottles.hold = false;
+    veil.remove();
     bottles.onBreak = null;
     await d.wait(0.8);
     hooks.step(3);
@@ -455,55 +504,90 @@ export async function stage4(d: Director, ramu: Ramu, map: MapData, hooks: Story
   c.gun.removeTargets(guard);
   holster();
 
-  // =========================================================== mission 5: Pappu back to the stadium, home
+  // =========================================================== mission 5: Pappu back to the stadium; Bips rings
   if (from >= 8) { pappu.place(watch.x, watch.z); ramu.standAt(fire.x, fire.z, 0); }
   ramu.faceTowards(fire.x, fire.z + 10);
   ramu.yaw = ramu.facing;
   escorting = true;
+  let pastFork = false;
   await d.mission(5, 'm.s4.home', [
     { at: () => (bike ? [bike.x, bike.z] : meet), hint: 'm.s4.home.h1', done: () => !bike || (bike.on && seated) },
-    { at: meet, hint: 'm.s4.home.h2', done: () => (!bike || bike.on) && near(meet, 9) },
+    // back on BS Park Lane, some way past the fork: the phone
+    { at: meet, hint: 'm.s4.home.h2', done: () => (!bike || bike.on) && (near(meet, 9) || ((pastFork ||= near(fork, 16)) && near(meet, 95))) },
   ]);
   escorting = false;
+  // the way he is going (on the cycle, its heading; on foot, his facing)
+  const fwd = (o: THREE.Vector3): THREE.Vector3 => (bike?.on ? o.set(Math.sin(bike.heading), 0, Math.cos(bike.heading)) : o.set(-Math.sin(ramu.facing), 0, -Math.cos(ramu.facing)));
+  const ear = new EarPhone(scene, ramu.model, (o) => ramu.headPosition(o), fwd);
+  d.frame.add((dt) => ear.update(dt));
+  let rideOff = false, rideD = 0;
   await d.scene(async () => {
-    const [bx, bz] = besideBike();
-    if (seated) getOff(bx, bz);
-    pappu.faceTowards(here()[0], here()[1]);
-    pappu.lookAt(ramu);
-    d.shot(d.front(pappu, { dist: 2.5, side: 0.8, drop: 0.25, fov: 40 }), 0);
-    await d.wait(0.3);
-    await d.say('pappu', pappu.face, 'chalte');
-    d.shot(d.front(ramu, { dist: 2.7, side: -1.0, drop: 0.3, fov: 42 }), 0);
-    await d.say('lallan', ramu.face, 'dekhenge');
-  });
-  if (seated) { const [bx, bz] = besideBike(); getOff(bx, bz); }
-  pappu.lookAt(null);
-  pappu.walkTo(kerb[0], kerb[1], 1.4);
-
-  const front: [number, number] = [lane[0], lane[1] - 1.2];
-  await d.mission(5, 'm.s4.home', [{ at: front, hint: 'm.s4.home.h3', done: () => near(front, 8) }]);
-  await d.scene(async () => {
-    d.shot({ pos: P(HOME_DOOR[0] - 7, HOME_DOOR[1] - 9, 1.7), look: P(HOME_DOOR[0], HOME_DOOR[1], 1.6), fov: 44 }, 0);
-    let [ox, oz] = here();
+    // he pulls up: the phone
     if (bike?.on) {
-      const x0 = bike.x, z0 = bike.z, h0 = bike.heading, th = -Math.PI / 2;
-      await d.tween(1.2, (k) => { const e = 1 - (1 - k) * (1 - k); bike.put(x0 + (cycleAt[0] - x0) * e, z0 + (cycleAt[1] - z0) * e, h0 + Math.atan2(Math.sin(th - h0), Math.cos(th - h0)) * e); });
-      [ox, oz] = bike.off() ?? [cycleAt[0] - 0.8, cycleAt[1] - 0.6];
-      ramu.standAt(ox, oz, 0);
-      await d.wait(0.4);
+      const x0 = bike.x, z0 = bike.z, h = bike.heading, s = Math.min(5, Math.abs(bike.speed) * 0.6);
+      await d.tween(1.1, (k) => { const e = 1 - (1 - k) * (1 - k); bike.put(x0 + Math.sin(h) * s * e, z0 + Math.cos(h) * s * e, h); });
     }
-    const dx = HOME_DOOR[0], dz = HOME_DOOR[1] - 0.55;
-    const len = dist(ox, oz, dx, dz), ry = Math.atan2(-(dx - ox), -(dz - oz));
-    await d.tween(Math.max(0.4, len / 1.3), (k) => ramu.sitAt(ox + (dx - ox) * k, 0, oz + (dz - oz) * k, ry, 'walk'));
-    ramu.standUp(dx, dz, 0);
-    ramu.faceTowards(HOME_DOOR[0], HOME_DOOR[1] + 2);
-    d.shot({ pos: P(dx - 1.3, dz - 3.0, 1.75), look: P(dx + 0.1, dz + 0.6, 1.3), fov: 42 }, 0);
-    await d.wait(1.2);
-    await d.fade(1, 1.2);
+    const f = fwd(new THREE.Vector3()), r = new THREE.Vector3(-f.z, 0, f.x);
+    const head = new THREE.Vector3();
+    const headAt = (): THREE.Vector3 => (ramu.headPosition(head) ? head.clone() : P(ramu.position.x, ramu.position.z, 1.55));
+    const h0 = headAt();
+    const stop = ring(0.45);
+    d.shot({ pos: h0.clone().addScaledVector(f, 2.3).addScaledVector(r, 0.8).setY(h0.y + 0.05), look: h0.clone().setY(h0.y - 0.25), fov: 40 }, 0);
+    await d.wait(1.7);
+    stop();
+    ear.on = true;
+    await d.wait(0.6);
+    d.shot({ pos: h0.clone().addScaledVector(f, 1.3).addScaledVector(r, 0.45).setY(h0.y + 0.02), look: h0.clone().setY(h0.y - 0.06), fov: 34 }, 0);
+    await d.say('bips_phone', null, 'call_hi');
+    await d.say('lallan', ramu.face, 'call_kaun');
+    await d.say('bips_phone', null, 'call_hum');
+    await d.say('lallan', ramu.face, 'call_maaf');
+    await d.say('bips_phone', null, 'call_ghoomna');
+    d.shot({ pos: h0.clone().addScaledVector(f, 1.6).addScaledVector(r, -0.6).setY(h0.y + 0.05), look: h0.clone().setY(h0.y - 0.08), fov: 36 }, 0);
+    await d.say('lallan', ramu.face, 'call_abhi');
+    hangUp();
+    ear.on = false;
+    await d.wait(0.6);
+    // off the cycle, Pappu off the carrier: "go on home with it"
+    if (seated) { const [bx, bz] = besideBike(); getOff(bx, bz); }
+    else if (bike && Math.hypot(pappu.position.x - bike.x, pappu.position.z - bike.z) > 4) {
+      // not on the carrier (left behind somehow): he is by the cycle all the same
+      const [bx, bz] = besideBike();
+      pappu.place(bx - r.x * 0.9, bz - r.z * 0.9);
+    }
+    if (bike?.on) { const [ox, oz] = bike.off() ?? [ramu.position.x, ramu.position.z]; ramu.standUp(ox, oz, 0); }
+    pappu.faceTowards(ramu.position.x, ramu.position.z);
+    pappu.lookAt(ramu);
+    ramu.faceTowards(pappu.position.x, pappu.position.z);
+    d.shot(d.front(ramu, { dist: 2.3, side: -0.7, drop: 0.25, fov: 40 }), 0);
+    await d.say('lallan', ramu.face, 'niklo');
+    d.shot(d.front(pappu, { dist: 2.2, side: 0.6, drop: 0.2, fov: 40 }), 0);
+    await d.say('pappu', pappu.face, 'haan_bhaiya');
+    pappu.lookAt(null);
+    // he takes the cycle and rides off home with it
+    if (!bike) return;
+    const [bx, bz] = besideBike();
+    pappu.walkTo(bx, bz, 1.6);
+    d.shot({ pos: P(ramu.position.x + r.x * 3.5 - f.x * 2.5, ramu.position.z + r.z * 3.5 - f.z * 2.5, 1.7), look: P(bike.x + f.x * 6, bike.z + f.z * 6, 1.0), fov: 46 }, 0);
+    await d.until(() => !pappu.walking || d.skipped);
+    pose.kind = 'cycle';
+    getOn();
+    await d.wait(0.9);
+    rideOff = true;
+    const x0 = bike.x, z0 = bike.z, hh = bike.heading;
+    await d.tween(4.5, (k) => { const s2 = 30 * k * k; rideD = s2; bike.put(x0 + Math.sin(hh) * s2, z0 + Math.cos(hh) * s2, hh); pose.dist = s2; });
   });
+  void rideD; void rideOff;
+  // (skipped too) the phone down, Pappu gone home with the cycle: it stands at the house again
+  ear.on = false;
+  if (seated) { seated = false; pa.root.quaternion.identity(); }
+  pa.root.visible = false;
+  pose.kind = 'cycle_pillion';
+  if (bike?.on) { const [ox, oz] = bike.off() ?? [ramu.position.x, ramu.position.z]; ramu.standUp(ox, oz, 0); }
+  bike?.put(cycleAt[0], cycleAt[1], -Math.PI / 2);
+  hooks.note('m.s4.sms');
   hooks.step(5);
-  await d.fade(0, 0.8);
-  await hooks.done('m.s4.home.done', true);
+  await stage4Ride(d, ramu, hooks, scene, 0);
 }
 
 /**

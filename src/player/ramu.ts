@@ -1149,11 +1149,13 @@ totalEmissiveRadiance = diffuseColor.rgb * uGlow;`);
     // into it; the timer is a backstop in case the clip is ever faded out before it finishes.
     if (this.punching && (this.knockedOut || (this.punchT += dt) > 2.6 / this.cfg.punchSpeed)) this.punching = false;
     // woken after a knock-out: he gets up off the ground before he can do anything else
-    if (this.wasOut && !this.knockedOut && A.get_up) { this.wake = CLIP_SECS.get_up / 1.6; A.get_up.reset(); }
-    this.wasOut = this.knockedOut;
-    this.wake = Math.max(0, this.wake - dt);
+    // (held in a pose while out: the hospital's bed. Its clip plays, not the fall, and he does not get up off the ground after)
+    const out = this.knockedOut && !this.pose;
+    if (this.wasOut && !out && !this.pose && A.get_up) { this.wake = CLIP_SECS.get_up / 1.6; A.get_up.reset(); }
+    this.wasOut = out;
+    this.wake = this.pose ? 0 : Math.max(0, this.wake - dt);
     if (hs >= 0.25 || this.knockedOut || this.reel > 0) this.gestureT = 0;      // walking off (or a blow) ends a gesture
-    if (this.knockedOut) {
+    if (out) {
       const f = this.play(A.fall ? 'fall' : 'idle', 0.08);
       if (f) f.timeScale = 1.5;
     } else if (this.wake > 0) {

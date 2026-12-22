@@ -192,7 +192,11 @@ export class Bottles implements Targets {
     b.vel = null;
   }
 
+  /** time stopped (stage 4): the thrown ones hang where they are, the glass in the air too */
+  hold = false;
+
   update(dt: number): void {
+    if (this.hold) return;
     for (let i = 0; i < this.list.length; i++) {
       const b = this.list[i];
       if (!b.alive) continue;

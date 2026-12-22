@@ -13,7 +13,11 @@ import type { MapData } from '../../world/types';
 import { Boxing, type Ring } from '../boxing';
 import type { Shot } from './cutcam';
 import type { Director } from './director';
+import { hangUp, ring as phoneRing } from './phone';
 import { audio, playSfx } from './sfx';
+import { BossRoom, Crowd, Tail, wearChappals } from './stage5b';
+import { kurtaOn, maskOn } from '../../world/clothShell';
+import { t } from '../../i18n';
 import type { StoryBike, StoryHooks } from './stage1';
 
 /*
@@ -90,7 +94,23 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
   const near = (p: [number, number], r: number) => dist(here()[0], here()[1], p[0], p[1]) < r;
 
   // ---- the cast: his wife at the door, the two men (out of sight until the ATM)
-  const [[wa], ma] = await Promise.all([makeActors('aunty', 1), makeActors('daaku_member', 2)]);
+  // (the two men in what anybody wears, a shirt and trousers; a cloth tied over the mouth and nose of each: put on below)
+  const [[wa], ma, crowd, tail, room] = await Promise.all([makeActors('aunty', 1), makeActors('uncle', 2, false, ['uncle_c', 'uncle_e']),
+    Crowd.make(scene), Tail.make(scene), BossRoom.make(scene, booth.front.x, booth.front.z)]);
+  d.frame.add(wearChappals(ramu, scene));
+  ma.forEach((a, i) => maskOn(a.root, i ? '#3a2f2a' : '#2b2f36'));
+  // his kurta for the market (on once his body has loaded); off for the news, filmed at the ghat on the day
+  let kurta: THREE.Object3D | null = null;
+  const dress = (): void => { if (!kurta && ramu.skeleton) kurta = kurtaOn(ramu.skeleton); if (kurta) d.frame.delete(dress); };
+  d.frame.add(dress);
+  const kurtaWorn = (on: boolean): void => { if (kurta) kurta.visible = on; };
+  d.frame.add((dt) => { crowd.update(dt); tail.update(dt); room.update(dt); });
+  // the man on the old motorcycle: by the kerb past the booth, turned to its door
+  const along = booth.at(1, 0).sub(booth.at(0, 0)), outward = booth.at(0, 0).sub(booth.at(0, 1));
+  const tailAt = booth.at(8.6, 2.75);
+  tail.put(tailAt.x, tailAt.z, -along.x, -along.z);
+  // where the market's people come from: up and down the road
+  const starts = [booth.at(-10, 2.5), booth.at(9.5, 1.6), booth.at(-8, -3.5), booth.at(11, -3)];
   const wife = new Person(wa, HOME_DOOR[0] - 0.15, 0, HOME_DOOR[1] - 0.55, 0);
   wife.talkClip = 'talk';
   scene.add(wa.root);
@@ -316,13 +336,16 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
 
   // =========================================================== mission 2: the fight
   let flying = false;
+  const landing = (i: number): THREE.Vector3 => booth.at(i ? 2.3 : -2.2, i ? 3.3 : 2.9);
   const finish = async (i: number, first: boolean): Promise<void> => {
     flying = true;
     const p = men[i], k = guns[i];
-    const x0 = p.position.x, z0 = p.position.z, to = booth.at(i ? 1.0 : -0.8, first ? 2.7 : 3.5);
+    // each through a glass of his own: the big pane on his side of the door
+    const side = i ? 1 : -1;
+    const x0 = p.position.x, z0 = p.position.z, to = landing(i);
     d.timeScale = 0.32;
     booth.cut(false);
-    d.shot({ pos: booth.at(4.8, 0.6, 1.0), look: booth.at(0.3, 5.0, 1.0), fov: 58 }, 0);
+    d.shot({ pos: booth.at(side * -4.6, 0.4, 1.0), look: booth.at(side * 1.6, 5.2, 1.0), fov: 58 }, 0);
     p.gesture('fall', `fly${i}${performance.now()}`, 999);
     // the katta out of his hand, on the floor
     k.held = false;
@@ -331,14 +354,36 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
     p.faceTowards(ring.me[0], ring.me[1]);
     await d.tween(0.95, (t) => {
       p.position.set(x0 + (to.x - x0) * t, 4 * 0.85 * t * (1 - t), z0 + (to.z - z0) * t);
-      if (t > 0.4 && !booth.doorBroken) booth.shatter(7);
+      if (t > 0.4) booth.shatter(7, side);
     });
-    if (!booth.doorBroken) booth.shatter(7);
+    booth.shatter(7, side);
     p.position.set(to.x, 0, to.z);
     void playSfx('thud', 1);
     hooks.impact?.(to.x, to.z, 0.8, 6.5, 70);      // out on the road: whoever is passing there, whatever is parked there
     d.timeScale = 1;
-    await d.wait(1.3);
+    await d.wait(1.0);
+    if (first) {
+      // the market comes round him, and talks
+      crowd.gather(to, outward, starts);
+      d.shot({ pos: booth.at(side * -3.2, -2.6, 1.75), look: to.clone().setY(0.7), fov: 50 }, 0, new THREE.Vector3(0, 0.02, 0));
+      const t0 = performance.now();
+      await d.until(() => crowd.ready || performance.now() - t0 > 6000);
+      await d.wait(0.8);
+      const a = crowd.people[0], b = crowd.people[2];
+      d.shot(d.front(a, { dist: 2.4, side: 0.7, drop: 0.15, fov: 40 }), 0);
+      await d.say('crowd', a.face, 'gossip1');
+      d.shot(d.front(b, { dist: 2.4, side: -0.6, drop: 0.15, fov: 40 }), 0);
+      await d.say('crowd', b.face, 'gossip2');
+    } else {
+      // the second: those nearest go over to him
+      const some = crowd.nearest(to.x, to.z, 3);
+      crowd.gather(to, outward, starts, some);
+      d.shot({ pos: booth.at(side * -2.6, -2.8, 1.75), look: to.clone().setY(0.7), fov: 52 }, 0);
+      const t0 = performance.now();
+      await d.until(() => crowd.ready || performance.now() - t0 > 4000);
+      const a = crowd.people[some[0]];
+      await d.say('crowd', a.face, 'gossip3');
+    }
     booth.cut(true);
     d.shot(fightCam, 0);
     flying = false;
@@ -378,19 +423,86 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
       d.shot({ pos: booth.at(-3.4, 2.2, 1.3), look: booth.at(0, 6.6, 1.3), fov: 46 }, 0);
       ramu.sitAt(ring.me[0], 0, ring.me[1], booth.out, 'idle');
       await walkMe(booth.at(0, 8.0), booth.out, 1.2);
+      void d.tween(0.5, (k) => booth.swing(k));
       await walkMe(booth.at(0, 5.7), booth.out, 1.2);
+      crowd.look(ramu.position.x, ramu.position.z);
+      const who = crowd.people[4];
+      d.shot(d.front(who, { dist: 2.4, side: 0.6, drop: 0.15, fov: 40 }), 0);
+      await d.say('crowd', who.face, 'gossip4');
       d.shot(d.front(ramu, { dist: 2.3, side: 0.6, drop: 0.2, fov: 38 }), 0);
       await d.say('srinivas', ramu.face, 'after');
     });
     await hooks.passed?.('m.s5.fight.done');
   } else {
     // (a test start past the fight: the two of them on the road, the door broken)
-    booth.shatter(0);
-    men.forEach((p, i) => { const a = booth.at(i ? 1.0 : -0.8, i ? 2.7 : 3.5); p.place(a.x, a.z, booth.in); p.gesture('fall', `lie${i}`, 999); guns[i].held = false; guns[i].g.visible = false; });
+    booth.shatter(0, -1); booth.shatter(0, 1);
+    men.forEach((p, i) => { const a = landing(i); p.place(a.x, a.z, booth.in); p.gesture('fall', `lie${i}`, 999); guns[i].held = false; guns[i].g.visible = false; });
+    crowd.gather(landing(1), outward, starts, undefined, true);
+    crowd.gather(landing(0), outward, starts, [1, 3, 5], true);
     if (bike) bike.put(park[0], park[1], roadH);
   }
   booth.cut(false);
   const out = booth.at(0, 5.7);
+  // ---- the man on the motorcycle knows him; he rings the boss
+  d.fastForward = false;
+  await d.scene(async () => {
+    ramu.sitAt(out.x, 0, out.z, booth.out, 'idle');
+    const th = new THREE.Vector3();
+    tail.headAt(th);
+    const eye = (dist: number, side: number): Shot => ({ pos: th.clone().addScaledVector(tail.dir, dist).addScaledVector(outward, side).setY(th.y - 0.05), look: th.clone().setY(th.y - 0.04), fov: 36 });
+    d.shot({ pos: P(tail.x, tail.z, 1.5).addScaledVector(tail.dir, -2.6).addScaledVector(outward, 1.3), look: P(out.x, out.z, 1.3), fov: 40 }, 0);
+    await d.wait(1.6);
+    d.shot(eye(2.1, 0.8), 0);
+    await d.say('tail', tail.man.face, 'pehchan');
+    tail.mode = 'call';
+    await d.wait(1.5);
+    // the boss's room: dark, the TV
+    await d.fade(1, 0.4);
+    room.show(true);
+    d.shot({ pos: room.at(2.3, 1.5, 1.5), look: room.at(0, 0.95, -1.0), fov: 40 }, 0, new THREE.Vector3(-0.06, 0, 0));
+    await d.fade(0, 0.6);
+    await d.wait(2.6);
+    d.shot({ pos: room.at(-1.15, 1.45, -2.35), look: room.at(0, 1.1, 2.5), fov: 36 }, 0, new THREE.Vector3(0, 0, 0.05));
+    await d.say('reporter', null, 'news1');
+    // the news itself: the reporter's mic, Srinivas
+    const me = room.news(-0.38, 0, 0), rep = room.reporter;
+    ramu.sitAt(me.x, me.y, me.z, Math.PI + 0.95, 'idle');
+    kurtaWorn(false);
+    room.interview(true, { head: t('s5.news.head'), sub: t('s5.news.sub'), channel: t('s5.news.channel') });
+    d.shot({ pos: room.news(0.2, 1.5, 2.7), look: room.news(0.05, 1.36, 0), fov: 30 }, 0);
+    await d.say('reporter', rep.face, 'news2');
+    const mouth = new THREE.Vector3();
+    ramu.headPosition(mouth);
+    room.micTo = mouth.setY(mouth.y - 0.09);
+    d.shot({ pos: room.news(0.5, 1.5, 2.3), look: room.news(-0.2, 1.42, 0), fov: 28 }, 0);
+    await d.wait(0.6);
+    await d.say('srinivas', ramu.face, 'news3');
+    room.interview(false, { head: '', sub: '', channel: '' });
+    kurtaWorn(true);
+    ramu.sitAt(out.x, 0, out.z, booth.out, 'idle');
+    // his phone, on the sofa beside him
+    d.shot({ pos: room.at(1.0, 1.12, 0.75), look: room.at(0.1, 0.98, -1.15), fov: 36 }, 0, new THREE.Vector3(-0.03, 0, 0));
+    const stop = d.skipped ? null : phoneRing(0.45);
+    room.ringing(true);
+    await d.wait(1.8);
+    await d.tween(1.3, (k) => { room.pick = k; });
+    stop?.();
+    room.ringing(false);
+    await d.say('tail_phone', null, 'call1');
+    d.shot({ pos: room.at(0.55, 1.18, 0.1), look: room.at(0.02, 1.12, -1.15), fov: 30 }, 1.4);
+    await d.wait(0.9);
+    await d.say('boss', room.boss.face, 'call2');
+    if (!d.skipped) hangUp();
+    await d.fade(1, 0.4);
+    room.show(false);
+    tail.mode = 'ride';
+    d.shot({ pos: P(out.x, out.z, 1.6).addScaledVector(outward, 4.5).addScaledVector(along, -2.5), look: P(out.x, out.z, 1.3), fov: 42 }, 0);
+    await d.fade(0, 0.5);
+  });
+  room.show(false);
+  room.interview(false, { head: '', sub: '', channel: '' });
+  kurtaWorn(true);
+  tail.mode = 'ride';
   ramu.standUp(out.x, out.z, 0);
   ramu.faceTowards(park[0], park[1]);
   ramu.yaw = ramu.facing;
@@ -398,6 +510,8 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
 
   // =========================================================== mission 3: home
   wife.visible = true;
+  const trail = (dt: number): void => { const [hx, hz] = here(); tail.follow(hx, hz, dt, 16); };
+  d.frame.add(trail);
   await d.mission(3, 'm.s5.home', [
     { at: () => (bike ? [bike.x, bike.z] : front), hint: 'm.s5.home.h1', done: () => !bike || bike.on },
     { at: front, hint: 'm.s5.home.h2', done: () => near(front, 8) },
@@ -425,6 +539,22 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
     await d.say('wife', wife.face, 'der');
     d.shot({ pos: P(HOME_DOOR[0] - 1.7, HOME_DOOR[1] - 1.5, 1.5), look: P(HOME_DOOR[0] + 0.15, HOME_DOOR[1] - 1.75, 1.42), fov: 38 }, 0);
     await d.say('srinivas', ramu.face, 'bheed');
+    // the man who came after him: a picture of the house, on his phone
+    d.frame.delete(trail);
+    // (he has stopped up the lane, where the door can be seen from)
+    { const tx = HOME_DOOR[0] - 6.5, tz = HOME_DOOR[1] - 7.5, l = Math.hypot(6.5, 7.5); tail.put(tx, tz, 6.5 / l, 7.5 / l); }
+    const th = new THREE.Vector3();
+    tail.headAt(th);
+    const sideV = new THREE.Vector3().crossVectors(tail.dir, new THREE.Vector3(0, 1, 0));
+    d.shot({ pos: th.clone().addScaledVector(tail.dir, 1.9).addScaledVector(sideV, 0.9).setY(th.y + 0.05), look: th.clone().setY(th.y - 0.05), fov: 38 }, 0);
+    tail.mode = 'shoot';
+    await d.wait(1.6);
+    d.shot({ pos: th.clone().addScaledVector(tail.dir, -1.3).addScaledVector(sideV, -0.55).setY(th.y + 0.25), look: P(HOME_DOOR[0], HOME_DOOR[1], 1.4), fov: 40 }, 0);
+    await d.wait(0.9);
+    if (!d.skipped) { beep(2600, 0.03); setTimeout(() => beep(1900, 0.05), 70); }
+    flash.position.copy(th).addScaledVector(tail.dir, 0.5);
+    flashT = 0.09;
+    await d.wait(1.5);
     await d.fade(1, 1.2);
   });
   ramu.standUp(HOME_DOOR[0] + 0.15, HOME_DOOR[1] - 1.75, 0);

@@ -159,6 +159,9 @@ export class Driving {
     this.ramu.upright();
   }
 
+  /** he stops at the lock (a story's cut: caught at it) */
+  stopPicking(): void { this.pick = null; }
+
   /** picking a lock (null when he is not) for tests / the HUD: seconds done and needed */
   get picking(): { t: number; need: number } | null {
     return this.pick ? { t: this.pick.t, need: this.pick.need } : null;

@@ -20,25 +20,27 @@ export type RigName = 'uncle' | 'security' | 'security_thin' | 'goon' | 'girl' |
 
 /** height in metres (as built), used to match the walk clip's stride to the ground speed */
 /** `step`: how much of the walk clip's stride they take (a sari allows short steps only) */
-const RIGS: Record<RigName, { file: string; height: number; step?: number }> = {
+/** `pace`: how fast their own walk clip goes against the shared one, at the same height (the women's walk, "Female
+    Walk" of 2026-12-23, baked as their walk by build_ramu_rig.py: 0.68 of the men's, measured by its stride) */
+const RIGS: Record<RigName, { file: string; height: number; step?: number; pace?: number }> = {
   uncle: { file: 'models/uncle_rig.glb', height: 1.66 },
   security: { file: 'models/security_rig.glb', height: 1.72 },
   security_thin: { file: 'models/security_thin_rig.glb', height: 1.75 },   // the thin guard: every other guard asked for (makeActors)
   goon: { file: 'models/uncle_rig.glb', height: 1.66 },        // the uncle's body in dark clothes
-  girl: { file: 'models/college_girl_rig.glb', height: 1.58 },
+  girl: { file: 'models/college_girl_rig.glb', height: 1.58, pace: 0.68 },
   boy: { file: 'models/college_boy_rig.glb', height: 1.70 },
-  aunty: { file: 'models/aunty_rig.glb', height: 1.56, step: 0.55 },
-  burqa: { file: 'models/aunty_rig.glb', height: 1.56, step: 0.55 },  // the aunty's body in a burqa
+  aunty: { file: 'models/aunty_rig.glb', height: 1.56, step: 0.55, pace: 0.68 },
+  burqa: { file: 'models/aunty_rig.glb', height: 1.56, step: 0.55, pace: 0.68 },  // the aunty's body in a burqa
   kumar: { file: 'models/kumar_rig.glb', height: 1.68 },        // the young poet on the kavi sammelan's stage
   anchor: { file: 'models/anchor_rig.glb', height: 1.70 },      // the kavi sammelan's anchor, at the mic
   buddha: { file: 'models/buddha_rig.glb', height: 1.63 },      // the old poet with the white beard
-  anaya: { file: 'models/anaya_rig.glb', height: 1.60 },        // the girl with the candy floss on the well's gallery
+  anaya: { file: 'models/anaya_rig.glb', height: 1.60, pace: 0.68 },        // the girl with the candy floss on the well's gallery
   daaku_leader: { file: 'models/daaku_leader_rig.glb', height: 1.80 },   // Explore world: the daakus' leader (red checked gamchha)
   daaku_member: { file: 'models/daaku_member_rig.glb', height: 1.74 },   // and his men, in black, faces covered
   pa: { file: 'models/pa_rig.glb', height: 1.68 },              // stage 2: Sharma ji's PA
   bahubali: { file: 'models/bahubali_rig.glb', height: 1.88 },  // stage 2: the minister's big man
   politician: { file: 'models/politician_rig.glb', height: 1.70 },   // stage 2: Sharma ji, the minister
-  bips: { file: 'models/bips_rig.glb', height: 1.64 },          // stage 2: Bips, the dancer
+  bips: { file: 'models/bips_rig.glb', height: 1.64, pace: 0.68 },          // stage 2: Bips, the dancer
   panwadi: { file: 'models/panwadi_rig.glb', height: 1.66 },    // stage 2: the paanwala on Chandra Gupta Road
   kid: { file: 'models/schoolboy_rig.glb', height: 1.40 },       // stage 3: the schoolboy thrown in the Ganga (11, in his school uniform)
 };
@@ -78,7 +80,7 @@ const _at = new THREE.Vector3();
 const WALK_SPEED = 1.35, RUN_SPEED = 5.0, CLIP_HEIGHT = 1.52;
 
 /** clips that play through once and hold their last pose */
-export const ONCE = new Set(['mahadev', 'punch', 'kick', 'hit', 'hit2', 'block', 'shove', 'fall', 'fall2', 'fall_sweep', 'get_up', 'jump', 'rifle_fire',
+export const ONCE = new Set(['fly_back', 'mahadev', 'punch', 'kick', 'hit', 'hit2', 'block', 'shove', 'fall', 'fall2', 'fall_sweep', 'get_up', 'jump', 'rifle_fire',
   'stomach', 'stomach_hit', 'push', 'push_one', 'pockets', 'head_no', 'angry_point', 'disappointed', 'throw', 'offer',
   'hang_start', 'hang_braced', 'hang_drop',
   'ticket_check', 'shove_aside', 'pick_up', 'give', 'take', 'car_bail', 'mic_give', 'mic_take', 'rise', 'self_point', 'struck', 'pick_try', 'pick_start', 'pick_open', 'climb_roof', 'roof_leap', 'jump_far']);   // made in Katpootli (assets/anims/kp_*.fbx)   // Ramu on the giant wheel (stage 1, part 3)   // the last row: stage 1's scenes
@@ -101,7 +103,7 @@ export function prepareClips(clips: THREE.AnimationClip[]): THREE.AnimationClip[
     // "Sweep Fall" (shot in the chest) crouches for its first 20 frames before the blow lands: from the moment it does
     // (frame 21, the head snapping back; the feet are off the ground by frame 28)
     const cut = name === 'hit' ? [0.1, 2.0] : name === 'fall' ? [1.0, clip.duration] : name === 'shove' ? [0.15, 1.9]
-      : name === 'fall_sweep' ? [0.68, clip.duration] : null;
+      : name === 'fall_sweep' ? [0.68, clip.duration] : name === 'fly_back' ? [0.2, clip.duration] : null;
     const out = cut ? THREE.AnimationUtils.subclip(clip, name, Math.round(cut[0] * 30), Math.round(cut[1] * 30), 30) : clip;
     out.name = name;
     return out;
@@ -212,6 +214,12 @@ export class Actor {
   private acts = new Map<string, THREE.AnimationAction>();
   private current: THREE.AnimationAction | null = null;
   private stride: number;
+  /** their walk clip's pace against the shared walk's (RIGS `pace`) */
+  private pace = 1;
+  /** what standing and talking are for this one: half a crowd stands and talks in clips of their own ("Idle", "Talking" of
+      2026-12-23, idle_b and talk_b), so nobody moves in step with the one beside them */
+  private standAs = 'idle';
+  private talkAs = 'talk';
   private step: number;
   private under: THREE.AnimationAction | null = null;   // the idle pose mixed into a shortened walk
   private state = '';        // what is playing: a looping clip's name, or the key of a one-shot
@@ -273,9 +281,12 @@ export class Actor {
     this.step = RIGS[name].step ?? 1;
     this.guard = name === 'security' || name === 'security_thin';
     this.stride = (RIGS[name].height / CLIP_HEIGHT) * this.step;
+    this.pace = RIGS[name].pace ?? 1;
     this.lie = src.lie;
     this.mixer = new THREE.AnimationMixer(body);
     for (const clip of src.clips) this.clips.set(clip.name, clip);
+    if (!this.guard && this.clips.has('idle_b') && Math.random() < 0.5) this.standAs = 'idle_b';
+    if (this.clips.has('talk_b') && Math.random() < 0.5) this.talkAs = 'talk_b';
     if (this.step < 1) {
       // short steps: the walk at part weight over the standing pose (a copy of the idle clip, so it is its own action)
       const idle = src.clips.find((c) => c.name === 'idle');
@@ -346,9 +357,15 @@ export class Actor {
     return a;
   }
 
-  play(name: string, timeScale = 1, fade = 0.25): void {
+  /** the clip that plays for `name` here (standing and talking: this one's own) */
+  private own(name: string): string {
     if (!this.clips.has(name)) name = 'idle';
-    if (name === 'idle' && this.guard && this.clips.has('guard_stand')) name = 'guard_stand';
+    if (name === 'idle' && this.guard && this.clips.has('guard_stand')) return 'guard_stand';
+    return name === 'idle' ? this.standAs : name === 'talk' ? this.talkAs : name;
+  }
+
+  play(name: string, timeScale = 1, fade = 0.25): void {
+    name = this.own(name);
     if (this.state !== name) this.start(name, fade);
     this.state = name;
     if (this.current) this.current.timeScale = timeScale;
@@ -356,6 +373,7 @@ export class Actor {
 
   /** clip `name` held still at `time` s (a pose out of a clip: the arm out of a shooting clip, say) */
   holdAt(name: string, time: number, fade = 0.2): void {
+    name = this.own(name);
     this.play(name, 0, fade);
     if (this.current && this.state === name) this.current.time = Math.min(time, this.current.getClip().duration);
   }
@@ -390,7 +408,7 @@ export class Actor {
    */
   move(speed: number, idle = 'idle', walk = 'walk'): void {
     if (speed < 0.25) this.play(idle);
-    else if (speed < 2.6) this.play(this.clips.has(walk) ? walk : 'walk', speed / (WALK_SPEED * this.stride));
+    else if (speed < 2.6) this.play(this.clips.has(walk) ? walk : 'walk', speed / (WALK_SPEED * this.stride * (this.clips.has(walk) && walk !== 'walk' ? 1 : this.pace)));
     else this.play('run', speed / (RUN_SPEED * this.stride));
   }
 

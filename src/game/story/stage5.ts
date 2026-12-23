@@ -336,6 +336,8 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
 
   // =========================================================== mission 2: the fight
   let flying = false;
+  /** down on the road, groaning ("Laying Moaning", 2026-12-23), lying as the flight left him */
+  const groan = (p: Person): void => { if (p.actor.has('lie_moan')) p.hold('lie_moan', 0.9 + Math.random() * 0.2, 0.6); };
   const landing = (i: number): THREE.Vector3 => booth.at(i ? 2.3 : -2.2, i ? 3.3 : 2.9);
   const finish = async (i: number, first: boolean): Promise<void> => {
     flying = true;
@@ -346,14 +348,18 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
     d.timeScale = 0.32;
     booth.cut(false);
     d.shot({ pos: booth.at(side * -4.6, 0.4, 1.0), look: booth.at(side * 1.6, 5.2, 1.0), fov: 58 }, 0);
-    p.gesture('fall', `fly${i}${performance.now()}`, 999);
+    // "Flying Back Death" (2026-12-23): off his feet backward, legs over, down on his back; slowed so that he comes down
+    // where the throw does (its feet leave the ground 0.2 s in, it lands 0.73 s later)
+    const fly = p.actor.has('fly_back');
+    p.gesture(fly ? 'fly_back' : 'fall', `fly${i}${performance.now()}`, 999);
+    if (fly) p.actor.rate(0.77);
     // the katta out of his hand, on the floor
     k.held = false;
     k.g.position.set(x0, 0.03, z0);
     k.g.rotation.set(0, Math.random() * 6, Math.PI / 2);
     p.faceTowards(ring.me[0], ring.me[1]);
     await d.tween(0.95, (t) => {
-      p.position.set(x0 + (to.x - x0) * t, 4 * 0.85 * t * (1 - t), z0 + (to.z - z0) * t);
+      p.position.set(x0 + (to.x - x0) * t, 4 * (fly ? 0.45 : 0.85) * t * (1 - t), z0 + (to.z - z0) * t);   // (the clip rises too)
       if (t > 0.4) booth.shatter(7, side);
     });
     booth.shatter(7, side);
@@ -362,6 +368,7 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
     hooks.impact?.(to.x, to.z, 0.8, 6.5, 70);      // out on the road: whoever is passing there, whatever is parked there
     d.timeScale = 1;
     await d.wait(1.0);
+    groan(p);
     if (first) {
       // the market comes round him, and talks
       crowd.gather(to, outward, starts);
@@ -436,7 +443,7 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
   } else {
     // (a test start past the fight: the two of them on the road, the door broken)
     booth.shatter(0, -1); booth.shatter(0, 1);
-    men.forEach((p, i) => { const a = landing(i); p.place(a.x, a.z, booth.in); p.gesture('fall', `lie${i}`, 999); guns[i].held = false; guns[i].g.visible = false; });
+    men.forEach((p, i) => { const a = landing(i); p.place(a.x, a.z, booth.in); if (p.actor.has('lie_moan')) groan(p); else p.gesture('fall', `lie${i}`, 999); guns[i].held = false; guns[i].g.visible = false; });
     crowd.gather(landing(1), outward, starts, undefined, true);
     crowd.gather(landing(0), outward, starts, [1, 3, 5], true);
     if (bike) bike.put(park[0], park[1], roadH);

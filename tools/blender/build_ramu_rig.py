@@ -58,6 +58,24 @@ UNUSED = {'kp_fall_reach',    # clips that keep their travel: a man knocked out 
           # the Mixamo originals of kp_car_in / kp_car_out (mirrored in Katpootli for a right-hand drive: he gets in on the
           # car's right), and one not used yet
           'entering car', 'exiting car', 'treading water'}
+# the Mixamo clips of 2026-12-23 (the user's list of missing animations), copied in as kp_<name>.fbx: those played get a
+# name in the game and the characters that carry them (None: everyone, NPC: everyone but the three players); the rest wait
+# in the folder, not baked, until something plays them
+NPC = 'npc'
+NEW_CLIPS = {
+    'kp_idle_breathing': ('idle', None),          # "Breathing Idle": the standing idle (in place of the one keyed here)
+    'kp_idle_tilt': ('idle_b', NPC),             # "Idle" (tilt, standing): every other one of a crowd stands so (actors.ts)
+    'kp_talk_b': ('talk_b', NPC),               # "Talking": every other one of a crowd talks so
+    'kp_walk_female': ('walk', {'college_girl', 'aunty', 'anaya', 'bips'}),   # the women's walk (actors.ts: its pace)
+    'kp_flying_back': ('fly_back', {'uncle'}),   # "Flying Back Death": stage 5's gundas out through the ATM's glass
+    'kp_lie_moan': ('lie_moan', {'uncle'}),      # "Laying Moaning": and on the road after, groaning
+}
+NOT_YET = {'kp_' + n for n in (
+    'cpr', 'big_body_blow', 'blow_kiss', 'ladder_climb', 'driving', 'fall_pool', 'lie_female', 'floating', 'gather_objects',
+    'get_up_long', 'honk_horn', 'idle_plain', 'idle_shift', 'run_injured', 'jump_down_b', 'kiss', 'kneel_idle', 'lean',
+    'look_around_b', 'sit_pose_b', 'sit_pose_c', 'walk_old', 'opening', 'picking_up', 'walk_pistol', 'idle_rifle',
+    'right_hook', 'run_flip', 'forward_flip', 'running_jump', 'run_stairs', 'shake_hands', 'side_hit', 'wall_climb',
+    'greeting', 'phone_talk', 'throw_b', 'walk_briefcase', 'walk_shopping', 'writhe', 'walk_limp', 'idle_stretch')}
 # clips whose body turns as they go (from facing the door to facing the road): the whole clip turned about the vertical so
 # that it ends facing ahead, the way the game has him (the car's way)
 FACE_AHEAD_AT_END = {'car_in'}
@@ -901,14 +919,19 @@ def basis_for(pb, frame, to_ours):
 
 def import_mixamo_clips():
     import glob
-    files = sorted(f for f in glob.glob(os.path.join(ANIMS, '*.fbx')) if os.path.splitext(os.path.basename(f))[0].lower() not in UNUSED)
+    files = sorted(f for f in glob.glob(os.path.join(ANIMS, '*.fbx')) if os.path.splitext(os.path.basename(f))[0].lower() not in UNUSED | NOT_YET)
     if not files:
         print('RIG no Mixamo clips in', ANIMS, '(procedural clips only)')
         return
     ours_hips = arm.data.bones['mixamorig:Hips'].head_local.length
     sc = bpy.context.scene
     for f in files:
-        name = clip_name(os.path.splitext(os.path.basename(f))[0])
+        stem = os.path.splitext(os.path.basename(f))[0].lower()
+        name = clip_name(stem)
+        if stem in NEW_CLIPS:
+            name, who = NEW_CLIPS[stem]
+            if who == NPC and PLAYER or isinstance(who, set) and CHAR not in who:
+                continue
         if name in RAMU_ONLY and not PLAYER:
             continue
         if name in GUN_CLIPS and not ARMED:

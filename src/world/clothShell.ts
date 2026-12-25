@@ -7,6 +7,8 @@ import * as THREE from 'three';
              hem, and the arms to above the wrists
    maskOn    a cloth tied over the mouth and nose (stage 5's two men): a band right round the head, from under the chin
              to the bridge of the nose
+   bouncerOn his clothes for the pub's door (stage 5, part 3): a black shirt with full sleeves, black trousers to the
+             ankles, black shoes
 */
 
 /** `pick`: how far out (in the mesh's own units) a vertex of the shell stands, or < 0 if it is not of it */
@@ -136,6 +138,41 @@ export function kurtaOn(root: THREE.Object3D, color = '#cdc4aa'): THREE.SkinnedM
     const loose = THREE.MathUtils.smoothstep(1.02 - y, 0, 0.4);
     return (0.022 + 0.03 * loose) * u;
   }, mat, 10);
+}
+
+/** the bouncer's black: shirt (the trunk to the hips, the arms to the wrists), trousers (the hips to the ankles), shoes.
+ Returns the three as one group (show or hide it whole), or null before the body has loaded */
+export function bouncerOn(root: THREE.Object3D): THREE.Group | null {
+  const body = bodyOf(root);
+  if (!body) return null;
+  body.geometry.computeBoundingBox();
+  const H = body.geometry.boundingBox!.max.y - body.geometry.boundingBox!.min.y, y0 = body.geometry.boundingBox!.min.y;
+  const u = H / 1.72;
+  const cloth = (c: string, rough: number) => new THREE.MeshStandardMaterial({ color: '#ffffff', map: weave(c), roughness: rough, metalness: 0, side: THREE.DoubleSide });
+  const shirt = shell(body, (p, bone) => {
+    const y = (p.y - y0) / u, ax = Math.abs(p.x) / u;
+    if (/Head|Neck|Hand|Foot|Toe/.test(bone)) return -1;
+    if (/ForeArm|Arm/.test(bone) && ax > 0.2) return ax < 0.7 ? 0.024 * u : -1;             // full sleeves, to the wrists
+    if (/Leg/.test(bone)) return -1;
+    if (y < 0.96 || y > 1.46) return -1;
+    return (0.034 + 0.012 * THREE.MathUtils.smoothstep(1.2 - y, 0, 0.2)) * u;            // (loose, blousing over the belt)
+  }, cloth('#24262b', 0.92), 16);
+  const trousers = shell(body, (p, bone) => {
+    const y = (p.y - y0) / u;
+    if (!/Hips|Spine$|UpLeg|^(Left|Right)Leg/.test(bone)) return -1;
+    if (y < 0.075 || y > 1.0) return -1;
+    return (0.022 + 0.012 * THREE.MathUtils.smoothstep(y, 0.75, 0.95)) * u;                 // (fuller over the hips)
+  }, cloth('#1e1f23', 0.92), 10);
+  const shoes = shell(body, (p, bone) => {
+    if (!/Foot|Toe/.test(bone)) return -1;
+    const y = (p.y - y0) / u;
+    return y < 0.12 ? 0.012 * u : -1;
+  }, new THREE.MeshStandardMaterial({ color: '#0b0b0c', roughness: 0.35, metalness: 0.1 }), 2);
+  const g = new THREE.Group();
+  g.name = 'bouncer';
+  for (const m of [shirt, trousers, shoes]) if (m) g.add(m);
+  body.parent?.add(g);
+  return g;
 }
 
 /** a cloth tied over the mouth and nose */

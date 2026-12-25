@@ -150,6 +150,10 @@ export class Ramu {
   /** a gun in his hand (src/player/gun.ts): the punch key fires instead, and he faces where the camera looks while aiming
    or shooting */
   armed = false;
+  /** down in a crouch now (the crouch key held): low behind cover, under a gang's shots (src/game/daakus.ts) */
+  crouched = false;
+  /** a fight from cover (stage 4's tapri): aiming brings him up out of his crouch, letting go takes him down again */
+  upToAim = false;
   /** shots asked for (the punch key, armed) since the gun last took them */
   private shots = 0;
   /** seconds he keeps facing the aim after a shot (the gun lowered after) */
@@ -529,7 +533,8 @@ export class Ramu {
     if (this.jumpPhase === 1 && (this.stun > 0 || !this.enabled)) this.jumpPhase = 0;
     if (this.jumpPhase === 1 && this.jumpT >= WINDUP) this.takeOff();
     if (this.jumpPhase === 3 && this.jumpT > 0.5) this.jumpPhase = 0;
-    const crouching = this.enabled && (this.controls.held('crouch', this.keys) || this.touchCrouch);
+    const crouching = this.enabled && (this.controls.held('crouch', this.keys) || this.touchCrouch) && !(this.upToAim && this.aimingPose);
+    this.crouched = crouching;
     if (this.punchQueued && this.enabled && this.stun <= 0 && this.wake <= 0 && this.grounded && !this.punching && this.actions.punch) {
       this.punching = true;
       this.punchT = 0;

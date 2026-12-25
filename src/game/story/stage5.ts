@@ -9,6 +9,7 @@ import { buildEidgahRow } from '../../world/eidgahRow';
 import { findBone } from '../../world/handProp';
 import { Person } from '../../world/person';
 import { buildHome, HOME_DOOR } from '../../world/srinivasHome';
+import { ATM_PLACE } from '../../world/aryaNagarRoad';
 import type { MapData } from '../../world/types';
 import { Boxing, type Ring } from '../boxing';
 import type { Shot } from './cutcam';
@@ -30,9 +31,10 @@ import type { StoryBike, StoryHooks } from './stage1';
    mission 2    his fighting skill (src/game/boxing.ts): spit in the face of the one who takes aim; block each blow with
                 its own button, then hit back. Taught the first time each comes, then on his own. Both men down to
                 their last blow, each one's last sends him through the glass door on to the road
-   mission 3    home, the money to his wife
+   mission 3    on to work, at Atal Ghat: up the bazaar on his scooter, the man on the motorcycle after him; the ghat, the
+                pub by night and home are the stage's other parts (stage5c.ts)
  `from`: 0 the stage from its start; else a test start (src/game/stages.ts TEST_STARTS[5]): 2 mission 1, 3 at the ATM,
- 4 the fight, 5 mission 3.
+ 4 the fight, 5 mission 3 (6 and on: stage5c.ts).
 */
 
 const P = (x: number, z: number, y = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -83,7 +85,6 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
   // ---- the places
   const lane: [number, number] = [HOME_DOOR[0], HOME_DOOR[1] - 1.9];            // outside the red door
   const scooterAt: [number, number] = [HOME_DOOR[0] + 2.6, HOME_DOOR[1] - 2.0];
-  const front: [number, number] = [HOME_DOOR[0], HOME_DOOR[1] - 3.6];
   const park: [number, number] = [booth.park.x, booth.park.z];
   const roadH = booth.out + Math.PI / 2;                                         // (a vehicle's heading along the road past the booth)
   hooks.keepTrafficOff?.(scooterAt[0], scooterAt[1], 10);
@@ -515,57 +516,16 @@ export async function stage5(d: Director, ramu: Ramu, map: MapData, hooks: Story
   ramu.yaw = ramu.facing;
   d.cam.release(0.6);
 
-  // =========================================================== mission 3: home
-  wife.visible = true;
+  // =========================================================== mission 3: to work, at Atal Ghat (on along the bazaar, the way out
+  // to the river; the ghat itself is the stage's second part, stage5c.ts). The man on the motorcycle comes after him
   const trail = (dt: number): void => { const [hx, hz] = here(); tail.follow(hx, hz, dt, 16); };
   d.frame.add(trail);
-  await d.mission(3, 'm.s5.home', [
-    { at: () => (bike ? [bike.x, bike.z] : front), hint: 'm.s5.home.h1', done: () => !bike || bike.on },
-    { at: front, hint: 'm.s5.home.h2', done: () => near(front, 8) },
+  const away: [number, number] = [ATM_PLACE.c[0] + ATM_PLACE.t[0] * 88, ATM_PLACE.c[1] + ATM_PLACE.t[1] * 88];
+  await d.mission(3, 'm.s5.ghat', [
+    { at: () => (bike ? [bike.x, bike.z] : park), hint: 'm.s5.ghat.h1', done: () => !bike || bike.on },
+    { at: away, hint: 'm.s5.ghat.h2', done: () => near(away, 9) },
   ]);
-  await d.scene(async () => {
-    d.shot({ pos: P(HOME_DOOR[0] - 6, HOME_DOOR[1] - 8, 1.7), look: P(HOME_DOOR[0], HOME_DOOR[1], 1.4), fov: 44 }, 0);
-    let [ox, oz] = here();
-    if (bike?.on) {
-      const x0 = bike.x, z0 = bike.z, h0 = bike.heading, tx = front[0] + 2.6, tz = front[1] + 1.4, th = -Math.PI / 2;
-      await d.tween(1.1, (k) => { const e = 1 - (1 - k) * (1 - k); bike.put(x0 + (tx - x0) * e, z0 + (tz - z0) * e, h0 + Math.atan2(Math.sin(th - h0), Math.cos(th - h0)) * e); });
-      [ox, oz] = bike.off() ?? [tx - 1, tz];
-      ramu.standAt(ox, oz, 0);
-      await d.wait(0.3);
-    }
-    ramu.sitAt(ox, 0, oz, ramu.facing, 'idle');
-    wife.lookAt(ramu);
-    await walkMe(P(HOME_DOOR[0] + 0.15, HOME_DOOR[1] - 1.75), 0, 1.3);
-    ramu.faceTowards(wife.position.x, wife.position.z);
-    wife.faceTowards(ramu.position.x, ramu.position.z);
-    d.shot({ pos: P(HOME_DOOR[0] + 2.3, HOME_DOOR[1] - 2.9, 1.55), look: P(HOME_DOOR[0], HOME_DOOR[1] - 1.1, 1.3), fov: 40 }, 0);
-    ramu.gesture('give');
-    await d.say('srinivas', ramu.face, 'paise');
-    wife.gesture('take', 'money', 1.5);
-    d.shot(d.front(wife, { dist: 1.9, side: -0.5, drop: 0.12, fov: 36 }), 0);
-    await d.say('wife', wife.face, 'der');
-    d.shot({ pos: P(HOME_DOOR[0] - 1.7, HOME_DOOR[1] - 1.5, 1.5), look: P(HOME_DOOR[0] + 0.15, HOME_DOOR[1] - 1.75, 1.42), fov: 38 }, 0);
-    await d.say('srinivas', ramu.face, 'bheed');
-    // the man who came after him: a picture of the house, on his phone
-    d.frame.delete(trail);
-    // (he has stopped up the lane, where the door can be seen from)
-    { const tx = HOME_DOOR[0] - 6.5, tz = HOME_DOOR[1] - 7.5, l = Math.hypot(6.5, 7.5); tail.put(tx, tz, 6.5 / l, 7.5 / l); }
-    const th = new THREE.Vector3();
-    tail.headAt(th);
-    const sideV = new THREE.Vector3().crossVectors(tail.dir, new THREE.Vector3(0, 1, 0));
-    d.shot({ pos: th.clone().addScaledVector(tail.dir, 1.9).addScaledVector(sideV, 0.9).setY(th.y + 0.05), look: th.clone().setY(th.y - 0.05), fov: 38 }, 0);
-    tail.mode = 'shoot';
-    await d.wait(1.6);
-    d.shot({ pos: th.clone().addScaledVector(tail.dir, -1.3).addScaledVector(sideV, -0.55).setY(th.y + 0.25), look: P(HOME_DOOR[0], HOME_DOOR[1], 1.4), fov: 40 }, 0);
-    await d.wait(0.9);
-    if (!d.skipped) { beep(2600, 0.03); setTimeout(() => beep(1900, 0.05), 70); }
-    flash.position.copy(th).addScaledVector(tail.dir, 0.5);
-    flashT = 0.09;
-    await d.wait(1.5);
-    await d.fade(1, 1.2);
-  });
-  ramu.standUp(HOME_DOOR[0] + 0.15, HOME_DOOR[1] - 1.75, 0);
-  hooks.step(3);
-  await d.fade(0, 0.8);
-  await hooks.done('m.s5.home.done', true);
+  await d.fade(1, 0.9);
+  d.frame.delete(trail);
+  hooks.nextPart?.();
 }

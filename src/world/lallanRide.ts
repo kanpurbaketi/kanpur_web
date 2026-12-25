@@ -14,8 +14,10 @@ import type { MapData, P2 } from './types';
    Bips's house  on Ganges Club Lane, its south side, past the spokes: a cream bungalow behind its boundary wall, an
                  iron gate, a little lawn, a porch over the door
    the tapri     on the lane west of BS Park Lane (the one from the stadium's corner to Ganges Club Lane), its south
-                 side: a tin-roofed chai stall, a board ("Bhole Chai, vishva prasiddh"), its stove and kettle, two
-                 benches before it
+                 side: a tin-roofed chai stall, a board ("Bhole Chai, vishva prasiddh"), its stove and kettle on the
+                 counter, the chaiwala's room behind it (a door in its side), two benches before it. About the lane:
+                 two cars parked, a handcart, drums, a heap of bricks, a bit of broken wall, a transformer (stage 4's
+                 gang gets down behind them)
  Every name on them is made up. Built in every stage (the city's own now); stage4b.ts puts the people in them.
 */
 
@@ -39,6 +41,21 @@ const LOT_S0 = 2, LOT_S1 = 22, LOT_D0 = 5.6, LOT_D1 = 21.5, GATE_S0 = 7, GATE_S1
 const HOUSE_D1 = 30.5;
 const BIPS_S0 = -18, BIPS_S1 = 0, BIPS_D0 = 5.6, BIPS_D1 = 22, BIPS_GATE: [number, number] = [-10.6, -7.4], BIPS_MID = -9;
 const TAPRI_S0 = 40, TAPRI_S1 = 53, TAPRI_D0 = 4.4, TAPRI_D1 = 10;
+/** the stall: open at the back of its counter (the chaiwala's room), its walls and roof; along the lane s, across it d */
+const STALL_S0 = 45.0, STALL_S1 = 49.2, COUNTER_D0 = 7.4, COUNTER_D1 = 8.05, STALL_D1 = 9.9, COUNTER_H = 1.0, STALL_H = 2.3;
+/** its side door (in the wall toward the stadium): d from, to */
+const DOOR_D0 = 8.85, DOOR_D1 = 9.65;
+/** what stands about the lane by the tapri (stage 4's fight: the gang's cover, in sight of the counter; the house across
+ *  the lane comes out to d -2.3 .. -0.9 between s 40 and 55): s0, s1, d0, d1, height, what it is */
+const CLUTTER: { s0: number; s1: number; d0: number; d1: number; h: number; kind: 'wall' | 'cart' | 'drums' | 'bricks' | 'transformer' | 'maruti' | 'swift' }[] = [
+  { s0: 31.5, s1: 34.5, d0: -3.65, d1: -3.35, h: 1.2, kind: 'wall' },
+  { s0: 36.0, s1: 39.4, d0: -2.95, d1: -1.45, h: 1.4, kind: 'maruti' },
+  { s0: 41.0, s1: 43.2, d0: -0.2, d1: 0.8, h: 1.0, kind: 'cart' },
+  { s0: 51.6, s1: 53.2, d0: 0.4, d1: 1.1, h: 0.95, kind: 'drums' },
+  { s0: 54.6, s1: 57.0, d0: 1.2, d1: 2.2, h: 0.9, kind: 'bricks' },
+  { s0: 56.6, s1: 60.5, d0: -2.9, d1: -1.1, h: 1.45, kind: 'swift' },
+  { s0: 70.0, s1: 71.6, d0: -4.6, d1: -3.4, h: 1.7, kind: 'transformer' },
+];
 
 /** where the story stands its people and bikes */
 export const RIDE = {
@@ -65,9 +82,18 @@ export const RIDE = {
   tapri: {
     /** where a bike stands, the benches (a seat on each: x, z, the way they face), the chaiwala behind his counter */
     kerb: at(TL, 46.5, 2.0), kerbHeading: heading(TL.u),
-    seatL: at(TL, 44.6, 5.6), seatR: at(TL, 45.5, 5.6), face: heading([-TL.n[0], -TL.n[1]]),
+    seatL: at(TL, 42.75, 5.58), seatR: at(TL, 41.8, 5.58), face: heading([-TL.n[0], -TL.n[1]]),
     wala: at(TL, 47.2, 8.6), counter: at(TL, 47.2, 7.7),
     view: at(TL, 42, 2.2),
+    /** the other bench (the one who stares sits on it), the lane's middle before the tapri, along the lane */
+    seatFar: at(TL, 51.2, 5.58), lane: at(TL, 47, 0), along: TL.u, toLane: [-TL.n[0], -TL.n[1]] as P2,
+    /** behind the counter, down out of the shooting: Lallan, Bips, the chaiwala; the counter's top (m) */
+    hideL: at(TL, 46.9, 8.75), hideB: at(TL, 45.75, 9.35), hideW: at(TL, 48.55, 9.2), counterH: COUNTER_H,
+    /** the stall's side door, out of it (x, z) */
+    door: at(TL, STALL_S0 - 0.6, (DOOR_D0 + DOOR_D1) / 2),
+    /** what the gang gets down behind: each its middle and half its size along the lane (u) and across it (n) */
+    cover: CLUTTER.map((c) => ({ at: at(TL, (c.s0 + c.s1) / 2, (c.d0 + c.d1) / 2), hs: (c.s1 - c.s0) / 2, hd: (c.d1 - c.d0) / 2, h: c.h, kind: c.kind })),
+    u: TL.u, n: TL.n,
   },
 };
 
@@ -83,10 +109,11 @@ export function dressRide(map: MapData): void {
   map.buildings = map.buildings.filter((b) => !b.pts.some(([x, z]) => places(x, z, 0.5)));
 }
 
+const clutter = (x: number, z: number, pad: number): boolean => CLUTTER.some((c) => inRect(TL, x, z, c.s0, c.s1, c.d0, c.d1, pad));
 /** no street tree or pole on them (their crowns over the roofs, a pole through the shade) */
-export const rideKeepOff = (x: number, z: number): boolean => places(x, z, 2.5);
+export const rideKeepOff = (x: number, z: number): boolean => places(x, z, 2.5) || clutter(x, z, 1.2);
 /** kept clear for the story: their plots and the kerb before them (no vendor's cart, no stall) */
-export const rideClear = (x: number, z: number): boolean => places(x, z, 5.5);
+export const rideClear = (x: number, z: number): boolean => places(x, z, 5.5) || clutter(x, z, 2.5);
 /** their own ground (no weeds on the paving, the lawn) */
 export const rideGround = (x: number, z: number): boolean => places(x, z, 0);
 
@@ -280,12 +307,32 @@ export function buildRidePlaces(): RideBuild {
   // ================================================================ the chai tapri
   {
     const F = TL, toLane: P2 = [-F.n[0], -F.n[1]];
-    // the stall: a blue box on bricks, its counter out front, the tin roof over it and over the benches
-    blk(G, F, TAPRI_S0 + 5.2, TAPRI_S0 + 9, 8.0, 9.9, 0, 0.3, '#9a5a3c');
-    blk(G, F, TAPRI_S0 + 5.2, TAPRI_S0 + 9, 8.0, 9.9, 0.3, 2.3, '#3f6f9a');
-    blk(G, F, TAPRI_S0 + 5.0, TAPRI_S0 + 9.2, 7.45, 8.0, 0, 0.95, '#6a4a30');                  // the counter
-    blk(G, F, TAPRI_S0 + 4.95, TAPRI_S0 + 9.25, 7.4, 8.05, 0.95, 1.0, '#8a8a84');
-    solid(F, TAPRI_S0 + 5.0, TAPRI_S0 + 9.2, 7.4, 9.9, 2.3);
+    // the stall: blue tin walls on three sides, its counter out front, the chaiwala's room behind it (a door in its
+    // side), a roof; the tin shade over it and over the benches
+    const S0 = STALL_S0, S1 = STALL_S1, W = 0.14;
+    blk(G, F, S0 + W, S1 - W, COUNTER_D1, STALL_D1 - W, 0, 0.04, '#7d6a58');                     // the floor
+    blk(G, F, S0, S1, STALL_D1 - W, STALL_D1, 0, STALL_H, '#3f6f9a');                            // the back
+    blk(G, F, S1 - W, S1, COUNTER_D0, STALL_D1, 0, STALL_H, '#3f6f9a');                          // the far side
+    blk(G, F, S0, S0 + W, COUNTER_D0, DOOR_D0, 0, STALL_H, '#3f6f9a');                           // the near side, round its door
+    blk(G, F, S0, S0 + W, DOOR_D1, STALL_D1, 0, STALL_H, '#3f6f9a');
+    blk(G, F, S0, S0 + W, DOOR_D0, DOOR_D1, 2.0, STALL_H, '#3f6f9a');
+    blk(G, F, S0 - 0.05, S1 + 0.05, COUNTER_D0 - 0.05, STALL_D1 + 0.05, STALL_H, STALL_H + 0.06, '#5a6670');   // the roof
+    blk(G, F, S0 + W, S1 - W, COUNTER_D0 + 0.05, COUNTER_D1, 0, COUNTER_H - 0.05, '#6a4a30');     // the counter
+    blk(G, F, S0 + 0.05, S1 - 0.05, COUNTER_D0, COUNTER_D1 + 0.05, COUNTER_H - 0.05, COUNTER_H, '#8a8a84');
+    solid(F, S0, S1, COUNTER_D0, COUNTER_D1, COUNTER_H, 0);
+    solid(F, S0, S1, STALL_D1 - W - 0.04, STALL_D1, STALL_H);
+    solid(F, S1 - W - 0.04, S1, COUNTER_D0, STALL_D1, STALL_H);
+    solid(F, S0, S0 + W + 0.04, COUNTER_D0, DOOR_D0, STALL_H);
+    solid(F, S0, S0 + W + 0.04, DOOR_D1, STALL_D1, STALL_H);
+    // inside: a shelf on the back wall (tins, jars, packets of rusk), the gas cylinder, a crate, a stool
+    blk(G, F, S0 + 0.3, S1 - 0.3, STALL_D1 - 0.42, STALL_D1 - W, 1.35, 1.39, '#6a4a30');
+    for (let i = 0; i < 9; i++) {
+      const [x, z] = at(F, S0 + 0.5 + i * 0.4, STALL_D1 - 0.3);
+      if (i % 3 === 1) GM.cyl(x, 1.39, z, 0.07, 0.2, '#cfd8d8', 10); else GM.box(x, 1.5, z, 0.22, 0.22, 0.14, ['#d8a628', '#c8382a', '#e8e0c8'][i % 3], F.ry);
+    }
+    const [gx, gz] = at(F, S1 - 0.45, STALL_D1 - 0.45); GM.cyl(gx, 0.04, gz, 0.15, 0.62, '#b8261c', 14, 0.12);
+    const [rx, rz] = at(F, S1 - 0.5, COUNTER_D1 + 0.4); GM.box(rx, 0.22, rz, 0.45, 0.36, 0.35, '#a07a4a', F.ry);
+    const [tx, tz] = at(F, S0 + 1.4, STALL_D1 - 0.55); GM.cyl(tx, 0.04, tz, 0.16, 0.42, '#3a5a8a', 10);
     shade(F, TAPRI_S0 + 0.5, TAPRI_S1 - 0.5, 4.4, 10.1, 2.25, 2.6, tinTex('#8a7d6a'));
     // the stove on the counter, the big kettle on it, the glasses and kulhads, a jar of rusks
     const [kx, kz] = at(F, TAPRI_S0 + 6.1, 7.72);
@@ -314,6 +361,50 @@ export function buildRidePlaces(): RideBuild {
     const [cx, cz] = at(F, TAPRI_S1 - 0.6, 6.4); GM.box(cx, 0.2, cz, 0.5, 0.4, 0.4, '#a07a4a', F.ry);
     // a lamp on the shade's edge
     const [lx, lz] = at(F, TAPRI_S0 + 7.1, 5.0); GM.sphere(lx, 2.2, lz, 0.08, '#fff6d8');
+  }
+
+  // ================================================================ about the tapri's lane
+  // what a lane has standing about: a bit of broken wall, a handcart, crates, drums, a heap of bricks, a transformer
+  {
+    const F = TL;
+    for (const c of CLUTTER) {
+      const { s0, s1, d0, d1, h } = c, sm = (s0 + s1) / 2, dm = (d0 + d1) / 2;
+      solid(F, s0, s1, d0, d1, h, 0);
+      if (c.kind === 'wall') {
+        // plastered brick, broken off: a high bit and a low bit, bricks showing where it broke
+        blk(G, F, s0, sm + 0.4, d0, d1, 0, h, '#b8aa90');
+        blk(G, F, sm + 0.4, s1, d0, d1, 0, h * 0.72, '#b0a288');
+        for (let i = 0; i < 5; i++) blk(G, F, sm + 0.25 + i * 0.12, sm + 0.36 + i * 0.12, d0 - 0.01, d1 + 0.01, h * (0.72 + (4 - i) * 0.05), h * (0.78 + (4 - i) * 0.05), '#9a4a30');
+      } else if (c.kind === 'cart') {
+        // a wooden thela: its bed on two cycle wheels and a prop, sacks and a heap of onions on it
+        blk(G, F, s0, s1, d0, d1, 0.62, 0.7, '#8a6236');
+        blk(G, F, s0, s1, d0, d0 + 0.05, 0.7, 0.82, '#7a5530'); blk(G, F, s0, s1, d1 - 0.05, d1, 0.7, 0.82, '#7a5530');
+        for (const d of [d0 + 0.05, d1 - 0.05]) {
+          const [x, z] = at(F, sm, d);
+          GM.add(new THREE.TorusGeometry(0.3, 0.025, 6, 18), '#2a2a2a', new THREE.Matrix4().makeRotationY(Math.atan2(F.n[0], F.n[1])).setPosition(x, 0.32, z));
+        }
+        for (const s of [s0 + 0.1, s1 - 0.1]) { const [x, z] = at(F, s, dm); GM.cyl(x, 0, z, 0.03, 0.62, '#5d5a55', 6); }
+        for (let i = 0; i < 3; i++) { const [x, z] = at(F, s0 + 0.45 + i * 0.6, dm); G.sphere(x, 0.86, z, 0.26, ['#c9b48a', '#b8a078', '#cdb890'][i], 1.1, 0.7, 0.9); }
+        const [ox, oz] = at(F, s1 - 0.35, dm); G.sphere(ox, 0.78, oz, 0.22, '#8a3a4a', 1, 0.55, 1);
+      } else if (c.kind === 'maruti' || c.kind === 'swift') {
+        // a car left at the side of the lane, nose toward the bend
+        park(c.kind, F, sm, dm, F.u);
+      } else if (c.kind === 'drums') {
+        // two blue plastic drums, a third lying on its side
+        for (const s of [s0 + 0.4, s1 - 0.4]) { const [x, z] = at(F, s, dm); GM.cyl(x, 0, z, 0.3, h, '#2a5aa8', 16, 0.29); }
+      } else if (c.kind === 'bricks') {
+        // a heap of bricks for somebody's building, stacked at the back, tumbled at the front
+        blk(G, F, s0 + 0.1, s1 - 0.1, dm, d1, 0, h, '#a4553a');
+        blk(G, F, s0, s1, d0, dm, 0, h * 0.55, '#9a4c34');
+        for (let i = 0; i < 6; i++) { const [x, z] = at(F, s0 + 0.3 + i * 0.35, d0 - 0.15 - (i % 2) * 0.12); GM.box(x, 0.04, z, 0.22, 0.07, 0.1, '#a4553a', F.ry + i * 0.4); }
+      } else {
+        // the transformer on its brick plinth, its fins, the cables up out of it
+        blk(G, F, s0, s1, d0, d1, 0, 0.6, '#9a8a78');
+        blk(G, F, s0 + 0.25, s1 - 0.25, d0 + 0.2, d1 - 0.2, 0.6, h, '#5d6a62');
+        for (let i = 0; i < 5; i++) blk(GM, F, s0 + 0.35 + i * 0.22, s0 + 0.39 + i * 0.22, d0 + 0.1, d0 + 0.2, 0.7, h - 0.1, '#4d5a52');
+        for (const s of [s0 + 0.5, sm, s1 - 0.5]) { const [x, z] = at(F, s, dm); GM.cyl(x, h, z, 0.05, 0.3, '#c8c0b0', 8); }
+      }
+    }
   }
 
   // ---- built

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { partOf } from '../game/stages';
 
 /*
  Night-time support:
@@ -14,15 +15,17 @@ const q = new URLSearchParams(location.search);
 const STAGE2 = q.get('stage') === '2' || (!q.has('stage') && q.get('explore') === '2');
 /** stage 3 (Srinivas at Atal Ghat) plays in the evening, the sun just setting */
 const STAGE3 = q.get('stage') === '3' || (!q.has('stage') && q.get('explore') === '3');
+/** stage 5's part: 1 the ATM by day, 2 Atal Ghat from day into the evening (its sunset, as stage 3's), 3 the pub by night */
+const S5_PART = q.get('stage') !== '5' ? 0 : Math.max(Number(q.get('part')) || 1, partOf(5, q.has('debug') ? Number(q.get('from')) || 0 : 0));
 /** stage 4 (Lallan and Pappu at the ruined cinema) plays by day, in the morning */
-const STAGE4 = q.get('stage') === '4' || q.get('stage') === '5';   // (stage 5, Srinivas and the ATM, by day too)
+const STAGE4 = q.get('stage') === '4' || S5_PART === 1 || S5_PART === 2;   // (stage 5, Srinivas and the ATM, by day too; the ghat starts by day)
 export const NIGHT = q.get('time') !== 'day' && !STAGE2 && !STAGE3 && !STAGE4;
 /** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
 export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';
 export const nightUniform = { value: NIGHT ? 1 : 0 };
 /** stage 2 goes from day to night inside the stage (part 2): its night-time things are built too, and come up with the
  night's level (setNightLevel) instead of being there or not from the start */
-export const DUSK = STAGE2 || (STAGE3 && q.get('time') !== 'day');
+export const DUSK = STAGE2 || (STAGE3 && q.get('time') !== 'day') || (S5_PART === 2 && q.get('time') !== 'day');
 /** how far into the night (0 day, 0.5 dusk, 1 night): stage 3 held at sunset (0.5); stage 2's changes as it goes */
 export const nightLevel = { value: NIGHT ? 1 : STAGE3 && DUSK ? 0.5 : 0 };
 const levelListeners: ((k: number) => void)[] = [];

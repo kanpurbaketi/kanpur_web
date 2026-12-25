@@ -48,8 +48,8 @@ function wornChappal(): THREE.Group {
   return g;
 }
 
-/** his chappals: one under each foot, turned with it. Returns what to call every frame */
-export function wearChappals(ramu: Ramu, scene: THREE.Object3D): () => void {
+/** his chappals: one under each foot, turned with it (while `on` says so: not with the bouncer's shoes). Returns what to call every frame */
+export function wearChappals(ramu: Ramu, scene: THREE.Object3D, on: () => boolean = () => true): () => void {
   const pair = [wornChappal(), wornChappal()];
   for (const c of pair) { c.visible = false; scene.add(c); }
   let bones: [THREE.Object3D, THREE.Object3D][] | null = null;
@@ -58,6 +58,7 @@ export function wearChappals(ramu: Ramu, scene: THREE.Object3D): () => void {
   return () => {
     const sk = ramu.skeleton;
     if (!sk) return;
+    if (!on()) { for (const c of pair) c.visible = false; return; }
     if (!bones) {
       const b = ['Left', 'Right'].map((s) => [findBone(sk, `${s}Foot`), findBone(sk, `${s}ToeBase`)]);
       if (b.some((p) => !p[0] || !p[1])) return;

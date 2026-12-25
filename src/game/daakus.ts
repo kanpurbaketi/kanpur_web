@@ -100,6 +100,32 @@ interface Daaku {
   /** in a fight among cover (a story's gang, `Daakus.cover`): the place he is behind, going there, down behind it, or up
    *  and shooting; s left of it; how many times up from this place; how far down he is (0 up .. 1 crouched) */
   cov: [number, number] | null; covPhase: 'go' | 'duck' | 'peek'; covT: number; covN: number; duck: number;
+  /** the body he wears (how tall he stands); a katta's kick just after a shot (1 .. 0) */
+  rigName: RigName; kick: number;
+}
+
+/** a desi katta (stage 4's gang): its origin in the right fist, the barrel along +z; the muzzle */
+const KATTA_MUZZLE = new THREE.Vector3(0, 0.05, 0.2);
+/** the pistol clip held where the arm is out level (it raises, fires and lowers: stage2h.ts aimPose) */
+const PISTOL_AIM_T = 0.9;
+
+/** a desi katta, made here: a pipe of a barrel on a filed iron frame, the hammer, the trigger in its guard, a wooden grip
+ *  (origin in the fist, as the guns are, the barrel along +z) */
+function kattaModel(): THREE.Group {
+  const g = new THREE.Group();
+  const iron = new THREE.MeshStandardMaterial({ color: '#2b2a28', metalness: 0.75, roughness: 0.45 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#5a3820', roughness: 0.8 });
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0): void => {
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o);
+  };
+  add(new THREE.CylinderGeometry(0.011, 0.012, 0.15, 10).rotateX(Math.PI / 2), iron, 0, 0.05, 0.125);    // the barrel
+  add(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 10).rotateX(Math.PI / 2), iron, 0, 0.05, 0.06);     // its breech ring
+  add(new THREE.BoxGeometry(0.022, 0.04, 0.1), iron, 0, 0.042, 0.015);                                  // the frame
+  add(new THREE.BoxGeometry(0.008, 0.022, 0.012), iron, 0, 0.074, -0.03, -0.5);                         // the hammer
+  add(new THREE.TorusGeometry(0.014, 0.003, 4, 10, Math.PI).rotateY(Math.PI / 2), iron, 0, 0.022, 0.02, Math.PI); // the guard
+  add(new THREE.BoxGeometry(0.004, 0.016, 0.004), iron, 0, 0.016, 0.018, 0.3);                          // the trigger
+  add(new THREE.BoxGeometry(0.026, 0.095, 0.034), wood, 0, -0.005, -0.03, 0.32);                        // the grip
+  return g;
 }
 
 export class Daakus implements Targets {
@@ -141,6 +167,8 @@ export class Daakus implements Targets {
    * straight at him: `rush`), and shoot from as far as they see him
    */
   hunt = false;
+  /** a katta each, not the TOZ (a story's gang off the street: stage 4's): aimed out at arm's length */
+  private katta = false;
   private gunScene: THREE.Object3D | null = null;
 
   private constructor(private world: CollisionWorld, private ramu: Ramu) {}
@@ -181,17 +209,22 @@ export class Daakus implements Targets {
    * A story's gang (stage 2's venue): men at the places given (`y`: up on something, the stage; `stay`: keeps his place),
    * awake from the start, no ambush and no waves. Their index in `men` is their index in `places`.
    */
-  static async placed(world: CollisionWorld, ramu: Ramu, places: { x: number; z: number; heading: number; y?: number; stay?: boolean; leader?: boolean; rush?: boolean }[]): Promise<Daakus> {
+  static async placed(world: CollisionWorld, ramu: Ramu, places: { x: number; z: number; heading: number; y?: number; stay?: boolean; leader?: boolean; rush?: boolean; look?: string }[],
+    opts: { rig?: RigName; katta?: boolean } = {}): Promise<Daakus> {
     const g = new Daakus(world, ramu);
-    const nBoss = places.filter((p) => p.leader).length;
-    const [men, boss, gunScene] = await Promise.all([makeActors(DAAKU_RIG, places.length - nBoss), nBoss ? makeActors(LEADER_RIG, nBoss) : Promise.resolve([]),
-      gltfLoader().loadAsync('models/toz.glb').then((x) => x.scene)]);
+    g.katta = !!opts.katta;
+    // (another body for all of them: each in his own look, the leader too)
+    const own = opts.rig ? makeActors(opts.rig, places.length, false, places.some((p) => p.look) ? places.map((p) => p.look ?? '') : undefined) : null;
+    const nBoss = own ? 0 : places.filter((p) => p.leader).length;
+    const [men, boss, gunScene] = await Promise.all([own ?? makeActors(DAAKU_RIG, places.length - nBoss), nBoss ? makeActors(LEADER_RIG, nBoss) : Promise.resolve([]),
+      g.katta ? Promise.resolve(kattaModel()) : gltfLoader().loadAsync('models/toz.glb').then((x) => x.scene)]);
     g.gunScene = gunScene;
     g.awake = true;
     g.endless = false;
     let mi = 0, bi = 0;
     for (const p of places) {
-      const d = g.man(p.leader ? boss[bi++] : men[mi++], p.x, p.z, p.heading, !!p.leader, false, 1);
+      const d = g.man(p.leader && !own ? boss[bi++] : men[mi++], p.x, p.z, p.heading, !!p.leader, false, 1);
+      d.rigName = opts.rig ?? (p.leader ? LEADER_RIG : DAAKU_RIG);
       if (p.y !== undefined) d.y = p.y;
       d.stay = !!p.stay;
       d.rush = !!p.rush;
@@ -230,6 +263,7 @@ export class Daakus implements Targets {
       hits: 0, out: false, fwd: false, sweep: false, kvx: 0, kvz: 0, key: 0, shots: 0, aimFace: null, edits: [],
       wave, hunter: wave > 1, ringA: 0, stuckT: 0, gone: false, detour: [x, z], detourT: 0, side: 1,
       cov: null, covPhase: 'go', covT: 0, covN: 0, duck: 0,
+      rigName: leader ? LEADER_RIG : DAAKU_RIG, kick: 0,
     };
   }
 
@@ -336,7 +370,7 @@ export class Daakus implements Targets {
   calm(): void { for (const d of this.men) { d.alert = 0; d.sees = false; } }
 
   update(dt: number): void {
-    const R = this.ramu.position, chestY = R.y + 1.3;
+    const R = this.ramu.position, chestY = this.chestY();
     if (this.nextWaveT > 0 && (this.nextWaveT -= dt) <= 0) void this.spawnWave();
     for (const d of this.men) {
       if (d.gone) continue;
@@ -364,6 +398,7 @@ export class Daakus implements Targets {
         else if (!d.sees) d.seen = this.goal(d);
       }
       d.flinch = Math.max(0, d.flinch - dt);
+      d.kick = Math.max(0, d.kick - dt * 7);
 
       let speed = 0, aiming = false, face = d.heading;
       const covering = this.cover.length > 0 && d.alert > 0 && !d.onStage && !d.stay && !d.hunter && !d.rush;
@@ -421,6 +456,7 @@ export class Daakus implements Targets {
 
       // the body
       if (d.flinch > 0) d.a.once('hit2', 'hit' + d.key, 1.4);
+      else if (aiming && this.katta) d.a.holdAt('shotting_pistol', PISTOL_AIM_T, 0.15);   // the arm out at him (the kick: the gun's own)
       else if (aiming) d.a.once('rifle_fire', 'rifle' + d.shots, 1, 0.15);   // up to the shoulder, then held; a shot: the kick again
       else if (d.duck > 0.5 && speed === 0) d.a.play('crouch', 1, 0.2);         // down behind the chairs
       else d.a.move(speed);
@@ -432,7 +468,7 @@ export class Daakus implements Targets {
         if (d.aimW > 0.05) this.aimChest(d, R.x, chestY, R.z); else d.aimFace = null;
         // the fingers closed on the gun: the right round the stock's wrist, the left (aimed) cradling the fore-end
         this.edit(d, /RightHand(Index|Middle|Ring|Pinky|Thumb)\d$/, () => d.rig.grip('Right', 1));
-        if (d.aimW > 0.05) this.edit(d, /LeftHand(Index|Middle|Ring|Pinky|Thumb)\d$/, () => d.rig.grip('Left', 0.75 * d.aimW));
+        if (d.aimW > 0.05 && !this.katta) this.edit(d, /LeftHand(Index|Middle|Ring|Pinky|Thumb)\d$/, () => d.rig.grip('Left', 0.75 * d.aimW));
       } else for (const e of d.edits) e.bone.quaternion.copy(e.now);   // not posed this frame: as changed last time
       this.hold(d, R.x, chestY, R.z);
     }
@@ -512,7 +548,10 @@ export class Daakus implements Targets {
 
   // ---- inside ----
 
-  private tall(d: Daaku): number { return rigHeight(d.leader ? LEADER_RIG : DAAKU_RIG) * (d.a.root.children[0]?.scale.y ?? 1); }
+  private tall(d: Daaku): number { return rigHeight(d.rigName) * (d.a.root.children[0]?.scale.y ?? 1); }
+
+  /** where they shoot at: his chest, standing or down in a crouch */
+  private chestY(): number { return this.ramu.position.y + (this.ramu.crouched ? 0.78 : 1.3); }
 
   /** a man fighting from cover: the way there, down behind it, up to shoot; `d3` how far Ramu is */
   private takeCover(d: Daaku, dt: number, d3: number): { speed: number; aiming: boolean; face: number } {
@@ -609,9 +648,11 @@ export class Daakus implements Targets {
    * update); up and down, his chest tilts (at most MAX_TILT): a spine twisted all the way round folds him over.
    */
   private aimChest(d: Daaku, tx: number, ty: number, tz: number): void {
-    if (!d.hand || !d.left || !d.spine) return;
+    if (!d.hand || !d.left || !d.spine || (this.katta && !d.arm)) return;
     d.a.root.updateMatrixWorld(true);
-    const fist = d.hand.getWorldPosition(new THREE.Vector3()), hands = this.leftGrip(d, new THREE.Vector3()).sub(fist);
+    // (a katta: the arm, shoulder to fist, is what points)
+    const fist = (this.katta ? d.arm! : d.hand).getWorldPosition(new THREE.Vector3());
+    const hands = (this.katta ? d.hand.getWorldPosition(new THREE.Vector3()) : this.leftGrip(d, new THREE.Vector3())).sub(fist);
     const want = new THREE.Vector3(tx, ty, tz).sub(fist);
     // the barrels' heading relative to his, now: the heading that would put them on Ramu
     const rel = wrap(Math.atan2(hands.x, hands.z) - d.heading);
@@ -657,6 +698,17 @@ export class Daakus implements Targets {
     if (!d.gun.visible || !d.hand) return;
     const f = gunInFist(d.rig, d.hand, d.index);
     if (!f) return;
+    if (this.katta) {
+      // in the fist as the hand holds it; aimed, onto him, and up a little with each shot's kick
+      const fwd = f.fwd.clone();
+      if (d.aimW > 0.01) fwd.lerp(new THREE.Vector3(tx, ty, tz).sub(f.fist).normalize(), d.aimW).normalize();
+      const up = f.up.clone().addScaledVector(fwd, -f.up.dot(fwd)).normalize();
+      if (d.kick > 0) { fwd.addScaledVector(up, d.kick * 0.45).normalize(); up.addScaledVector(fwd, -up.dot(fwd)).normalize(); }
+      _m.makeBasis(new THREE.Vector3().crossVectors(up, fwd), up, fwd);
+      d.gun.position.copy(f.fist);
+      d.gun.quaternion.setFromRotationMatrix(_m);
+      return;
+    }
     const ahead = new THREE.Vector3(-Math.sin(d.heading), 0, -Math.cos(d.heading));
     let fwd = ahead.clone().multiplyScalar(Math.cos(CARRY_DIP)).addScaledVector(UP, -Math.sin(CARRY_DIP));
     if (d.aimW > 0.01 && d.left) {
@@ -673,9 +725,10 @@ export class Daakus implements Targets {
   /** a shot at Ramu: a hit more often near (and from the leader), less when he runs; a miss goes past him */
   private fire(d: Daaku, dist: number, force?: boolean): void {
     d.gun.updateMatrixWorld(true);
-    const muzzle = d.gun.localToWorld(TOZ_MUZZLE.clone());
+    const muzzle = d.gun.localToWorld((this.katta ? KATTA_MUZZLE : TOZ_MUZZLE).clone());
     d.shots++;
-    const R = this.ramu.position, chest = new THREE.Vector3(R.x, R.y + 1.3, R.z);
+    d.kick = 1;
+    const R = this.ramu.position, chest = new THREE.Vector3(R.x, this.chestY(), R.z);
     let p = Math.max(0.1, Math.min(0.7, 0.78 - dist * 0.017));
     if (this.ramu.speed > 3) p *= 0.55;
     if (d.leader) p *= 1.15;

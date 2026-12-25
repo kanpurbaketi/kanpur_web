@@ -31,9 +31,10 @@ const BUILT: Record<number, Omit<Stage, 'n'>> = {
   3: { built: true, area: 'atal_ghat', parts: ['atal_ghat', 'harsh_nagar'], player: 'srinivas', lead: 'srinivas', steps: 3 },
   // stage 4: Lallan and Pappu at the ruined cinema (src/game/story/stage4.ts): Harsh Nagar by day, the pistol, the bullets he can curve;
   // then Bips (stage4b.ts): a stolen Bullet, the police, the chai, the ride home
-  4: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'lallan', steps: 9 },
-  // stage 5: Srinivas and the ATM (src/game/story/stage5.ts): Harsh Nagar and Arya Nagar by day, the two thieves, his fist fight
-  5: { built: true, area: 'harsh_nagar', player: 'srinivas', lead: 'srinivas', steps: 3 },
+  4: { built: true, area: 'harsh_nagar', player: 'adult', lead: 'lallan', steps: 10 },
+  // stage 5: Srinivas and the ATM (src/game/story/stage5.ts): Harsh Nagar and Arya Nagar by day, the two thieves, his fist fight;
+  // then his day's work (stage5c.ts): lifeguard at Atal Ghat into the evening (part 2), bouncer at a pub by night (part 3), home
+  5: { built: true, area: 'harsh_nagar', parts: ['harsh_nagar', 'atal_ghat', 'harsh_nagar'], player: 'srinivas', lead: 'srinivas', steps: 6 },
 };
 
 export const STAGES: Stage[] = Array.from({ length: STAGE_COUNT }, (_, i) => ({ n: i + 1, ...(BUILT[i + 1] ?? { built: false }) }));
@@ -42,8 +43,12 @@ export const stage = (n: number): Stage | undefined => STAGES.find((s) => s.n ==
 
 /** the area a stage's part plays in (part 1: its own) */
 export const partArea = (s: Stage, part: number): string | undefined => s.parts?.[part - 1] ?? s.area;
-/** the part a test start (from) begins in (stage 3: from 8, home, is part 2) */
-export const partOf = (n: number, from: number): number => (n === 3 && from >= 8 ? 2 : 1);
+/** the part a test start (from) begins in (stage 3: from 8, home, is part 2; stage 5: from 6 the ghat, part 2, from 7 the pub, part 3) */
+export const partOf = (n: number, from: number): number => (n === 3 && from >= 8 ? 2 : n === 5 && from >= 7 ? 3 : n === 5 && from === 6 ? 2 : 1);
+/** the test start a part begins at (the page sent on to it in a test keeps being a test) */
+export const partFrom = (n: number, part: number): number => (n === 3 ? 8 : n === 5 ? (part === 2 ? 6 : 7) : 1);
+/** the stages played in more than one part (?part=N) */
+export const MULTI_PART = new Set([3, 5]);
 
 /**
  The Testing menu (development only): where a stage can be started, by mission. `from` goes in the URL (?debug&stage=
@@ -61,6 +66,8 @@ export const TEST_STARTS: Record<number, TestStart[]> = {
     { from: 1, n: 1, key: 'm.s2.paan' }, { from: 2, n: 2, key: 'm.s2.park' }, { from: 3, n: 3, key: 'm.s2.power' }, { from: 4, n: 3, key: 'm.s2.gate' }, { from: 5, n: 3, key: 'm.s2.bips' }, { from: 6, n: 4, key: 'm.s2.barrier' }, { from: 7, n: 5, key: 'm.s2.gen2' }, { from: 8, n: 6, key: 'm.s2.save' }, { from: 9, n: 6, key: 'm.s2.arch' }, { from: 10, n: 7, key: 'm.s2.chase' }, { from: 11, n: 8, key: 'm.s2.stadium' }, { from: 12, n: 9, key: 'm.s2.pa' }, { from: 13, n: 9, key: 'm.s2.end' },
   ],
   3: [{ from: 1, n: 1, key: 'm.s3.kid', sub: 'test.s3.opening' }, { from: 2, n: 1, key: 'm.s3.kid' }, { from: 3, n: 2, key: 'm.s3.ride' }, { from: 4, n: 2, key: 'm.s3.ride', sub: 'test.s3.barrier' }, { from: 5, n: 2, key: 'm.s3.ride', sub: 'test.s3.sickle' }, { from: 6, n: 2, key: 'm.s3.ride', sub: 'test.s3.ramp' }, { from: 7, n: 2, key: 'm.s3.ride', sub: 'test.s3.thana' }, { from: 8, n: 3, key: 'm.s3.home' }],
-  4: [{ from: 1, n: 1, key: 'm.s4.stadium', sub: 'test.s4.opening' }, { from: 2, n: 1, key: 'm.s4.stadium' }, { from: 3, n: 2, key: 'm.s4.cinema' }, { from: 4, n: 3, key: 'm.s4.practice' }, { from: 5, n: 3, key: 'm.s4.practice', sub: 'test.s4.moving' }, { from: 6, n: 3, key: 'm.s4.practice', sub: 'test.s4.thrown' }, { from: 7, n: 4, key: 'm.s4.curve' }, { from: 8, n: 5, key: 'm.s4.home' }, { from: 9, n: 6, key: 'm.s4.steal' }, { from: 10, n: 7, key: 'm.s4.bips' }, { from: 11, n: 8, key: 'm.s4.chase' }, { from: 12, n: 8, key: 'm.s4.chase', sub: 'test.s4.chai' }, { from: 13, n: 9, key: 'm.s4.trip' }],
-  5: [{ from: 1, n: 1, key: 'm.s5.atm', sub: 'test.s5.opening' }, { from: 2, n: 1, key: 'm.s5.atm' }, { from: 3, n: 1, key: 'm.s5.atm', sub: 'test.s5.inside' }, { from: 4, n: 2, key: 'm.s5.fight' }, { from: 5, n: 3, key: 'm.s5.home' }],
+  4: [{ from: 1, n: 1, key: 'm.s4.stadium', sub: 'test.s4.opening' }, { from: 2, n: 1, key: 'm.s4.stadium' }, { from: 3, n: 2, key: 'm.s4.cinema' }, { from: 4, n: 3, key: 'm.s4.practice' }, { from: 5, n: 3, key: 'm.s4.practice', sub: 'test.s4.moving' }, { from: 6, n: 3, key: 'm.s4.practice', sub: 'test.s4.thrown' }, { from: 7, n: 4, key: 'm.s4.curve' }, { from: 8, n: 5, key: 'm.s4.home' }, { from: 9, n: 6, key: 'm.s4.steal' }, { from: 10, n: 7, key: 'm.s4.bips' }, { from: 11, n: 8, key: 'm.s4.chase' }, { from: 12, n: 8, key: 'm.s4.chase', sub: 'test.s4.chai' }, { from: 13, n: 9, key: 'm.s4.gang', sub: 'test.s4.gang' }, { from: 14, n: 10, key: 'm.s4.trip' }],
+  5: [{ from: 1, n: 1, key: 'm.s5.atm', sub: 'test.s5.opening' }, { from: 2, n: 1, key: 'm.s5.atm' }, { from: 3, n: 1, key: 'm.s5.atm', sub: 'test.s5.inside' }, { from: 4, n: 2, key: 'm.s5.fight' }, { from: 5, n: 3, key: 'm.s5.ghat' },
+    { from: 6, n: 3, key: 'm.s5.ghat', sub: 'test.s5.ghat' }, { from: 7, n: 4, key: 'm.s5.door', sub: 'test.s5.pub' }, { from: 8, n: 4, key: 'm.s5.door' }, { from: 9, n: 5, key: 'm.s5.gang' },
+    { from: 10, n: 6, key: 'm.s5.home' }],
 };

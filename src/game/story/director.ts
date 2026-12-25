@@ -23,7 +23,7 @@ import { phoneVoice } from './phone';
  people end up, what is set) still happens. update(dt) runs every frame after Ramu's, while the game is not paused.
 */
 
-export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'lallan' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali' | 'daaku' | 'srinivas' | 'friend' | 'kid' | 'constable' | 'pappu' | 'pappu_phone' | 'wife' | 'chor1' | 'chor2' | 'goon' | 'crowd' | 'tail' | 'tail_phone' | 'boss' | 'reporter' | 'bips_phone' | 'owner' | 'owner_son' | 'chaiwala' | 'police';
+export type Who = 'ramu' | 'keeper' | 'guard' | 'kumar' | 'poet' | 'anchor' | 'audience' | 'customer' | 'girl' | 'operator' | 'lallan' | 'pa' | 'woman' | 'paanwala' | 'pa_live' | 'bips' | 'sharma' | 'bahubali' | 'daaku' | 'srinivas' | 'friend' | 'kid' | 'constable' | 'pappu' | 'pappu_phone' | 'wife' | 'chor1' | 'chor2' | 'goon' | 'crowd' | 'tail' | 'tail_phone' | 'boss' | 'reporter' | 'bips_phone' | 'owner' | 'owner_son' | 'chaiwala' | 'police' | 'launda' | 'manager' | 'guest' | 'rais' | 'gang';
 /** heard through a phone (their recordings filtered as a phone line) */
 const ON_PHONE = new Set<Who>(['pa', 'pappu_phone', 'bips_phone']);
 

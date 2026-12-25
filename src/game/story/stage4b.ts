@@ -4,6 +4,7 @@ import type { Ramu } from '../../player/ramu';
 import { Rider, type RidePose } from '../../player/rider';
 import { makeActors } from '../../world/actors';
 import { gltfLoader } from '../../world/gltf';
+import { isTouch } from '../../ui/mobile';
 import { HandProp } from '../../world/handProp';
 import { RIDE } from '../../world/lallanRide';
 import { SISAMAU } from '../../world/sisamauBazar';
@@ -11,9 +12,10 @@ import { Person } from '../../world/person';
 import { canvasTex } from '../../world/srinivasHome';
 import { cloneCar, loadPBR, loadWheels } from '../../world/vehicleModels';
 import { Brawler, Fists } from '../brawl';
+import { Daakus } from '../daakus';
 import type { Director } from './director';
 import { audio, playSfx } from './sfx';
-import type { StoryBike, StoryHooks } from './stage1';
+import type { Combat, StoryBike, StoryHooks } from './stage1';
 
 /*
  Stage 4, after the shooting (the user's script, 2026-12-22): Bips rings on the way back (stage4.ts: the call, Pappu sent
@@ -25,11 +27,17 @@ import type { StoryBike, StoryHooks } from './stage1';
               in behind them
    mission 8  lose the van: it follows the way he goes (his trail), fast on the wide roads, slow round corners and in the
               lanes; out of its sight long enough and far enough ahead, it has lost him; too close, it has him (again from
-              her gate). Then the chai at Bhole Chai: "Yahan ki chai vishva prasiddh hai." "Accha."
-   mission 9  the chai was special: everything slow and swimming, the shouts in the street slow and echoing (the trip:
+              her gate). Then the chai at Bhole Chai (the user's script of 2026-12-24): while they wait, a lad on the other
+              bench stares at Bips till she is uneasy; Lallan goes over and slaps him, and he runs off shouting. The chai:
+              "Yahan ki chai vishva prasiddh hai." "Accha." As Lallan puts his kulhad down a bullet smashes it: the lad is
+              back with five friends ("Ladki ke saamne bada dada ban raha tha..."), each with a desi katta, getting down
+              behind what stands about the lane. Lallan and Bips get down behind the counter: "Aap bahar mat aaiyega..."
+   mission 9  the gang, with the chai in him (the trip coming on): he stays down behind the counter (crouch), comes up to
+              shoot (aim), the six behind the cart, the crates, the drums, the bricks (daakus.ts with a katta each)
+   mission 10 the chai was special: everything slow and swimming, the shouts in the street slow and echoing (the trip:
               main.ts's pass, the sounds here). Bips home; a kiss on his cheek
  `from` (a test start, stages.ts TEST_STARTS[4]): 9 mission 6; 10 on the Bullet out of the parking; 11 at Bips's gate,
- her on behind (the van comes); 12 at the tapri; 13 the ride home through the trip.
+ her on behind (the van comes); 12 at the tapri; 13 behind the counter, the gang out there; 14 the ride home through the trip.
 */
 
 const P = (x: number, z: number, y = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -38,13 +46,16 @@ const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (x: number): number => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
 /** a person's heading (facing (-sin, -cos)) to look along v */
 const ryAlong = (vx: number, vz: number): number => Math.atan2(-vx, -vz);
-/** the sitting clips sit a quarter turn round from the heading they are given (stage5b.ts BOSS_RY) */
-const SIT_TURN = Math.PI / 2;
 
 /** the police: how close is caught (m along his way, and straight), how far ahead and how long out of sight is lost */
 const CAUGHT_TRAIL = 7, CAUGHT_NEAR = 5, LOST_UNSEEN = 5, LOST_GAP = 45, LOST_FAR = 170;
 /** where the van starts behind him (m along the lane toward the junction) */
 const VAN_BEHIND = 42;
+/** the gang at the tapri: the lad who stared first (his look on the bench too), his five friends; where they come from
+ *  (m along the lane past the tapri: where he ran off to) */
+const GANG_LOOKS = ['college_boy_c', 'college_boy_b', 'college_boy_d', 'college_boy_f', 'college_boy_h', 'college_boy_i'];
+/** how far their bullets hurt (the daakus' TOZ hurts this much more), the grace before they first shoot (s) */
+const GANG_DMG = 0.5, GANG_GRACE = 2.5;
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _x = new THREE.Vector3(1, 0, 0);
 
@@ -472,7 +483,7 @@ export async function stage4Ride(d: Director, ramu: Ramu, hooks: StoryHooks, sce
   const L = RIDE.lot, B = RIDE.bips, T = RIDE.tapri;
   hooks.keepTrafficOff?.(L.middle[0], L.middle[1], 16);
   hooks.keepTrafficOff?.(B.kerb[0], B.kerb[1], 10);
-  hooks.keepTrafficOff?.(T.kerb[0], T.kerb[1], 9);
+  hooks.keepTrafficOff?.(T.lane[0] + T.along[0] * 4, T.lane[1] + T.along[1] * 4, 24);   // (the tapri, the cars parked by it)
 
   // ---- the black Bullet, locked, in its bay
   const bike: StoryBike | null = hooks.bike?.(L.bike[0], L.bike[1], L.bikeHeading, 'enfield_black') ?? null;
@@ -489,14 +500,17 @@ export async function stage4Ride(d: Director, ramu: Ramu, hooks: StoryHooks, sce
   const leftOf = (h: number): [number, number] => [Math.cos(h), -Math.sin(h)];
 
   // ---- the people: the owner and his son; Bips; the chaiwala
-  const [[fa], [so], [bi], [cw]] = await Promise.all([
+  const [[fa], [so], [bi], [cw], [lb]] = await Promise.all([
     makeActors('uncle', 1, false, ['uncle_d']), makeActors('boy', 1, false, ['college_boy_g']), makeActors('bips', 1), makeActors('uncle', 1, false, ['uncle_g']),
+    makeActors('boy', 1, false, [GANG_LOOKS[0]]),
   ]);
   const father = new Person(fa, L.door[0], 0, L.door[1], 0), son = new Person(so, L.door[0], 0, L.door[1], 0);
   const bips = new Person(bi, B.door[0], 0, B.door[1], 0), wala = new Person(cw, T.wala[0], 0, T.wala[1], 0);
-  for (const p of [father, son, bips, wala]) { scene.add(p.actor.root); p.talkClip = 'talk'; }
+  const launda = new Person(lb, T.seatFar[0], 0, T.seatFar[1], 0);          // (the lad on the other bench)
+  for (const p of [father, son, bips, wala, launda]) { scene.add(p.actor.root); p.talkClip = 'talk'; }
   father.visible = son.visible = false;
   bips.visible = false;
+  launda.visible = false;
   wala.faceTowards(T.kerb[0], T.kerb[1]);
   const fam = [new Brawler(father, 3, ramu, (n) => hooks.hurt?.(n), 7), new Brawler(son, 4, ramu, (n) => hooks.hurt?.(n), 8)];
   const fists = new Fists(ramu, fam, () => void playSfx('punch', 1));
@@ -507,12 +521,13 @@ export async function stage4Ride(d: Director, ramu: Ramu, hooks: StoryHooks, sce
     bips.update(dt);
     pill.update(dt);
     wala.update(dt);
+    if (launda.visible) launda.update(dt);
   });
 
   // ---- the van, the trip
   const van = await PoliceVan.make(scene);
   const trip = new TripSound();
-  if (import.meta.env.DEV) Object.assign(window, { __s4b: { bike, father, son, bips, fam, pill, van, RIDE, wala } });
+  if (import.meta.env.DEV) Object.assign(window, { __s4b: { bike, father, son, bips, fam, pill, van, RIDE, wala, gang: () => gang } });
   let tripK = 0, tripTo = 0, tripWas = false;
   d.frame.add((dt) => {
     if (tripK !== tripTo) tripK += Math.sign(tripTo - tripK) * Math.min(Math.abs(tripTo - tripK), dt / 3.5);
@@ -726,44 +741,300 @@ export async function stage4Ride(d: Director, ramu: Ramu, hooks: StoryHooks, sce
   const inHands = (): void => { for (const h of held) if (h.held) h.update(); };
   d.frame.add(inHands);
   const sitRy = ryAlong(Math.sin(T.face), Math.cos(T.face));            // (facing the lane)
+  const [tlx, tlz] = T.toLane;
+
+  // ---- the gang: the lad and his five friends, each behind something in the lane, a katta each (daakus.ts)
+  let combat: Combat | null = null;
+  const arms = (): Combat => {
+    if (!combat) {
+      combat = hooks.combat!();
+      void combat.gun.useModel('beretta');
+      combat.gun.ammo = null;
+    }
+    return combat;
+  };
+  /** where a man gets down behind each thing (out of its far side from the counter), and where he first stands (the
+   *  lane's middle before it); the lad behind the drums, past the tapri, the way he ran */
+  const behind: [number, number][] = T.cover.map((c) => {
+    let dx = c.at[0] - T.counter[0], dz = c.at[1] - T.counter[1];
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const ext = Math.abs(dx * T.u[0] + dz * T.u[1]) * c.hs + Math.abs(dx * T.n[0] + dz * T.n[1]) * c.hd;
+    return [c.at[0] + dx * (ext + 0.55), c.at[1] + dz * (ext + 0.55)];
+  });
+  // (the lad first, behind the drums: the leader, three bullets; the transformer far down the lane is somewhere to run to)
+  const drums = T.cover.findIndex((c) => c.kind === 'drums');
+  const order = [drums, ...T.cover.map((c, i) => i).filter((i) => i !== drums && T.cover[i].kind !== 'transformer')].slice(0, 6);
+  const inLane = (p: [number, number]): [number, number] => {
+    const s = (p[0] - T.lane[0]) * T.u[0] + (p[1] - T.lane[1]) * T.u[1];
+    return [T.lane[0] + T.u[0] * s - tlx * 0.4, T.lane[1] + T.u[1] * s - tlz * 0.4];
+  };
+  let gang: Daakus | null = null;
+  const gangTick = (dt: number): void => { gang?.update(dt); };
+  const makeGang = async (inCover: boolean): Promise<Daakus> => {
+    const c = arms();
+    const g = await Daakus.placed(c.world, ramu, order.map((k, i) => {
+      const [x, z] = inCover ? behind[k] : inLane(behind[k]);
+      return { x, z, heading: Math.atan2(x - T.counter[0], z - T.counter[1]), leader: i === 0, look: GANG_LOOKS[i] };
+    }), { rig: 'boy', katta: true });
+    g.cover = behind.map((p) => [p[0], p[1]] as [number, number]);
+    g.sightRange = 60; g.shootRange = 50;
+    g.blind = true; g.holdFire = true;
+    g.onShot = (muzzle, end, loud, flesh, streak) => c.gun.shotFx(muzzle, end, loud, flesh, streak);
+    g.onHurt = (dmg) => c.shotBy(Math.max(1, Math.round(dmg * GANG_DMG)));
+    scene.add(g.group);
+    return g;
+  };
+  const dropGang = (): void => {
+    if (!gang) return;
+    scene.remove(gang.group);
+    combat?.gun.removeTargets(gang);
+    gang = null;
+  };
+  /** the fight on: they see him, get down behind their things, and after a moment start shooting */
+  const loose = (g: Daakus): void => {
+    g.blind = false;
+    for (let i = 0; i < 6; i++) g.rouse(i);
+    setTimeout(() => { if (gang === g) g.holdFire = false; }, GANG_GRACE * 1000);
+  };
+  /** down behind the counter: him (a held crouch, till the scene lets him go), Bips, the chaiwala */
+  const hideAll = (): void => {
+    const ryL = ryAlong(tlx, tlz);
+    ramu.sitAt(T.hideL[0], 0, T.hideL[1], ryL, 'crouch');
+    bips.visible = true;
+    bips.place(T.hideB[0], T.hideB[1]); bips.faceTowards(T.lane[0], T.lane[1]); bips.hold('crouch');
+    wala.place(T.hideW[0], T.hideW[1]); wala.faceTowards(T.lane[0], T.lane[1]); wala.hold('crouch');
+  };
+  /** the pistol out, the fight's rules: aiming brings him up out of his crouch */
+  const draw = (): void => {
+    const c = arms();
+    c.gun.sealed = false;
+    c.gun.choose('revolver');
+    document.body.classList.add('armed');
+    ramu.upToAim = true;
+  };
+  const holster = (): void => {
+    ramu.upToAim = false;
+    if (!combat) return;
+    combat.gun.sealed = false;
+    combat.gun.choose('fists');
+    combat.gun.sealed = true;
+    ramu.lowerGun();
+    document.body.classList.remove('armed');
+  };
+  /** a kulhad hit: bits of clay flying, the chai thrown out of it */
+  const shatter = (at: THREE.Vector3): void => {
+    const clay = kulhads[0].material as THREE.Material, chai = new THREE.MeshStandardMaterial({ color: '#8a5a2a', roughness: 0.4 });
+    const bits = Array.from({ length: 22 }, (_, i) => {
+      const m = new THREE.Mesh(i < 12 ? new THREE.BoxGeometry(0.018 + Math.random() * 0.02, 0.012, 0.015 + Math.random() * 0.02) : new THREE.SphereGeometry(0.007 + Math.random() * 0.008, 5, 4), i < 12 ? clay : chai);
+      m.position.copy(at);
+      scene.add(m);
+      const a = Math.random() * Math.PI * 2, up = 1 + Math.random() * 2.2, out = 0.8 + Math.random() * 2.2;
+      return { m, v: new THREE.Vector3(Math.sin(a) * out, up, Math.cos(a) * out), spin: new THREE.Vector3(Math.random() * 20, Math.random() * 20, 0) };
+    });
+    let life = 1.6;
+    const fly = (dt: number): void => {
+      for (const b of bits) {
+        if (b.m.position.y > 0.01) {
+          b.v.y -= 9.8 * dt;
+          b.m.position.addScaledVector(b.v, dt);
+          b.m.rotation.x += b.spin.x * dt; b.m.rotation.y += b.spin.y * dt;
+        } else b.m.position.y = 0.01;
+      }
+      if ((life -= dt) <= 0) { d.frame.delete(fly); for (const b of bits) { scene.remove(b.m); b.m.geometry.dispose(); } chai.dispose(); }
+    };
+    d.frame.add(fly);
+  };
+
   if (from <= 12) {
+    const made = makeGang(false);                                        // (loading while they sit)
     await d.scene(async () => {
       await pullUp(T.kerb[0], T.kerb[1], T.kerbHeading);
       const [lx, lz] = leftOf(T.kerbHeading);
       pill.off(T.kerb[0] + lx * 0.8, T.kerb[1] + lz * 0.8);
       const [ox, oz] = bike?.off() ?? [T.kerb[0] - lx * 0.8, T.kerb[1] - lz * 0.8];
       ramu.standUp(ox, oz, 0);
-      // to the bench (a cut), sitting side by side, the stall behind them
-      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy + SIT_TURN, 'sitting_talking');
-      bips.place(T.seatR[0], T.seatR[1], sitRy + SIT_TURN);
+      // to the bench (a cut), sitting side by side, the stall behind them; the lad on the other bench
+      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy, 'sitting_talking');
+      bips.place(T.seatR[0], T.seatR[1], sitRy);
       bips.hold('sitting_talking');
+      bips.talkClip = null;                                           // (her lines said sitting, or down behind the counter)
+      launda.visible = true;
+      launda.place(T.seatFar[0], T.seatFar[1], sitRy);
+      launda.hold('sitting_talking');
       wala.faceTowards(T.seatL[0], T.seatL[1]);
       const [vx, vz] = T.view;
       d.shot({ pos: P(vx, vz, 1.5), look: P((T.seatL[0] + T.counter[0]) / 2, (T.seatL[1] + T.counter[1]) / 2, 1.1), fov: 46 }, 0);
       await d.wait(0.8);
-      wala.gesture('give', 'kulhad', 1.4);
       await d.say('chaiwala', wala.face, 'special');
+      wala.faceTowards(T.hideW[0] + tlx * -3, T.hideW[1] + tlz * -3);   // (to his kettle)
+      // while it boils: the lad's eyes on her
+      launda.lookAt(bips);
+      d.shot({ pos: P(T.seatFar[0] + tlx * 1.6 - T.along[0] * 0.9, T.seatFar[1] + tlz * 1.6 - T.along[1] * 0.9, 1.1), look: P(T.seatFar[0], T.seatFar[1], 1.05), fov: 34 }, 0);
+      await d.wait(1.8);
+      bips.lookAt(launda);
+      d.shot({ pos: P(T.seatR[0] + tlx * 1.5 + T.along[0] * 0.7, T.seatR[1] + tlz * 1.5 + T.along[1] * 0.7, 1.1), look: P(T.seatR[0], T.seatR[1], 1.05), fov: 32 }, 0);
+      await d.wait(0.9);
+      bips.lookAt(ramu);
+      await d.say('bips', bips.face, 'ghoor');
+      // up, and over to him; the lad gets up to meet him
+      const at: [number, number] = [T.seatFar[0] + tlx * 1.05 - T.along[0] * 0.15, T.seatFar[1] + tlz * 1.05 - T.along[1] * 0.15];
+      ramu.standUp(at[0], at[1], 0);
+      launda.lookAt(null);
+      launda.place(T.seatFar[0] + tlx * 0.35, T.seatFar[1] + tlz * 0.35);
+      launda.faceTowards(at[0], at[1]);
+      launda.idle();
+      ramu.faceTowards(launda.position.x, launda.position.z);
+      bips.lookAt(launda);
+      d.shot({ pos: P(at[0] + T.along[0] * 2.4 + tlx * 0.6, at[1] + T.along[1] * 2.4 + tlz * 0.6, 1.55), look: P((at[0] + launda.position.x) / 2, (at[1] + launda.position.z) / 2, 1.4), fov: 40 }, 0);
+      await d.say('lallan', ramu.face, 'kya_dekh');
+      await d.say('launda', launda.face, 'tumse_matlab');
+      // the slap
+      ramu.gesture('punch', 1.4);
+      await d.wait(0.28);
+      void playSfx('punch', 1);
+      launda.gesture('hit', 'slap', 1.1);
+      await d.wait(1.0);
+      // off down the lane, shouting back
+      const away: [number, number] = [T.lane[0] + T.along[0] * 26, T.lane[1] + T.along[1] * 26];
+      launda.walkTo(away[0], away[1], 4.6);
+      d.shot({ pos: P(at[0] - T.along[0] * 1.2 + tlx * 0.4, at[1] - T.along[1] * 1.2 + tlz * 0.4, 1.6), look: P(away[0], away[1], 1.2), fov: 44 }, 0);
+      await d.say('launda', launda.face, 'dekh_lenge');
+      await d.until(() => !launda.walking || d.skipped);
+      launda.visible = false;
+      bips.lookAt(null);
+      // back on the bench; the kulhads
+      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy, 'sitting_talking');
+      wala.faceTowards(T.seatL[0], T.seatL[1]);
+      wala.gesture('give', 'kulhad', 1.4);
       held[0].holder(ramu.model); held[1].holder(bips.actor.root);
       kulhads[0].visible = kulhads[1].visible = true;
       d.shot({ pos: P(T.seatL[0] - Math.sin(T.face) * 2.2, T.seatL[1] - Math.cos(T.face) * 2.2, 1.15), look: P((T.seatL[0] + T.seatR[0]) / 2, (T.seatL[1] + T.seatR[1]) / 2, 0.95), fov: 40 }, 0);
       await d.say('lallan', ramu.face, 'vishva');
       await d.say('bips', bips.face, 'accha');
       // a sip, and another; the world begins to go
-      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy + SIT_TURN, 'sit_eat');
+      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy, 'sit_eat');
       bips.hold('sit_eat');
       await d.wait(2.2);
-      tripTo = 0.55;
+      tripTo = 0.3;                                                   // (enough to feel it, not so much he cannot shoot)
       trip.start();
-      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy + SIT_TURN, 'sitting_laughing');
-      bips.hold('sitting_laughing');
-      d.shot({ pos: P(T.seatL[0] - Math.sin(T.face) * 1.6, T.seatL[1] - Math.cos(T.face) * 1.6, 1.0), look: P(T.seatR[0], T.seatR[1], 1.05), fov: 34 }, 0, new THREE.Vector3(0, 0.05, 0));
-      await d.wait(3.5);
-      await d.fade(1, 1.0);
+      // the kulhad going down, and a bullet through it
+      ramu.sitAt(T.seatL[0], 0, T.seatL[1], sitRy, 'sitting_talking');
+      bips.hold('sitting_talking');
+      d.shot(d.front(ramu, { dist: 1.25, side: 0.55, drop: 0.45, fov: 34 }), 0);
+      gang = await made;
+      const lad = gang.leader.position;
+      await d.wait(0.7);
+      const cup = kulhads[0].getWorldPosition(new THREE.Vector3());
+      const from_ = new THREE.Vector3(lad.x, 1.45, lad.z).lerp(cup, 0.04);
+      arms().gun.shotFx(from_, cup, 0.9, false, true);
+      held[0].holder(null);
+      kulhads[0].visible = false;
+      shatter(cup);
+      ramu.flinch();
+      await d.wait(0.9);
+      // there in the lane: the lad, back with five friends
+      gang.group.visible = true;
+      d.frame.add(gangTick);
+      ramu.faceTowards(lad.x, lad.z);
+      d.shot({ pos: P(T.seatL[0] + tlx * 0.3 + T.along[0] * 0.5, T.seatL[1] + tlz * 0.3 + T.along[1] * 0.5, 1.3), look: P(T.lane[0] + T.along[0] * 7, T.lane[1] + T.along[1] * 7, 1.2), fov: 52 }, 0);
+      await d.wait(1.4);
+      d.shot(d.front(gang.leader, { dist: 3.2, side: 0.9, drop: 0.1, fov: 38 }), 0);
+      await d.say('launda', null, 'garmi');
+      // the first shots, and down behind the counter (a cut)
+      for (let i = 0; i < 2; i++) {
+        const m = new THREE.Vector3(lad.x, 1.45, lad.z), hit = P(T.counter[0] + T.along[0] * (i - 0.5), T.counter[1] + T.along[1] * (i - 0.5), 0.6 + i * 0.3);
+        arms().gun.shotFx(m.lerp(hit, 0.03), hit, 0.85, false, true);
+        await d.wait(0.35);
+      }
+      for (const h of held) h.holder(null);
+      kulhads[0].visible = kulhads[1].visible = false;
+      hideAll();
+      // (inside the stall, from its far corner: the two of them down behind the counter, the chaiwala by them)
+      d.shot({ pos: P(T.hideW[0] + T.along[0] * 0.35 - tlx * 0.35, T.hideW[1] + T.along[1] * 0.35 - tlz * 0.35, 1.35), look: P((T.hideL[0] + T.hideB[0]) / 2, (T.hideL[1] + T.hideB[1]) / 2, 0.55), fov: 62 }, 0);
+      await d.wait(0.6);
+      ramu.faceTowards(T.hideB[0], T.hideB[1]);
+      await d.say('lallan', ramu.face, 'makeup');
     });
+    if (!gang) { gang = await made; gang.group.visible = true; d.frame.add(gangTick); }
     for (const h of held) h.holder(null);
     kulhads[0].visible = kulhads[1].visible = false;
+    launda.visible = false;
+    hideAll();
+  } else if (from === 13) {
+    // (off the bike, left at the kerb, as the chai leaves them)
+    const [lx, lz] = leftOf(T.kerbHeading);
+    pill.off(T.kerb[0] + lx * 0.8, T.kerb[1] + lz * 0.8);
+    if (bike?.on) bike.off();
+    bike?.put(T.kerb[0], T.kerb[1], T.kerbHeading);
+    tripTo = 0.3;
+    trip.start();
+    gang = await makeGang(false);
+    gang.group.visible = true;
+    d.frame.add(gangTick);
+    hideAll();
+  }
+
+  // ======================================================== mission 9: the gang
+  if (from <= 13 && gang) {
+    hooks.keepTrafficOff?.(T.lane[0] + T.along[0] * 8, T.lane[1] + T.along[1] * 8, 34);
+    draw();
+    const c = arms();
+    for (;;) {
+      const g = gang!;
+      c.gun.addTargets(g);
+      ramu.standUp(T.hideL[0], T.hideL[1], 0);
+      ramu.faceTowards(T.lane[0], T.lane[1]);
+      ramu.yaw = ramu.facing; ramu.pitch = -0.04;
+      loose(g);
+      let out = false;
+      await d.mission(9, 'm.s4.gang', [{ at: null, hint: () => t(isTouch ? 'm.s4.gang.h1.touch' : 'm.s4.gang.h1', { n: g.left }), done: () => (out = !!hooks.knockedOut?.()) || g.left === 0 }]);
+      if (!out) break;
+      // shot down: he wakes in the hospital (main.ts); again from behind the counter, the six back in the lane
+      hooks.note('fail.s4.shot');
+      g.holdFire = true; g.blind = true;
+      await d.until(() => !hooks.knockedOut?.());
+      await d.wait(1.5);
+      await d.fade(1, 0.6);
+      d.frame.delete(gangTick);
+      dropGang();
+      gang = await makeGang(false);
+      gang.group.visible = true;
+      d.frame.add(gangTick);
+      draw();
+      hideAll();
+      await d.fade(0, 0.6);
+    }
+    c.gun.removeTargets(gang!);
+    await d.wait(1.2);
+    holster();
+    hooks.step(9);
+    void hooks.passed?.('m.s4.gang.done');
+    await d.scene(async () => {
+      // (out from behind the counter, before it: face to face)
+      const mid: [number, number] = [T.counter[0] + tlx * 1.4, T.counter[1] + tlz * 1.4];
+      const me: [number, number] = [mid[0] + T.along[0] * 0.45, mid[1] + T.along[1] * 0.45];
+      const her: [number, number] = [mid[0] - T.along[0] * 0.45, mid[1] - T.along[1] * 0.45];
+      ramu.standUp(me[0], me[1], 0);
+      bips.place(her[0], her[1]); bips.idle(); bips.faceTowards(me[0], me[1]);
+      ramu.faceTowards(her[0], her[1]);
+      wala.place(T.wala[0], T.wala[1]); wala.idle(); wala.faceTowards(mid[0], mid[1]);
+      bips.talkClip = 'talk';
+      d.shot({ pos: P(mid[0] + tlx * 2.6, mid[1] + tlz * 2.6, 1.5), look: P(mid[0], mid[1], 1.4), fov: 40 }, 0);
+      await d.say('bips', bips.face, 'theek');
+      d.shot(d.front(ramu, { dist: 1.6, side: -0.55, drop: 0.1, fov: 36 }), 0);
+      await d.say('lallan', ramu.face, 'makeup_theek');
+      d.shot(d.front(bips, { dist: 1.6, side: 0.55, drop: 0.1, fov: 36 }), 0);
+      bips.gesture('talk', 'ekdum', 1.6);
+      await d.say('bips', bips.face, 'ekdum');
+      await d.wait(0.6);
+      await d.fade(1, 1.0);
+    });
+    d.frame.delete(gangTick);
+    dropGang();
+    wala.place(T.wala[0], T.wala[1]); wala.idle(); wala.faceTowards(T.kerb[0], T.kerb[1]);
     if (bike) { bike.put(T.kerb[0], T.kerb[1], T.kerbHeading + Math.PI); bike.mount?.(); }
     else ramu.standUp(T.kerb[0], T.kerb[1], 0);
+    bips.visible = true;
     bips.place(T.kerb[0], T.kerb[1]);
     pill.seat(true);
     await d.fade(0, 1.0);
@@ -774,10 +1045,10 @@ export async function stage4Ride(d: Director, ramu: Ramu, hooks: StoryHooks, sce
     trip.start();
   }
 
-  // ======================================================== mission 9: Bips home, through the trip
+  // ======================================================== mission 10: Bips home, through the trip
   tripTo = 1;
   d.timeScale = 0.62;
-  await d.mission(9, 'm.s4.trip', [{ at: B.kerb, hint: 'm.s4.trip.h1', done: () => near(B.kerb, 7) }]);
+  await d.mission(10, 'm.s4.trip', [{ at: B.kerb, hint: 'm.s4.trip.h1', done: () => near(B.kerb, 7) }]);
   await d.scene(async () => {
     await pullUp(B.kerb[0], B.kerb[1], B.kerbHeading, 1.6);
     const [lx, lz] = leftOf(B.kerbHeading), [fx, fz] = fwdOf(B.kerbHeading);
@@ -826,7 +1097,7 @@ export async function stage4Ride(d: Director, ramu: Ramu, hooks: StoryHooks, sce
   trip.stop();
   d.timeScale = 1;
   bips.visible = false;
-  hooks.step(9);
+  hooks.step(10);
   await d.fade(0, 0.8);
   await d.wait(1.0);
   await hooks.done('m.s4.trip.done', true);

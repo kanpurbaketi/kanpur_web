@@ -35,7 +35,7 @@ export const PLACES: Place[] = [
   { id: 'jhakarkati', name: 'Jhakarkati Bus Station', hi: 'झकरकटी बस अड्डा', lat: 26.45042, lon: 80.34022, kind: 'depot', w: 150, d: 90, h: 8, col: ['#ead9a0', '#8f8a80', '#b5281c'] },
   { id: 'airport', name: 'Kanpur Airport', hi: 'कानपुर हवाई अड्डा', lat: 26.39993, lon: 80.42721, kind: 'terminal', w: 143, d: 60, h: 12, col: ['#ece4d0', '#f4f1e8', '#1f4f8f'], yard: 30 },
   // ---- the mills and the power house
-  { id: 'lal_imli', name: 'Lal Imli', hi: 'लाल इमली', lat: 26.4774, lon: 80.3392, kind: 'mill', w: 160, d: 130, h: 15, top: 40, col: ['#a23b2a', '#d8cdb8', '#4a4f57'] },
+  { id: 'lal_imli', name: 'Lal Imli', hi: 'लाल इमली', lat: 26.4774, lon: 80.3392, kind: 'mill', w: 160, d: 130, h: 15, top: 40, col: ['#a23b2a', '#d8cdb8', '#4a4f57'], skip: ['kidwai_nagar_2'] },   // (in its own part it is built from references: lalImli.ts)
   { id: 'panki_thermal', name: 'Panki Thermal Power Station', hi: 'पनकी ताप विद्युत गृह', lat: 26.47651, lon: 80.24009, kind: 'power', w: 320, d: 240, h: 40, top: 200, col: ['#bdb9b0', '#8f959a'] },
   // ---- churches, a tomb
   { id: 'memorial_church', name: 'Kanpur Memorial Church', hi: 'कानपुर मेमोरियल चर्च', lat: 26.45061, lon: 80.36926, kind: 'church', w: 28, d: 47, h: 16, top: 38, col: ['#b0472f', '#d8c59a', '#8a4a38'], yard: 22 },

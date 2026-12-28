@@ -18,6 +18,7 @@ import { Jhakarkati, prepareJhakarkati } from './world/jhakarkati';
 import { GSVM, Gsvm, prepareGsvm } from './world/gsvm';
 import { CSA, CsaUniversity, prepareCsaUniversity } from './world/csaUniversity';
 import { RAVE3, Rave3, prepareRave3 } from './world/rave3';
+import { HBTU, Hbtu, prepareHbtu } from './world/hbtu';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -168,6 +169,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareHbtu(map);                                // (HBTU's main building, oval and avenue: hbtu.ts)
   prepareRave3(map);                               // (the Rave 3 mall: rave3.ts)
   prepareCsaUniversity(map);                       // (CSA university's old main building: csaUniversity.ts)
   prepareGsvm(map);                                // (G.S.V.M. Medical College: gsvm.ts)
@@ -285,6 +287,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (csa) { scene.add(csa.group); map.buildings.push(...CSA); }
   const rave3 = Rave3.make(map);                    // Rave 3: the finned glass box, the round corner tower, the steps
   if (rave3) { scene.add(rave3.group); map.buildings.push(...RAVE3); }
+  const hbtu = Hbtu.make(map);                      // HBTU: the cream building with its porch, the oval and pillar, the palm avenue, the arched gate
+  if (hbtu) { scene.add(hbtu.group); map.buildings.push(...HBTU); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

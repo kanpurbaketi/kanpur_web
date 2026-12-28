@@ -23,7 +23,7 @@ export interface Place {
 
 export const PLACES: Place[] = [
   // ---- temples
-  { id: 'jk_temple', name: 'JK Temple', hi: 'जे. के. मंदिर', lat: 26.47355, lon: 80.30533, kind: 'temple', w: 38, d: 58, h: 11, top: 34, col: ['#efe9dc', '#e3dccd'], n: 5, yard: 30 },
+  { id: 'jk_temple', name: 'JK Temple', hi: 'जे. के. मंदिर', lat: 26.47355, lon: 80.30533, kind: 'temple', w: 38, d: 58, h: 11, top: 34, col: ['#efe9dc', '#e3dccd'], n: 5, yard: 30, skip: ['kanpur_grid_s1_w1', 'kanpur_grid_n0_w1'] },
   { id: 'iskcon', name: 'ISKCON Kanpur', hi: 'इस्कॉन मंदिर कानपुर', lat: 26.52705, lon: 80.27806, kind: 'temple', w: 56, d: 66, h: 13, top: 35, col: ['#f3ece0', '#b5533f'], n: 3, yard: 30 },
   { id: 'anandeshwar', name: 'Baba Anandeshwar Temple', hi: 'बाबा आनंदेश्वर मंदिर', lat: 26.48746, lon: 80.343, kind: 'temple', w: 30, d: 36, h: 8, top: 22, col: ['#f1ede4', '#e8862a'], n: 3, yard: 8 },
   { id: 'panki_hanuman', name: 'Panki Panchmukhi Hanuman Mandir', hi: 'पनकी पंचमुखी हनुमान मंदिर', lat: 26.4691, lon: 80.23795, kind: 'temple', w: 30, d: 32, h: 8, top: 20, col: ['#f3efe6', '#e8792b'], n: 2, yard: 12 },

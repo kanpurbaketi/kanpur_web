@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FPS, copyClip, isHips, mirrored, pack, resample, sample, trim, unpack, type Clip, type PackedClip } from './clip';
 import { addKey, around, boneWord, closeLoop, deleteKey, keysOf, moveKey, poseAt, setPose, type Pose, type Reach } from './edit';
 import { Figure, Stage, source } from './stage';
-import { SCENES, type Beat, type Built, type SceneData, type SceneDef } from './scenes';
+import { SCENES, type Beat, type Built, type Cast, type SceneData, type SceneDef } from './scenes';
+import { CATALOGUE, CATS, eyeFor, type Cat } from './moments';
 import { DOUBTS } from './doubts';
 
 /*
@@ -47,6 +48,8 @@ const fileOf = (rig: string): string => `models/${rig}.glb`;
 const rigOf = (file: string): string => file.replace(/^.*\//, '').replace(/\.glb$/, '');
 /** the body an animation for everyone is read off (it has the fingers) */
 const REF = 'ramu_rig';
+/** what the Motions tab opens: every motion of each stage (moments/), then the scenes set up as the game has them */
+const ALL: SceneDef[] = [...CATALOGUE, ...SCENES];
 
 // ---- what the database has
 interface Row { key: string; draft: boolean; live: boolean; added: boolean }
@@ -95,7 +98,7 @@ async function docFor(rig: string, name: string): Promise<Doc | null> {
 
 // ---- the page's state
 type Tab = 'anim' | 'scenes' | 'notes';
-let tab: Tab = 'anim';
+let tab: Tab = 'scenes';
 let stage: Stage;
 let rig = 'shreeniwas_rig';
 let doc: Doc | null = null;           // what the tools change
@@ -106,6 +109,10 @@ let reachMode: Reach = 'keys';
 let mode: 'rotate' | 'move' = 'rotate';
 let copied: Pose | null = null;
 let scene: SceneDef | null = null, built: Built | null = null, beat: Beat | null = null;
+/** the people standing in the view now (a catalogue moment brings its own) */
+let castNow: Cast[] = [];
+/** the Motions list narrowed: one kind of motion, and words to find */
+let kind: Cat | '' = '', find = '';
 const mirrors = new WeakMap<Clip, Clip>();
 const els: Record<string, HTMLElement> = {};
 
@@ -288,7 +295,22 @@ async function drawList(): Promise<void> {
         r?.added && h('b', { class: 'chip new' }, 'new'), r?.live && !r.added && h('b', { class: 'chip' }, 'changed'), r?.draft && !r.live && h('b', { class: 'chip draft' }, 'draft'));
     }));
   } else if (scene) {
-    list.replaceChildren(...scene.beats.map((b) => h('button', { 'aria-selected': String(beat === b), onclick: guard(() => openBeat(b)) }, h('span', {}, b.name))));
+    const words = find.split(/\s+/).filter(Boolean);
+    const shown = scene.beats.filter((b) => (!kind || b.cat === kind) && words.every((w) => `${b.name} ${b.when ?? ''} ${b.parts.map((p) => p.clip).join(' ')} ${(b.cast ?? []).map((c) => c.name).join(' ')}`.toLowerCase().includes(w)));
+    const kids: Node[] = [];
+    let last: Cat | undefined;
+    // (a stage's motions sorted by kind, each kind under its heading; within a kind, in the order the stage plays them)
+    const order = Object.keys(CATS) as Cat[];
+    const rows = scene.catalogue ? [...shown].sort((a, b) => order.indexOf(a.cat!) - order.indexOf(b.cat!)) : shown;
+    for (const b of rows) {
+      if (scene.catalogue && b.cat !== last) { last = b.cat; kids.push(h('h3', {}, `${CATS[b.cat!]} (${rows.filter((x) => x.cat === b.cat).length})`)); }
+      kids.push(h('button', { 'aria-selected': String(beat === b), title: b.when ?? '', onclick: guard(() => openBeat(b)) }, h('span', {}, b.name), b.code && h('b', { class: 'chip draft', title: 'The code moves the body here too' }, 'code')));
+    }
+    if (!kids.length) kids.push(h('p', { class: 'hint', style: 'padding:10px' }, 'Nothing by that name here.'));
+    list.replaceChildren(...kids);
+    list.classList.toggle('wrap', !!scene.catalogue);
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    if (els.count) els.count.textContent = scene.catalogue ? `${shown.length} of ${scene.beats.length} motions` : '';
   }
 }
 
@@ -311,39 +333,63 @@ async function openClip(name: string): Promise<void> {
 }
 
 async function openScene(id: string): Promise<void> {
-  scene = SCENES.find((s) => s.id === id) ?? SCENES[0];
-  stage.clear(); doc = null; fig = null; bone = null;
-  built = scene.build(); idles.clear();
-  if (built.set) { stage.set.add(built.set); stage.ground(false); }
-  const saved = sceneData[scene.id]?.cast ?? {};
-  for (const c of built.cast) {
+  scene = ALL.find((s) => s.id === id) ?? ALL[0];
+  if (els.scenesel) (els.scenesel as HTMLSelectElement).value = scene.id;
+  built = scene.build();
+  await people(built.cast, built);
+  els.scenenote.textContent = scene.note + (scene.catalogue ? '' : scene.wired ? ' The game uses where you put the people.' : ' Where the people stand is kept, but the game does not read it yet.');
+  for (const id of ['kindrow', 'about']) if (els[id]) els[id].hidden = !scene.catalogue;
+  if (els.placing) els.placing.hidden = !!scene.catalogue;
+  if (scene.catalogue) drawKinds();
+  if (kind && !scene.beats.some((b) => b.cat === kind)) kind = '';
+  const want = new URLSearchParams(location.search).get('m');
+  await openBeat(scene.beats.find((b) => b.id === want) ?? scene.beats.find((b) => !kind || b.cat === kind) ?? scene.beats[0]);
+}
+/** the view emptied and these people stood in it (a set piece's own, or one catalogue moment's) */
+async function people(cast: Cast[], set?: Built): Promise<void> {
+  stage.clear(); doc = null; fig = null; bone = null; idles.clear();
+  if (set?.set) { stage.set.add(set.set); stage.ground(false); }
+  const saved = (scene && !scene.catalogue && sceneData[scene.id]?.cast) || {};
+  castNow = cast;
+  for (const c of cast) {
     const f = await stage.add(c.id, c.file), s = saved[c.id];
     f.root.position.set(c.at[0] + (s?.dx ?? 0), 0, c.at[1] + (s?.dz ?? 0));
     f.root.rotation.y = c.face + (s?.turn ?? 0);
-    const idle = await ownClip(rigOf(c.file), 'fight_idle') ?? await ownClip(rigOf(c.file), 'idle');
+    const idle = (!scene?.catalogue && await ownClip(rigOf(c.file), 'fight_idle')) || await ownClip(rigOf(c.file), 'idle');
     if (idle) idles.set(c.id, idle);
   }
-  stage.look(built.cam.look, built.cam.pos);
-  els.scenenote.textContent = scene.note + (scene.wired ? ' The game uses where you put the people.' : ' Where the people stand is kept, but the game does not read it yet.');
-  await openBeat(scene.beats[0]);
+  const eye = set?.cam ?? eyeFor(cast.length);
+  stage.look(eye.look, eye.pos);
+}
+/** the kinds of motion this stage has, with how many of each */
+function drawKinds(): void {
+  const sel = els.kind as HTMLSelectElement;
+  if (!sel || !scene) return;
+  const n = (c: Cat): number => scene!.beats.filter((b) => b.cat === c).length;
+  sel.replaceChildren(h('option', { value: '' }, `Every kind (${scene.beats.length})`), ...(Object.keys(CATS) as Cat[]).filter((c) => n(c)).map((c) => h('option', { value: c }, `${CATS[c]} (${n(c)})`)));
+  sel.value = kind && n(kind) ? kind : '';
 }
 async function openBeat(b: Beat): Promise<void> {
+  if (b.cast) await people(b.cast);
   beat = b; partDocs.clear();
+  const lacking: string[] = [];
   for (const f of stage.figures) {
     const part = b.parts.find((p) => p.who === f.id);
     if (!part) continue;
     const d = await docFor(rigOf(f.file), part.clip);
-    if (d) partDocs.set(f.id, d);
+    if (d) partDocs.set(f.id, d); else lacking.push(`${castNow.find((c) => c.id === f.id)?.name ?? f.id} has no "${part.clip}"`);
   }
-  const keep = fig && partDocs.has(fig.id) ? fig : stage.figures.find((f) => partDocs.has(f.id) && !b.parts.find((p) => p.who === f.id)?.mirror) ?? null;
+  const keep = fig && partDocs.has(fig.id) ? fig : stage.figures.find((f) => partDocs.has(f.id) && !b.parts.find((p) => p.who === f.id)?.mirror) ?? stage.figures.find((f) => partDocs.has(f.id)) ?? null;
   fig = keep; doc = fig ? partDocs.get(fig.id)! : null; bone = null; stage.pick(null, null);
   playing = false; t = 0;
   els.beatnote.textContent = b.note ?? '';
+  drawAbout();
   showClips(); await drawList(); drawWho(); draw();
+  if (lacking.length) say(`${lacking.join('; ')}: he stands idle here`, true);
 }
 function drawWho(): void {
   if (!els.who || !built) return;
-  els.who.replaceChildren(...built.cast.filter((c) => partDocs.has(c.id)).map((c) => {
+  els.who.replaceChildren(...castNow.filter((c) => partDocs.has(c.id)).map((c) => {
     const part = beat!.parts.find((p) => p.who === c.id)!;
     return h('button', { class: 'btn', 'aria-pressed': String(fig?.id === c.id), onclick: () => choose(stage.figures.find((f) => f.id === c.id)!) }, `${c.name}: ${part.clip}${part.mirror ? ' (mirrored)' : ''}`);
   }));
@@ -355,10 +401,30 @@ function choose(f: Figure): void {
   fig = f; doc = partDocs.get(f.id) ?? null; bone = null; stage.pick(null, null);
   drawWho(); draw();
 }
+/** a catalogue moment's card: when it is played, what the code adds to the animation, where it is in the code */
+function drawAbout(): void {
+  const box = els.aboutbox, b = beat;
+  if (!box) return;
+  if (!b?.cat) { box.replaceChildren(); return; }
+  box.replaceChildren(...([
+    h('p', { class: 'hint' }, h('strong', {}, CATS[b.cat]), ` · ${b.when ?? ''}`),
+    b.code && h('p', { class: 'codenote' }, h('strong', {}, 'The code also: '), b.code, ' This part is not in the animation, so it cannot be changed with the joints here: write what is wrong below.'),
+    !b.parts.length && h('p', { class: 'codenote' }, 'No animation plays here: the code sets the whole pose.'),
+    h('p', { class: 'hint src' }, b.src ?? '')] as Kid[]).filter((k): k is Node => !!k && typeof k !== 'string'));
+  (els.wrong as HTMLTextAreaElement).value = '';
+}
+async function sendWrong(): Promise<void> {
+  const b = beat, box = els.wrong as HTMLTextAreaElement;
+  if (!b || !scene || !box.value.trim()) return void say('Write what is wrong first', true);
+  await api('note', { topic: `${scene.name.split(':')[0]} · ${b.cat ? CATS[b.cat] : 'Scene'}`.slice(0, 80), text: `${b.name} [${b.id}, ${b.src ?? ''}]: ${box.value.trim()}`, by: 'user' });
+  box.value = '';
+  await refresh();
+  say('Noted: it is in the Notes tab for Claude to fix');
+}
 async function saveScene(): Promise<void> {
   if (!scene || !built) return;
   const data: SceneData = { cast: {}, parts: { ...(sceneData[scene.id]?.parts ?? {}) } };
-  for (const c of built.cast) {
+  for (const c of scene.catalogue ? [] : built.cast) {
     const f = stage.figures.find((x) => x.id === c.id)!;
     data.cast![c.id] = { dx: +(f.root.position.x - c.at[0]).toFixed(3), dz: +(f.root.position.z - c.at[1]).toFixed(3), turn: +(f.root.rotation.y - c.face).toFixed(3) };
   }
@@ -388,8 +454,16 @@ function buildEditor(): void {
       h('div', { class: 'row' }, button('ncopy', ['Copy of this'], () => newFrom('copy')), button('nmirror', ['Other hand'], () => newFrom('mirror')), button('nstand', ['From standing'], () => newFrom('stand')), button('nfile', ['From a file…'], () => file.click()), file),
       h('p', { class: 'hint' }, 'A file: GLB or FBX on the Mixamo skeleton (download from Mixamo "without skin").'));
   } else {
-    const sel: HTMLSelectElement = h('select', { 'aria-label': 'Scene', onchange: guard((): Promise<void> => openScene(sel.value)) }, ...SCENES.map((s) => h('option', { value: s.id }, s.name)));
-    left.append(h('h2', {}, 'Scene'), sel, (els.scenenote = h('p', { class: 'hint' })), h('h2', {}, 'Moments'), (els.list = h('div', { class: 'list' })), (els.beatnote = h('p', { class: 'hint' })));
+    const opt = (s: SceneDef): HTMLOptionElement => h('option', { value: s.id }, s.name);
+    const sel: HTMLSelectElement = h('select', { 'aria-label': 'Stage or scene', onchange: guard(async (): Promise<void> => { if (!leave()) { sel.value = scene!.id; return; } await openScene(sel.value); }) },
+      h('optgroup', { label: 'Every motion, by stage' }, ...CATALOGUE.map(opt)), h('optgroup', { label: 'Scenes set up as in the game' }, ...SCENES.map(opt)));
+    els.scenesel = sel;
+    const kindSel: HTMLSelectElement = h('select', { 'aria-label': 'Kind of motion', onchange: () => { kind = kindSel.value as Cat | ''; void drawList(); } });
+    els.kind = kindSel;
+    left.append(h('h2', {}, 'Stage'), sel, (els.scenenote = h('p', { class: 'hint' })),
+      (els.kindrow = h('div', { class: 'stack' }, h('h2', {}, 'Kind of motion'), kindSel,
+        h('input', { type: 'search', placeholder: 'Find: slap, Bips, punch…', 'aria-label': 'Find a motion', value: find, oninput: (e: Event) => { find = (e.target as HTMLInputElement).value.trim().toLowerCase(); void drawList(); } }))),
+      h('h2', {}, 'Motions ', (els.count = h('small', {}))), (els.list = h('div', { class: 'list' })), (els.beatnote = h('p', { class: 'hint' })));
   }
 
   const view = h('div', { id: 'view' }, (els.what = h('div', { id: 'what' })), (els.status = h('div', { id: 'status', role: 'status' })));
@@ -417,11 +491,15 @@ function buildEditor(): void {
 
   const right = h('aside', { class: 'right' });
   if (tab === 'scenes') {
-    right.append(h('h2', {}, 'Whose animation'), (els.who = h('div', { class: 'row' })),
+    right.append(
+      (els.about = h('div', { class: 'stack' }, h('h2', {}, 'This motion'), (els.aboutbox = h('div', { class: 'stack' })),
+        (els.wrong = h('textarea', { placeholder: 'What is wrong with it? (the hand goes through the cup, he turns too late…)', 'aria-label': 'What is wrong with this motion' })),
+        h('div', { class: 'row' }, button('sendwrong', ['Note it for Claude'], sendWrong)))),
+      h('h2', {}, 'Whose animation'), (els.who = h('div', { class: 'row' })),
       h('label', { class: 'hint' }, 'Starts at (seconds into the moment) ', (els.start = h('input', { type: 'number', step: '0.05', min: '0', max: '5', style: 'width:90px', onchange: () => { if (fig) { fig.start = Math.max(0, Math.round(+(els.start as HTMLInputElement).value * FPS) / FPS); seek(t); } } }))),
-      h('h2', {}, 'Where they stand'),
-      h('div', { class: 'row' }, button('placeit', ['Move this person'], () => { if (fig) { bone = null; stage.place(stage.placed === fig ? null : fig); els.placeit.setAttribute('aria-pressed', String(stage.placed === fig)); } }), button('savescene', ['Save the scene'], saveScene, 'btn go')),
-      h('p', { class: 'hint' }, 'With "Move this person" on, Move slides him over the floor and Rotate turns him.'),
+      (els.placing = h('div', { class: 'stack' }, h('h2', {}, 'Where they stand'),
+        h('div', { class: 'row' }, button('placeit', ['Move this person'], () => { if (fig) { bone = null; stage.place(stage.placed === fig ? null : fig); els.placeit.setAttribute('aria-pressed', String(stage.placed === fig)); } }), button('savescene', ['Save the scene'], saveScene, 'btn go')),
+        h('p', { class: 'hint' }, 'With "Move this person" on, Move slides him over the floor and Rotate turns him.'))),
       (els.mirrornote = h('p', { class: 'hint', hidden: true }, 'This is the mirrored copy of the animation: change it in the moment that plays it un-mirrored.')));
   }
   right.append(h('h2', {}, 'Change a joint'),
@@ -513,7 +591,7 @@ async function show(next: Tab): Promise<void> {
     const fresh = document.getElementById('view')!, cv = canvasHost.querySelector('canvas');
     if (cv) { fresh.prepend(cv); stage.rehost(fresh); }
   }
-  if (tab === 'anim') await openRig(rig); else await openScene(scene?.id ?? SCENES[0].id);
+  if (tab === 'anim') await openRig(rig); else await openScene(scene?.id ?? ALL[0].id);
 }
 
 function keys(e: KeyboardEvent): void {
@@ -549,10 +627,10 @@ async function start(): Promise<void> {
   addEventListener('keydown', keys);
   addEventListener('beforeunload', (e) => { if ([...docs.values()].some((d) => d.dirty)) e.preventDefault(); });
   const want = new URLSearchParams(location.search).get('tab') as Tab | null;
-  tab = want && ['anim', 'scenes', 'notes'].includes(want) ? want : 'anim';
+  tab = want && ['anim', 'scenes', 'notes'].includes(want) ? want : 'scenes';
   for (const b of document.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
   if (tab === 'notes') buildNotes();
-  else { buildEditor(); if (tab === 'anim') await openRig(rig); else await openScene(SCENES[0].id); }
+  else { buildEditor(); if (tab === 'anim') await openRig(rig); else await openScene(new URLSearchParams(location.search).get('scene') ?? ALL[0].id); }
   Object.assign(window, { __studio: { stage: () => stage, doc: () => doc, fig: () => fig, seek, setPose: (p: Pose) => doc && change(setPose(doc.clip, frameOf(), p, reachMode)), pick: (b: string) => { const n = [...fig!.bones.keys()].find((x) => x.endsWith(b)); if (n) { stage.pick(fig, n); bone = n; draw(); } }, save } });
 }
 void start().catch((e) => { app.textContent = `The studio could not start: ${(e as Error).message}`; });

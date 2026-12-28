@@ -14,6 +14,8 @@ import { LockTools, pickPhase } from './lockTools';
 import { Face } from '../world/face';
 
 const CROUCH = 1.2, ACCEL = 12, GRAVITY = 9.8, TURN = 10, RADIUS = 0.35;
+/** shot in the leg (`limp`): m/s walking and with the run key held; the pace the limp clip is drawn at */
+const LIMP_WALK = 1.2, LIMP_RUN = 2.2, LIMP_PACE = 0.8;
 /**
  * The jump, against the jump clip (2.2 s, made for a standing jump): its knees bend 0.30-0.72 s, it leaves the ground at
  * 0.74, lands at 1.36 and has absorbed the landing by 1.85. The game runs those parts at the speed of the real jump: a
@@ -154,6 +156,8 @@ export class Ramu {
   crouched = false;
   /** a fight from cover (stage 4's tapri): aiming brings him up out of his crouch, letting go takes him down again */
   upToAim = false;
+  /** shot in the leg (stage 6): he cannot run, only hobble (the limp clip, in place of the walk and the run) */
+  limp = false;
   /** shots asked for (the punch key, armed) since the gun last took them */
   private shots = 0;
   /** seconds he keeps facing the aim after a shot (the gun lowered after) */
@@ -558,6 +562,7 @@ export class Ramu {
     const dir = new THREE.Vector3(input.x * cos + input.y * sin, 0, -input.x * sin + input.y * cos);
     const running = this.controls.held('run', this.keys) || this.touchRun;
     let speed = crouching ? CROUCH : running ? this.cfg.runSpeed : this.cfg.walkSpeed;
+    if (this.limp && !crouching) speed = running ? LIMP_RUN : LIMP_WALK;
     if (this.punching) speed *= 0.15;
     const step = (this.stun > 0 ? 4 : ACCEL * speed) * dt;   // knocked back: slide rather than stop dead
     this.vel.x = moveToward(this.vel.x, dir.x * speed, step);
@@ -1205,6 +1210,8 @@ totalEmissiveRadiance = diffuseColor.rgb * uGlow;`);
       else set('crouch_walk', 'crouch', Math.max(0.6, hs / 0.9));
     } else if (hs < 0.25) {
       set('idle', 'idle', 1);
+    } else if (this.limp && A.limp) {
+      set('limp', 'walk', Math.max(1, hs / LIMP_PACE));
     } else if (hs < (this.cfg.walkSpeed + this.cfg.runSpeed) / 2) {
       set('walk', 'walk', hs / 1.35);
     } else {

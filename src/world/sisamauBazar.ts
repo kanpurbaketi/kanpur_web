@@ -57,6 +57,11 @@ const LANES = [L1, L2, CH];
 const PROWS: [side: number, s0: number, s1: number][] = [[1, P_S0, 88.2], [1, 101.8, P_S1], [-1, P_S0, 104]];
 const ROAD_ID = 990000101;
 
+/** the block's frame for a story (stage 6's rally): s along P Road, d into the block; the lanes' measures */
+export const SISAMAU_K = { at: (s: number, d: number): P2 => at(K, s, d), in: (x: number, z: number): [number, number] => inF(K, x, z), u: K.u, n: K.n, road: -0.4, half: PHALF, cross: CH_S, lane1: L1_D, lane2: L2_D, end: L2_S1 };
+/** a stretch of P Road (s0, s1) kept clear before the houses: no dummies, motorcycles, handcarts nor racks there (stage 6's rally) */
+let rallyClear: [number, number] | null = null;
+export function clearForRally(s0: number, s1: number): void { rallyClear = [s0, s1]; }
 /** where the bazaar opens on Ganges Club Lane (the story points the chase at it) */
 export const SISAMAU = { mouth: at(K, 2, L1_D), far: at(K, L2_S1 - 2, L2_D) };
 
@@ -611,6 +616,7 @@ export function buildSisamau(): SisamauBuild {
     if (rnd(i * 7.9 + 1) < (big ? 0.6 : 0.42)) { const [x, z] = at(F, s0 + w * (0.3 + rnd(i) * 0.4), D(big ? -0.6 : -0.32)); spots.push({ x, y: 0, z, ry: face(-out.x, -out.z), pose: rnd(i * 2.2) < 0.5 ? 'stand' : 'talk', n: i * 5 + 2, kind: rnd(i * 3.9) < 0.7 ? 'aunty' : 'girl' }); }
     if (!big) { if (rnd(i * 9.7 + 3) < 0.28) cartons(F, s1 - 0.45, D(-0.24), i * 1.3); return; }
     // before a house on P Road: dummies in a row; then motorcycles nose in, a handcart, or a rail of garments
+    if (rallyClear && s1 > rallyClear[0] && s0 < rallyClear[1]) return;
     const what = rnd(i * 4.9 + 1.3);
     if (kind === 2 || kind === 5 || kind === 7 || what < 0.25) {
       const n = Math.min(Math.floor((w - 1) / 0.62), 2 + Math.floor(rnd(i * 2.3) * 4));

@@ -69,13 +69,14 @@ NEW_CLIPS = {
     'kp_walk_female': ('walk', {'college_girl', 'aunty', 'anaya', 'bips'}),   # the women's walk (actors.ts: its pace)
     'kp_flying_back': ('fly_back', {'uncle'}),   # "Flying Back Death": stage 5's gundas out through the ATM's glass
     'kp_lie_moan': ('lie_moan', {'uncle'}),      # "Laying Moaning": and on the road after, groaning
+    'kp_walk_limp': ('limp', {'ramu_adult'}),    # "Injured Walk": stage 6, Lallan shot in the leg (ramu.ts `limp`)
 }
 NOT_YET = {'kp_' + n for n in (
     'cpr', 'big_body_blow', 'blow_kiss', 'ladder_climb', 'driving', 'fall_pool', 'lie_female', 'floating', 'gather_objects',
     'get_up_long', 'honk_horn', 'idle_plain', 'idle_shift', 'run_injured', 'jump_down_b', 'kiss', 'kneel_idle', 'lean',
     'look_around_b', 'sit_pose_b', 'sit_pose_c', 'walk_old', 'opening', 'picking_up', 'walk_pistol', 'idle_rifle',
     'right_hook', 'run_flip', 'forward_flip', 'running_jump', 'run_stairs', 'shake_hands', 'side_hit', 'wall_climb',
-    'greeting', 'phone_talk', 'throw_b', 'walk_briefcase', 'walk_shopping', 'writhe', 'walk_limp', 'idle_stretch')}
+    'greeting', 'phone_talk', 'throw_b', 'walk_briefcase', 'walk_shopping', 'writhe', 'idle_stretch')}
 # clips whose body turns as they go (from facing the door to facing the road): the whole clip turned about the vertical so
 # that it ends facing ahead, the way the game has him (the car's way)
 FACE_AHEAD_AT_END = {'car_in'}

@@ -18,7 +18,7 @@ const STAGE3 = q.get('stage') === '3' || (!q.has('stage') && q.get('explore') ==
 /** stage 5's part: 1 the ATM by day, 2 Atal Ghat from day into the evening (its sunset, as stage 3's), 3 the pub by night */
 const S5_PART = q.get('stage') !== '5' ? 0 : Math.max(Number(q.get('part')) || 1, partOf(5, q.has('debug') ? Number(q.get('from')) || 0 : 0));
 /** stage 4 (Lallan and Pappu at the ruined cinema) plays by day, in the morning */
-const STAGE4 = q.get('stage') === '4' || S5_PART === 1 || S5_PART === 2;   // (stage 5, Srinivas and the ATM, by day too; the ghat starts by day)
+const STAGE4 = q.get('stage') === '4' || q.get('stage') === '6' || q.get('stage') === '7' || q.get('stage') === '10' || S5_PART === 1 || S5_PART === 2;   // (stage 5, Srinivas and the ATM, by day too; the ghat starts by day; stage 7, Ramu's school day; stage 6, Lallan and the minister)
 export const NIGHT = q.get('time') !== 'day' && !STAGE2 && !STAGE3 && !STAGE4;
 /** stage 2's early morning: a low sun from the east, a warm haze (the day's lighting otherwise) */
 export const DAWN = !NIGHT && STAGE2 && q.get('time') !== 'day';

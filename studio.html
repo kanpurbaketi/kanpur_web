@@ -18,7 +18,7 @@
     header .tabs button { border: 0; background: none; color: #cfc6b8; padding: 7px 14px; border-radius: 8px; font-weight: 600; }
     header .tabs button[aria-selected="true"] { background: #f2992a; color: #2a1a08; }
     header a, header .plain { color: #f3eee6; font-size: 13px; border: 0; background: none; text-decoration: underline; padding: 0; }
-    #app { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr 270px; }
+    #app { flex: 1; min-height: 0; display: grid; grid-template-columns: 310px 1fr 280px; }
     #app.notes { display: block; overflow: auto; }
     aside { background: #f7f3ec; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
     aside.left { border-right: 1px solid #e0d7c8; }
@@ -31,6 +31,14 @@
     .list button:hover { background: #f6f0e4; }
     .list button[aria-selected="true"] { background: #2a241e; color: #fff; }
     .list button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list.wrap button span { white-space: normal; }
+    .list h3 { margin: 0; padding: 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #7a6e62; background: #f3ede2; border-top: 1px solid #e4dccf; position: sticky; top: 0; }
+    .list h3:first-child { border-top: 0; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    aside h2 small { font-weight: 500; text-transform: none; letter-spacing: 0; }
+    .codenote { margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff0c9; color: #5c4200; font-size: 12.5px; }
+    .hint.src { font: 11px ui-monospace, monospace; word-break: break-all; }
+    aside textarea { min-height: 60px; resize: vertical; }
     .chip { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e6f2e6; color: #1f6a2a; }
     .chip.draft { background: #fff0c9; color: #7a5600; }
     .chip.new { background: #dde8fb; color: #1d4a9a; }
@@ -78,8 +86,8 @@
   <header>
     <h1>Ramu <span>Studio</span></h1>
     <div class="tabs" role="tablist">
-      <button role="tab" data-tab="anim" aria-selected="true">Animations</button>
-      <button role="tab" data-tab="scenes" aria-selected="false">Scenes</button>
+      <button role="tab" data-tab="scenes" aria-selected="true">Motions</button>
+      <button role="tab" data-tab="anim" aria-selected="false">Animations</button>
       <button role="tab" data-tab="notes" aria-selected="false">Notes</button>
     </div>
     <a href="admin.html">Admin</a>

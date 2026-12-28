@@ -15,9 +15,10 @@ export class Landmarks {
 
   constructor(map: MapData) {
     const mb = new MeshBuilder();
-    for (const w of map.water) if (w.name === 'Moti Jheel') this.lake(mb, w.pts);
+    const own = map.area === 'moti_jheel';             // Moti Jheel's banks and Kargil Park's wall are drawn from references: motiJheelLake.ts
+    for (const w of map.water) if (w.name === 'Moti Jheel' && !own) this.lake(mb, w.pts);
     for (const p of map.parks) {
-      if (map.area === 'moti_jheel' && (p.name === 'Japani Garden' || p.name === 'Tulsi Upvan')) continue;   // walled by the stage-1 route
+      if (map.area === 'moti_jheel' && (p.name === 'Japani Garden' || p.name === 'Tulsi Upvan' || p.name === 'Kargil Park')) continue;   // walled by the stage-1 route
       this.parkEdge(mb, p.pts, p.kind);
     }
     const st = map.pois.find((p) => p.kind === 'stop' && p.name === 'Moti Jheel');

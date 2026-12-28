@@ -202,3 +202,87 @@ export function maskOn(root: THREE.Object3D, color = '#2b2f36'): THREE.SkinnedMe
 }
 /** the band of the head the mask covers, as shares of its height (under the chin .. the bridge of the nose) */
 const MASK: [number, number] = [0.02, 0.5];
+
+/** a banyan on him (stage 6: the minister in his dark room): painted onto his own skin, not laid over it as the others
+ are, since a vest over a coat tears where his arms go up along the sofa. Every triangle of his trunk is painted white in
+ a copy of his texture (two straps over the shoulders, a low neck), and his arms, shoulders and upper chest the colour
+ of his skin. Returns false before the body has loaded */
+export function banyanOn(root: THREE.Object3D, skin = '#a06a44'): boolean {
+  const body = bodyOf(root);
+  if (!body) return false;
+  const g = body.geometry, pos = g.getAttribute('position'), uv = g.getAttribute('uv'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight');
+  const old = (Array.isArray(body.material) ? body.material[0] : body.material) as THREE.MeshStandardMaterial;
+  const img = old.map?.image as CanvasImageSource & { width: number; height: number } | undefined;
+  if (!pos || !uv || !si || !sw || !g.index || !img) return false;
+  g.computeBoundingBox();
+  const H = g.boundingBox!.max.y - g.boundingBox!.min.y, y0 = g.boundingBox!.min.y, u = H / 1.72;
+  const names = body.skeleton.bones.map((b) => b.name.replace(/[^A-Za-z0-9_]/g, '').replace(/^mixamorig\d*/, ''));
+  // 0 left as it is, 1 skin, 2 vest
+  const kind = new Uint8Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    let k = 0;
+    for (let c = 1; c < 4; c++) if (sw.getComponent(i, c) > sw.getComponent(i, k)) k = c;
+    const bone = names[si.getComponent(i, k)] ?? '', y = (pos.getY(i) - y0) / u, ax = Math.abs(pos.getX(i)) / u;
+    if (/Neck/.test(bone)) { kind[i] = y < 1.36 ? 2 : y < 1.5 ? 1 : 0; continue; }   // (the collar he has on, and the ends of his scarf down his chest)
+    if (/Head|Hand|Foot|Toe|Leg|Hips/.test(bone)) continue;
+    if (/ForeArm/.test(bone) || (/Arm/.test(bone) && ax > 0.2)) { kind[i] = ax < 0.7 ? 1 : 0; continue; }
+    if (y < 0.9) continue;
+    const strap = ax > 0.075 && ax < 0.15;
+    kind[i] = y < 1.3 + (strap ? 0.2 : 0) && (ax < 0.2 || y < 1.22) ? 2 : 1;
+  }
+  const W = img.width, Hh = img.height, c = document.createElement('canvas');
+  c.width = W; c.height = Hh;
+  const x = c.getContext('2d')!;
+  x.drawImage(img, 0, 0);
+  x.lineJoin = 'round';
+  x.lineWidth = Math.max(2, W / 400);
+  const idx = g.index;
+  for (const pass of [1, 2]) {
+    x.fillStyle = x.strokeStyle = pass === 1 ? skin : '#e9e5da';
+    x.beginPath();
+    for (let t = 0; t < idx.count; t += 3) {
+      const a = idx.getX(t), b = idx.getX(t + 1), d = idx.getX(t + 2);
+      const ka = kind[a], kb = kind[b], kd = kind[d];
+      if (!ka || !kb || !kd) continue;
+      if ((pass === 2) !== (ka === 2 && kb === 2 && kd === 2)) continue;
+      x.moveTo(uv.getX(a) * W, uv.getY(a) * Hh); x.lineTo(uv.getX(b) * W, uv.getY(b) * Hh); x.lineTo(uv.getX(d) * W, uv.getY(d) * Hh); x.closePath();
+    }
+    x.fill(); x.stroke();
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.flipY = old.map!.flipY; map.colorSpace = old.map!.colorSpace; map.wrapS = old.map!.wrapS; map.wrapT = old.map!.wrapT;
+  const mat = old.clone();
+  mat.map = map; mat.normalMap = null; mat.roughness = 0.9; mat.metalness = 0;
+  body.material = mat;
+  return true;
+}
+
+/** a caterer's whites (stage 6: the man with the cake, then Lallan in his clothes): a white coat buttoned to the neck,
+ long sleeves, down over the hips; black trousers */
+export function catererOn(root: THREE.Object3D): THREE.Group | null {
+  const body = bodyOf(root);
+  if (!body) return null;
+  body.geometry.computeBoundingBox();
+  const H = body.geometry.boundingBox!.max.y - body.geometry.boundingBox!.min.y, y0 = body.geometry.boundingBox!.min.y;
+  const u = H / 1.72;
+  const cloth = (c: string) => new THREE.MeshStandardMaterial({ color: '#ffffff', map: weave(c), roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+  const coat = shell(body, (p, bone) => {
+    const y = (p.y - y0) / u, ax = Math.abs(p.x) / u;
+    if (/Head|Neck|Hand|Foot|Toe/.test(bone)) return -1;
+    if (/ForeArm|Arm/.test(bone) && ax > 0.2) return ax < 0.68 ? 0.022 * u : -1;
+    if (/^(Left|Right)Leg/.test(bone)) return -1;
+    if (y < 0.8 || y > 1.47) return -1;
+    return (0.03 + 0.012 * THREE.MathUtils.smoothstep(1.1 - y, 0, 0.3)) * u;
+  }, cloth('#f1efe8'), 14);
+  const trousers = shell(body, (p, bone) => {
+    const y = (p.y - y0) / u;
+    if (!/Hips|Spine$|UpLeg|^(Left|Right)Leg/.test(bone)) return -1;
+    if (y < 0.075 || y > 1.0) return -1;
+    return 0.02 * u;
+  }, cloth('#222327'), 10);
+  const g = new THREE.Group();
+  g.name = 'caterer';
+  for (const m of [coat, trousers]) if (m) g.add(m);
+  body.parent?.add(g);
+  return g;
+}

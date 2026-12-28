@@ -14,6 +14,9 @@ export interface RhymeQuestion {
   right: number;
   rigged?: boolean;
   secs?: number;
+  /** i18n keys of the panel's title and of its hint, when not the couplet's (stage 6's letter) */
+  title?: string;
+  hint?: string;
 }
 
 export interface RhymeAnswer { picked: number; right: boolean }
@@ -87,9 +90,9 @@ export class RhymeQuiz {
   private draw(): void {
     const q = this.q;
     if (!q) return;
-    this.title.textContent = t('quiz.title');
+    this.title.textContent = q.title ? tk(q.title) : t('quiz.title');
     this.line.textContent = tk(q.line);
-    this.hint.textContent = t('quiz.hint');
+    this.hint.textContent = q.hint ? tk(q.hint) : t('quiz.hint');
     q.choices.forEach((k, i) => { this.buttons[i].innerHTML = `<b>${i + 1}</b><span></span>`; this.buttons[i].lastElementChild!.textContent = tk(k); });
   }
 

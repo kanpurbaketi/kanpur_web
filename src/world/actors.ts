@@ -16,7 +16,7 @@ import { NIGHT } from './night';
  Pedestrians moves them (see Pedestrians.addRigged): an Actor only knows how to stand somewhere and play a clip.
 */
 
-export type RigName = 'uncle' | 'security' | 'security_thin' | 'goon' | 'girl' | 'boy' | 'aunty' | 'burqa' | 'kumar' | 'anchor' | 'buddha' | 'anaya' | 'daaku_leader' | 'daaku_member' | 'pa' | 'bahubali' | 'politician' | 'bips' | 'panwadi' | 'kid';
+export type RigName = 'uncle' | 'security' | 'security_thin' | 'goon' | 'girl' | 'boy' | 'aunty' | 'burqa' | 'kumar' | 'anchor' | 'buddha' | 'anaya' | 'daaku_leader' | 'daaku_member' | 'pa' | 'bahubali' | 'politician' | 'bips' | 'panwadi' | 'kid' | 'srinivas' | 'lallan' | 'ramu';
 
 /** height in metres (as built), used to match the walk clip's stride to the ground speed */
 /** `step`: how much of the walk clip's stride they take (a sari allows short steps only) */
@@ -42,7 +42,11 @@ const RIGS: Record<RigName, { file: string; height: number; step?: number; pace?
   politician: { file: 'models/politician_rig.glb', height: 1.70 },   // stage 2: Sharma ji, the minister
   bips: { file: 'models/bips_rig.glb', height: 1.64, pace: 0.68 },          // stage 2: Bips, the dancer
   panwadi: { file: 'models/panwadi_rig.glb', height: 1.66 },    // stage 2: the paanwala on Chandra Gupta Road
-  kid: { file: 'models/schoolboy_rig.glb', height: 1.40 },       // stage 3: the schoolboy thrown in the Ganga (11, in his school uniform)
+  kid: { file: 'models/schoolboy_rig.glb', height: 1.40 },
+  srinivas: { file: 'models/shreeniwas_rig.glb', height: 1.68 },
+  lallan: { file: 'models/ramu_adult_rig.glb', height: 1.72 },     // stage 8: Lallan while Srinivas is played
+  ramu: { file: 'models/ramu_rig.glb', height: 1.5 },              // stage 8: Ramu, tied up at the well
+  //   // stage 7: Srinivas as somebody else's story sees him (the player's own body in stages 3 and 5)       // stage 3: the schoolboy thrown in the Ganga (11, in his school uniform)
 };
 /** how tall a kind of person is, m (as built; Actor.shape may scale them a little) */
 export const rigHeight = (name: RigName): number => RIGS[name].height;
@@ -68,6 +72,9 @@ const LOOKS: Record<RigName, string[]> = {
   bips: [''],
   panwadi: [''],
   kid: [''],
+  srinivas: [''],
+  lallan: [''],
+  ramu: [''],
 };
 /** nearer than this (metres from the camera) a person wears the full body; further, the light one */
 const LOD_NEAR = 24;
@@ -125,7 +132,7 @@ function hipsAt(clip: THREE.AnimationClip | undefined, end: boolean): THREE.Vect
 interface Source { scene: THREE.Object3D; clips: THREE.AnimationClip[]; lie: THREE.Vector3; material: THREE.MeshStandardMaterial }
 const cache = new Map<string, Promise<Source>>();     // by file: the goon is the uncle's model
 const lookCache = new Map<string, Promise<THREE.MeshStandardMaterial>>();
-const nextLook: Record<RigName, number> = { uncle: 0, security: 0, security_thin: 0, goon: 0, girl: 0, boy: 0, aunty: 0, burqa: 0, kumar: 0, anchor: 0, buddha: 0, anaya: 0, daaku_leader: 0, daaku_member: 0, pa: 0, bahubali: 0, politician: 0, bips: 0, panwadi: 0, kid: 0 };
+const nextLook: Record<RigName, number> = { uncle: 0, security: 0, security_thin: 0, goon: 0, girl: 0, boy: 0, aunty: 0, burqa: 0, kumar: 0, anchor: 0, buddha: 0, anaya: 0, daaku_leader: 0, daaku_member: 0, pa: 0, bahubali: 0, politician: 0, bips: 0, panwadi: 0, kid: 0, srinivas: 0, lallan: 0, ramu: 0 };
 
 const lookTextures = new Map<string, Promise<THREE.Texture>>();
 /** a look's texture, loaded once (the rigged people and the still figures share it) */

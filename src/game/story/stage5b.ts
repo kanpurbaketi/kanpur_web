@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Ramu } from '../../player/ramu';
 import { Rider } from '../../player/rider';
-import { makeActors } from '../../world/actors';
+import { makeActors, type RigName } from '../../world/actors';
 import { gltfLoader } from '../../world/gltf';
 import { findBone } from '../../world/handProp';
 import { Person } from '../../world/person';
@@ -314,9 +314,10 @@ export class BossRoom {
   /** where the news corner is, in the room's frame */
   private readonly NX = 40;
 
-  static async make(scene: THREE.Object3D, x: number, z: number): Promise<BossRoom> {
+  /** `boss`: whose body sits on the sofa (stage 6: the minister's own, the man the room was his all along) */
+  static async make(scene: THREE.Object3D, x: number, z: number, boss: RigName = 'daaku_leader'): Promise<BossRoom> {
     const r = new BossRoom(scene, x, z);
-    const [[b], [g], [rep], micObj] = await Promise.all([makeActors('daaku_leader', 1), makeActors('girl', 1, false, ['college_girl_e']), makeActors('boy', 1, false, ['college_boy_d']),
+    const [[b], [g], [rep], micObj] = await Promise.all([makeActors(boss, 1), makeActors('girl', 1, false, ['college_girl_e']), makeActors('boy', 1, false, ['college_boy_d']),
       gltfLoader().loadAsync('models/handmic.glb').then((m) => m.scene, () => new THREE.Group())]);
     const P = (lx: number, lz: number) => r.group.localToWorld(new THREE.Vector3(lx, 0, lz));
     r.group.updateMatrixWorld(true);

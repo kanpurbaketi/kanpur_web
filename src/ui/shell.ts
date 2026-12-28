@@ -45,7 +45,7 @@ export function exploring(): number {
 /** the worlds to explore: one card per built stage that has its own (the unlocked ones can be entered), and a way out */
 export function exploreView(): HTMLElement {
   const wrap = el('div', 'sh-stages');
-  const unlocked = new Set(account.me?.unlocked ?? [1, 2, 3, 4, 5]);
+  const unlocked = new Set(account.me?.unlocked ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const here = exploring();
   for (const s of STAGES) {
     if (!s.built || !s.area) continue;

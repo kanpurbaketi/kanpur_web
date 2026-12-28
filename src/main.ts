@@ -1,4 +1,5 @@
 import { CityLandmarks, clearFor } from './world/cityLandmarks';
+import { MotiJheelLake, clearMotiJheelLake } from './world/motiJheelLake';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -66,6 +67,13 @@ import { stage3 } from './game/story/stage3';
 import { stage4 } from './game/story/stage4';
 import { stage5 } from './game/story/stage5';
 import { stage5Ghat, stage5Night } from './game/story/stage5c';
+import { stage6 } from './game/story/stage6';
+import { stage7 } from './game/story/stage7';
+import { stage8 } from './game/story/stage8';
+import { stage9 } from './game/story/stage9';
+import { stage10 } from './game/story/stage10';
+import { dressSchools, schoolGround } from './world/schoolSites';
+import { dressMinister, ministerGround } from './world/ministerSites';
 import { dressPub, pubGround, PUB_SPAWN } from './world/pub';
 import { atmGround } from './world/atmBooth';
 import { HOSPITAL_PLACE, setAtmStage } from './world/aryaNagarRoad';
@@ -135,10 +143,14 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const home2 = play?.stage.n === 3 && PART === 2;     // stage 3's ride home
   const s5 = play?.stage.n === 5;                      // stage 5: his house, and the ATM in Arya Nagar (part 2: Atal Ghat; part 3: the pub)
   const s5h = s5 && PART !== 2;                        // (its parts in Harsh Nagar)
+  const s6 = play?.stage.n === 6;                      // stage 6: Lallan, the minister's bungalow, the rally in Sisamau Bazar (ministerSites.ts)
+  const s10 = play?.stage.n === 10;                    // stage 10: the court: from the same door
+  const s7 = play?.stage.n === 7 || s10;                      // stage 7: Ramu's school day: the house, the two schools, the society (schoolSites.ts)
   const s4 = play?.stage.n === 4;                      // stage 4: the family's house again, and the ruined cinema past the stadium
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  clearMotiJheelLake(map);                         // (the lake's park is drawn from references: motiJheelLake.ts)
   clearFor(map);                                   // (Kanpur's known places are drawn in the place of the map's boxes: cityLandmarks.ts)
   const site = siteOf(map.area);
   if (site.mela) {
@@ -199,17 +211,19 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const t0 = performance.now();
   setAtmStage(!!s5h);                         // (the booth on its lot in Sabzi Mandi Road, else a shop there)
   site.dress?.(map);
-  if (home2 || s4 || s5h) { clearHomeGround(map); clearEidgahRow(map); }
+  if (home2 || s4 || s5h || s6 || s7) { clearHomeGround(map); clearEidgahRow(map); }
+  if (s7) dressSchools(map);
+  if (s6) dressMinister(map);
   if (s5h) dressPub(map);   // (Srinivas's house and his lane stand there)
   if (s4) clearCinemaGround(map);
   const surfaces = loadSurfaces();          // the photographed surfaces (ground, walls): in before the first frame
   const siteClear = site.clear?.(map) ?? null;
-  const city = new City(map, s4 ? (x, z) => cinemaGround(x, z) || !!siteClear?.(x, z) : s5h ? (x, z) => atmGround(x, z) || pubGround(x, z) || !!siteClear?.(x, z) : siteClear, site.ground?.(map) ?? null, site.city);
+  const city = new City(map, s4 ? (x, z) => cinemaGround(x, z) || !!siteClear?.(x, z) : s5h ? (x, z) => atmGround(x, z) || pubGround(x, z) || !!siteClear?.(x, z) : s7 ? (x, z) => schoolGround(x, z) || !!siteClear?.(x, z) : s6 ? (x, z) => ministerGround(x, z) || !!siteClear?.(x, z) : siteClear, site.ground?.(map) ?? null, site.city);
   if (params.has('debug')) Object.assign(window, { __city: city, __map: map });   // for test scripts
   scene.add(city.group);
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied0 = makeOccupancy(map);
-  const occupied1 = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : s5h ? (x: number, z: number) => occupied0(x, z) || atmGround(x, z) || pubGround(x, z) : occupied0;
+  const occupied1 = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : s5h ? (x: number, z: number) => occupied0(x, z) || atmGround(x, z) || pubGround(x, z) : s7 ? (x: number, z: number) => occupied0(x, z) || schoolGround(x, z) || pointInPoly(x, z, HOME_RING) : s6 ? (x: number, z: number) => occupied0(x, z) || ministerGround(x, z) || pointInPoly(x, z, HOME_RING) : occupied0;
   // (stage 4's ride with Bips: no stall nor cart before the parking's gate, her gate, the tapri)
   const occupied = map.area === 'harsh_nagar' ? (x: number, z: number) => occupied1(x, z) || rideClear(x, z) || sisamauKeepOff(x, z) : occupied1;   // (nothing of the street's on the cinema's plot, no weeds in Lallan's room)
   const detail = new StreetDetail(map, occupied, site.keepOff?.());
@@ -303,6 +317,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   weatherScene(landmarks.group);
   for (const [x, z, r] of landmarks.posts) world.addPost(x, z, r);
   for (const ring of landmarks.walls) world.addWall(ring, 6);
+  const jheel = MotiJheelLake.make(map);            // Moti Jheel's banks, the statue's platform, Kargil Park's gate, boats and geese
+  if (jheel) { scene.add(jheel.group); weatherScene(jheel.group); }
   const known = new CityLandmarks(map);
   scene.add(known.group);
   weatherScene(known.group);
@@ -323,7 +339,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   hintEl.textContent = controls.hint();
   controls.onChange(() => (hintEl.textContent = controls.hint()));
   onLang(() => (hintEl.textContent = controls.hint()));
-  const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);
+  const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.n === 8 && PART === 2 ? ADULT : play?.stage.n === 9 && PART % 2 === 0 ? SRINIVAS : play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);   // (stage 8's second part: Lallan)
   scene.add(ramu.root);
   if (params.has('debug')) (window as unknown as { __ramu: Ramu }).__ramu = ramu;   // for test scripts
   if (inRiver || ponds) {
@@ -428,7 +444,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     spawn = [road.x + Math.cos(f) * 3, road.z - Math.sin(f) * 3];
   }
   if (home2) spawn = HOME_START;                        // on BS Park Lane, on his scooter (stage3c.ts)
-  if (s4 || (s5 && PART === 1)) spawn = [HOME_DOOR[0], HOME_DOOR[1] - 1.9];   // in the lane outside the family's red door (stage4.ts)
+  if (s4 || s6 || s7 || (s5 && PART === 1)) spawn = [HOME_DOOR[0], HOME_DOOR[1] - 1.9];   // in the lane outside the family's red door (stage4.ts)
   if (s5 && PART === 3) spawn = PUB_SPAWN;               // (stage 5, part 3: by the pub, on the road)
   if (spawnMode === 'shivaji') spawn = SHIVAJI_START;   // by the statue, the Shivaji Putla gate ahead (the real start of stage 1)
   if (spawnMode === 'mela') spawn = [TEAR.x - 3.5, TEAR.z]; // in the alley outside the torn place in the cloth wall
@@ -439,7 +455,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
     if (d < bd) [bd, best] = [d, p];
   }
   if (spawnMode === 'mela' || spawnMode === 'inside' || spawnMode === 'shivaji' || (spawnMode === 'site' && !home2) || spawnMode === 'road') best = spawn;
-  const spawnY = spawnMode === 'site' && !home2 && !s4 && !s5h ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
+  const spawnY = spawnMode === 'site' && !home2 && !s4 && !s5h && !s6 && !s7 ? siteSpawn?.[2] ?? 0 : 0;     // (up on the water tank's roof: stage 2)
   ramu.position.set(best[0], spawnY, best[1]);
   if (spawnMode === 'road' && built?.paan) {     // along the road, not into the gumti (its counter faces the road)
     const f = built.paan.frontFace;
@@ -457,7 +473,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   document.body.append(chip.root);
   // the stage's story (src/game/story/): its cutscenes, lines and missions
   // (Explore world has one too: its mission's ambush and the bullet cam, src/game/story/explore.ts)
-  const director = play && play.stage.n <= 5 ? new Director(camera, ramu, play.stage.n) : EXPLORE && !play ? new Director(camera, ramu, 0) : null;
+  const director = play && play.stage.n <= 10 ? new Director(camera, ramu, play.stage.n) : EXPLORE && !play ? new Director(camera, ramu, 0) : null;
   director?.cam.attach(scene);                           // its key light for faces at night (dark until a shot)
   hud.onOpen = () => menu.openMap();                     // a click on the minimap: the big map, with the mission's way marked
   if (director && params.has('debug')) (window as unknown as { __director: Director }).__director = director;
@@ -485,7 +501,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // (hospital.ts) and walks out of its door; in the other parts of the city the ward is a set of its own, out of sight
   // high over the place the stage began, and he is back there after it
   let daakus: Daakus | null = null;
-  const lead = play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined) ?? 'ramu';
+  const lead = play?.stage.n === 8 && PART === 2 ? 'lallan' : play?.stage.n === 9 && PART % 2 === 0 ? 'srinivas' : play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined) ?? 'ramu';
   const inArya = AREA === 'harsh_nagar';
   const hospital = new Hospital(inArya ? HOSPITAL_PLACE.c : [spawnAt[0], spawnAt[1]], inArya ? HOSPITAL_PLACE.u : [1, 0]);
   hospital.group.position.y = inArya ? 0.03 : 420;
@@ -1038,6 +1054,7 @@ void main() {
     if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }         // (the far trees, grass, figures and street things left out)
     updateGlow(dt, camera, innerHeight * renderer.getPixelRatio());
     waterTime(performance.now() / 1000);
+    jheel?.update(performance.now() / 1000);
     weedWind(performance.now() / 1000);
     if (NIGHT || DUSK) lightPool.update(focus.x, focus.z);
     lampPools?.update(camera.position.x, camera.position.z);
@@ -1158,6 +1175,11 @@ void main() {
       // main aisle, for the giant wheel; &leg=kuan: out of the bouncy castle, for the well)
       if (home2) { void stage3Home(director, ramu, map, hooks, scene); return; }
       if (s4) { void stage4(director, ramu, map, hooks, scene, TEST_FROM); return; }
+      if (s6) { void stage6(director, ramu, map, hooks, scene, TEST_FROM); return; }
+      if (s10) { stage10(director, ramu, hooks, scene, TEST_FROM).catch((e) => console.error('stage 10 stopped', e)); return; }
+      if (s7) { void stage7(director, ramu, map, hooks, scene, TEST_FROM); return; }
+      if (play.stage.n === 9) { if (mela) stage9(director, ramu, mela, hooks, scene, TEST_FROM, PART).catch((e) => console.error('stage 9 stopped', e)); return; }
+      if (play.stage.n === 8) { if (mela) stage8(director, ramu, mela, hooks, scene, TEST_FROM, PART).catch((e) => console.error('stage 8 stopped', e)); return; }
       if (s5 && PART === 2) { if (built?.ghat) void stage5Ghat(director, ramu, built.ghat, map, hooks, scene, TEST_FROM); return; }
       if (s5 && PART === 3) { void stage5Night(director, ramu, map, hooks, scene, TEST_FROM); return; }
       if (s5) { void stage5(director, ramu, map, hooks, scene, TEST_FROM); return; }

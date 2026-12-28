@@ -113,6 +113,9 @@ const RIGGED: Record<RigName, { speed: [number, number]; linger: number; tough: 
   bips: { speed: [1.0, 1.3], linger: 0.2, tough: TOUGH },
   panwadi: { speed: [0.8, 1.0], linger: 0.3, tough: TOUGH },
   kid: { speed: [0.8, 1.1], linger: 0.3, tough: TOUGH },
+  srinivas: { speed: [0.9, 1.2], linger: 0.2, tough: 5 },
+  lallan: { speed: [1.1, 1.4], linger: 0.2, tough: 5 },
+  ramu: { speed: [1.1, 1.4], linger: 0.2, tough: 2 },
 };
 const ACTOR_RANGE = 95;
 const BODY = 0.27;        // a person's radius, m

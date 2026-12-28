@@ -896,6 +896,7 @@ export async function stage5Night(d: Director, ramu: Ramu, map: MapData, hooks: 
     const hurt = (n: number): void => hooks.hurt?.(n);
     for (let again = false; ; again = true) {
       if (again) setRing();
+      ramu.standUp(PUB.yard[0], PUB.yard[1], 0);      // (out of the scene's held pose: he walks and falls again)
       hooks.heal?.();
       const crew = gang.map((p) => new Brawler(p, 2, ramu, hurt, 4));
       let shots = 0;

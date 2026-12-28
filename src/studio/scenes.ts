@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AtmBooth } from '../world/atmBooth';
+import type { Cat } from './moments/types';
 
 /*
  The scenes the studio opens: who is in them, where each stands, and the moments ("beats") in which their animations
@@ -11,12 +12,18 @@ import { AtmBooth } from '../world/atmBooth';
 
 export interface Cast { id: string; name: string; file: string; at: [number, number]; face: number }
 export interface Part { who: string; clip: string; mirror?: boolean; bend?: number; start?: number; loop?: boolean }
-export interface Beat { id: string; name: string; note?: string; parts: Part[] }
+export interface Beat {
+  id: string; name: string; note?: string; parts: Part[];
+  /** a moment of the catalogue (moments/): its own people, its kind, when it is played, what the code adds, where in the code */
+  cast?: Cast[]; cat?: Cat; when?: string; code?: string; src?: string;
+}
 export interface Built { cast: Cast[]; set?: THREE.Object3D; cam: { pos: THREE.Vector3; look: THREE.Vector3 } }
 export interface SceneDef {
   id: string; name: string; note: string;
   /** the game uses where the people were moved to */
   wired: boolean;
+  /** made from the catalogue of every motion (moments/): each moment brings its own people */
+  catalogue?: boolean;
   build(): Built;
   beats: Beat[];
 }

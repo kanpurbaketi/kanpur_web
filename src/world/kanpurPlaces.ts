@@ -48,7 +48,7 @@ export const PLACES: Place[] = [
   { id: 'csa', name: 'CSA University', hi: 'चन्द्र शेखर आजाद कृषि विश्वविद्यालय', lat: 26.49014, lon: 80.30111, kind: 'hall', w: 44, d: 26, h: 10, top: 22, col: ['#cdb690', '#dccaa8', '#cdb690'], yard: 20, skip: ['kanpur_grid_n1_w1'] },
   { id: 'kamla_retreat', name: 'Kamla Retreat', hi: 'कमला रिट्रीट', lat: 26.4875, lon: 80.322, kind: 'hall', w: 40, d: 24, h: 8, col: ['#efe9da', '#ffffff', '#b9ad98'], n: 0, yard: 24 },
   { id: 'hbtu', name: 'HBTU', hi: 'हरकोर्ट बटलर प्राविधिक विश्वविद्यालय', lat: 26.49352, lon: 80.30748, kind: 'block', w: 90, d: 25, h: 11, col: ['#efe2a0', '#ffffff', '#7a2e2a'], yard: 30, skip: ['kanpur_grid_n1_w1'] },
-  { id: 'llr', name: 'LLR Hospital (Hallet)', hi: 'लाला लाजपत राय अस्पताल', lat: 26.47812, lon: 80.31143, kind: 'block', w: 96, d: 34, h: 14, col: ['#e3d5b8', '#b9532f', '#8c1d18'], yard: 14 },
+  { id: 'llr', name: 'LLR Hospital (Hallet)', hi: 'लाला लाजपत राय अस्पताल', lat: 26.47812, lon: 80.31143, kind: 'block', w: 96, d: 34, h: 14, col: ['#e3d5b8', '#b9532f', '#8c1d18'], yard: 14, skip: ['kanpur_grid_n0_w1'] },
   { id: 'iit_library', name: 'P. K. Kelkar Library', hi: 'पी. के. केलकर पुस्तकालय', lat: 26.5124, lon: 80.23376, kind: 'block', w: 63, d: 44, h: 17, col: ['#a8513a', '#b5b0a5', '#3a3f45'], yard: 16, skip: ['kanpur_grid_n3_w7'] },
   // ---- gates
   { id: 'gsvm_gate', name: 'G.S.V.M. Medical College', hi: 'गणेश शंकर विद्यार्थी स्मारक चिकित्सा महाविद्यालय', lat: 26.48102, lon: 80.30753, kind: 'gate', w: 14, d: 3, h: 8, col: ['#cdbb9c', '#e3d9c4', '#2c4fa3'], skip: ['kanpur_grid_n0_w1'] },

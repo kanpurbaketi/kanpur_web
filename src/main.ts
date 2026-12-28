@@ -11,6 +11,7 @@ import { CHRIST_CHURCH, ChristChurch, prepareChristChurch } from './world/christ
 import { ANANDESHWAR, Anandeshwar, prepareAnandeshwar } from './world/anandeshwar';
 import { SarsaiyaGhat, prepareSarsaiyaGhat } from './world/sarsaiyaGhat';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
+import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -161,6 +162,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareNanaRaoPark(map);                         // (Nana Rao Park, beside Phool Bagh: nanaRaoPark.ts)
   prepareZSquare(map);                             // (Z Square Mall, across Chowk and Civil Lines: zSquare.ts)
   prepareSarsaiyaGhat(map);                        // (Sarsaiya Ghat on the river, in the Civil Lines part: sarsaiyaGhat.ts)
   prepareAnandeshwar(map);                         // (Baba Anandeshwar Temple on the river, in the Parmat North part: anandeshwar.ts)
@@ -257,6 +259,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (sarsaiya) scene.add(sarsaiya.group);
   const zsq = ZSquare.make(map);                    // Z Square Mall: the stone block, the round window, the front and forecourt
   if (zsq) { scene.add(zsq.group); map.buildings.push(...Z_SQUARE); }
+  const nana = NanaRaoPark.make(map);               // Nana Rao Park: the fountain plaza, the pillar, the walks, the statues
+  if (nana) scene.add(nana.group);
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

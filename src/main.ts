@@ -15,6 +15,7 @@ import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
 import { GhantaGhar, prepareGhantaGhar } from './world/ghantaGhar';
 import { ZooGate, prepareZooGate } from './world/zooGate';
 import { Jhakarkati, prepareJhakarkati } from './world/jhakarkati';
+import { GSVM, Gsvm, prepareGsvm } from './world/gsvm';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -165,6 +166,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareGsvm(map);                                // (G.S.V.M. Medical College: gsvm.ts)
   prepareJhakarkati(map);                          // (Jhakarkati bus station: jhakarkati.ts)
   prepareZooGate(map);                             // (the zoo's entrance by its lake: zooGate.ts)
   prepareGhantaGhar(map);                          // (Ghanta Ghar, the clock tower by Kanpur Central: ghantaGhar.ts)
@@ -273,6 +275,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (zoo) scene.add(zoo.group);
   const jhak = Jhakarkati.make(map);                // Jhakarkati bus station: the yard, the buses, the platforms, the terminal hall
   if (jhak) scene.add(jhak.group);
+  const gsvm = Gsvm.make(map);                      // G.S.V.M. Medical College: the finned building, the porch, the name wall, the lawns
+  if (gsvm) { scene.add(gsvm.group); map.buildings.push(...GSVM); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

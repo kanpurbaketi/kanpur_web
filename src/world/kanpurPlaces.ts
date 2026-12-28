@@ -51,7 +51,7 @@ export const PLACES: Place[] = [
   { id: 'llr', name: 'LLR Hospital (Hallet)', hi: 'लाला लाजपत राय अस्पताल', lat: 26.47812, lon: 80.31143, kind: 'block', w: 96, d: 34, h: 14, col: ['#e3d5b8', '#b9532f', '#8c1d18'], yard: 14 },
   { id: 'iit_library', name: 'P. K. Kelkar Library', hi: 'पी. के. केलकर पुस्तकालय', lat: 26.5124, lon: 80.23376, kind: 'block', w: 63, d: 44, h: 17, col: ['#a8513a', '#b5b0a5', '#3a3f45'], yard: 16 },
   // ---- gates
-  { id: 'gsvm_gate', name: 'G.S.V.M. Medical College', hi: 'गणेश शंकर विद्यार्थी स्मारक चिकित्सा महाविद्यालय', lat: 26.48102, lon: 80.30753, kind: 'gate', w: 14, d: 3, h: 8, col: ['#cdbb9c', '#e3d9c4', '#2c4fa3'] },
+  { id: 'gsvm_gate', name: 'G.S.V.M. Medical College', hi: 'गणेश शंकर विद्यार्थी स्मारक चिकित्सा महाविद्यालय', lat: 26.48102, lon: 80.30753, kind: 'gate', w: 14, d: 3, h: 8, col: ['#cdbb9c', '#e3d9c4', '#2c4fa3'], skip: ['kanpur_grid_n0_w1'] },
   { id: 'csjm_gate', name: 'CSJM University', hi: 'छत्रपति शाहू जी महाराज विश्वविद्यालय', lat: 26.4972, lon: 80.2668, kind: 'gate', w: 16, d: 3, h: 8, col: ['#ece7da', '#8c2f2a', '#7a1f1f'], face: 180 },
   { id: 'iit_gate', name: 'IIT Kanpur', hi: 'भारतीय प्रौद्योगिकी संस्थान कानपुर', lat: 26.5104, lon: 80.2462, kind: 'gate', w: 18, d: 3, h: 7, col: ['#a9503a', '#b9b4a8', '#1c3f6e'] },
   { id: 'zoo_gate', name: 'Kanpur Zoological Park', hi: 'कानपुर प्राणी उद्यान', lat: 26.5005, lon: 80.304, kind: 'gate', w: 14, d: 3, h: 7, col: ['#e9e2c8', '#3f7a45', '#2d5a2b'], skip: ['kanpur_grid_n2_w1'] },

@@ -15,6 +15,7 @@ import { ISKCON, Iskcon, prepareIskcon } from './world/iskcon';
 import { PANKI, PankiTemple, preparePankiTemple } from './world/pankiTemple';
 import { IIT_LIBRARY, IitLibrary, prepareIitLibrary } from './world/iitLibrary';
 import { IIT_GATE_CLEAR, IitGate, prepareIitGate } from './world/iitGate';
+import { CSJM_CLEAR, CsjmGate, prepareCsjmGate } from './world/csjmGate';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
 import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
 import { GhantaGhar, prepareGhantaGhar } from './world/ghantaGhar';
@@ -174,6 +175,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareCsjmGate(map);                            // (CSJM University's gate: csjmGate.ts)
   prepareIitGate(map);                             // (IIT Kanpur's main gate: iitGate.ts)
   prepareIitLibrary(map);                          // (IIT Kanpur's library: iitLibrary.ts)
   preparePankiTemple(map);                         // (Panki Hanuman temple: pankiTemple.ts)
@@ -309,6 +311,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (iitLib) { scene.add(iitLib.group); map.buildings.push(...IIT_LIBRARY); }
   const iitGate = IitGate.make(map);                // IIT Kanpur's main gate: the level crossing, the blue board, the name wall, the security check
   if (iitGate) scene.add(iitGate.group);
+  const csjm = CsjmGate.make(map);                  // CSJM University: the yellow gate of two arches, the avenue, Shahu Ji Maharaj's statue in the garden
+  if (csjm) scene.add(csjm.group);
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall
@@ -718,7 +722,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (traffic && params.has('debug')) (window as unknown as { __traffic: Traffic }).__traffic = traffic;
   if (params.has('debug')) (window as unknown as { __camera: THREE.Camera }).__camera = camera;   // test scripts aim it at things
   const solid: [number, number, number][] = [...detail.obstacles, ...landmarks.posts,
-    ...city.pillars.map(([x, z]) => [x, z, 0.9] as [number, number, number]), ...IIT_GATE_CLEAR];
+    ...city.pillars.map(([x, z]) => [x, z, 0.9] as [number, number, number]), ...IIT_GATE_CLEAR, ...CSJM_CLEAR];
   const stalls = await makeStalls(map, occupied, solid, best);
   scene.add(stalls.mesh);
   for (const [x, z, r] of stalls.posts) world.addPost(x, z, r, 1.15);   // low enough to jump up on

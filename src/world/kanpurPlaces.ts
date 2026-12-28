@@ -58,7 +58,7 @@ export const PLACES: Place[] = [
   // ---- malls
   { id: 'z_square', name: 'Z Square Mall', hi: 'ज़ेड स्क्वायर मॉल', lat: 26.47338, lon: 80.35273, kind: 'mall', w: 120, d: 100, h: 28, col: ['#d9d6cf', '#8f9499', '#c2262d'], yard: 12, skip: ['kidwai_nagar_7', 'kidwai_nagar_3'] },
   { id: 'rave_moti', name: 'Rave@Moti', hi: 'रेव @ मोती', lat: 26.48152, lon: 80.30003, kind: 'mall', w: 100, d: 86, h: 22, col: ['#e9e6dc', '#8f9499', '#c2262d'], yard: 16 },
-  { id: 'rave3', name: 'Rave 3', hi: 'रेव 3', lat: 26.49188, lon: 80.32778, kind: 'mall', w: 62, d: 50, h: 22, col: ['#d6d2c8', '#8f9499', '#b3202a'], yard: 12 },
+  { id: 'rave3', name: 'Rave 3', hi: 'रेव 3', lat: 26.49188, lon: 80.32778, kind: 'mall', w: 62, d: 50, h: 22, col: ['#d6d2c8', '#8f9499', '#b3202a'], yard: 12, skip: ['kanpur_grid_n1_e1'] },
   // ---- parks, the fun park
   { id: 'phool_bagh', name: 'Phool Bagh', hi: 'फूल बाग', lat: 26.46724, lon: 80.36078, kind: 'park', w: 110, d: 110, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'], skip: ['kidwai_nagar_8'] },
   { id: 'nana_rao_park', name: 'Nana Rao Park', hi: 'नाना राव पार्क', lat: 26.47184, lon: 80.36121, kind: 'park', w: 130, d: 130, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'], skip: ['kidwai_nagar_8'] },

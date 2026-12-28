@@ -17,6 +17,7 @@ import { ZooGate, prepareZooGate } from './world/zooGate';
 import { Jhakarkati, prepareJhakarkati } from './world/jhakarkati';
 import { GSVM, Gsvm, prepareGsvm } from './world/gsvm';
 import { CSA, CsaUniversity, prepareCsaUniversity } from './world/csaUniversity';
+import { RAVE3, Rave3, prepareRave3 } from './world/rave3';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -167,6 +168,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareRave3(map);                               // (the Rave 3 mall: rave3.ts)
   prepareCsaUniversity(map);                       // (CSA university's old main building: csaUniversity.ts)
   prepareGsvm(map);                                // (G.S.V.M. Medical College: gsvm.ts)
   prepareJhakarkati(map);                          // (Jhakarkati bus station: jhakarkati.ts)
@@ -281,6 +283,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (gsvm) { scene.add(gsvm.group); map.buildings.push(...GSVM); }
   const csa = CsaUniversity.make(map);              // CSA university: the domed stone building, the court, the red pillar, the gate
   if (csa) { scene.add(csa.group); map.buildings.push(...CSA); }
+  const rave3 = Rave3.make(map);                    // Rave 3: the finned glass box, the round corner tower, the steps
+  if (rave3) { scene.add(rave3.group); map.buildings.push(...RAVE3); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

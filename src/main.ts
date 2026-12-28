@@ -20,6 +20,7 @@ import { JAJMAU, JajmauDargah, prepareJajmauDargah } from './world/jajmauDargah'
 import { LLR, LlrHospital, prepareLlrHospital } from './world/llrHospital';
 import { SANJAY_VAN, SanjayVan, prepareSanjayVan } from './world/sanjayVan';
 import { GUMTI, GumtiMarket, prepareGumtiMarket } from './world/gumtiMarket';
+import { KamalaNehruPark, prepareKamalaNehruPark } from './world/kamalaNehruPark';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
 import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
 import { GhantaGhar, prepareGhantaGhar } from './world/ghantaGhar';
@@ -179,6 +180,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareKamalaNehruPark(map);                     // (Kamala Nehru Park, beside the Gumti market: kamalaNehruPark.ts)
   prepareGumtiMarket(map);                         // (Gumti No. 5 market: gumtiMarket.ts)
   prepareSanjayVan(map);                           // (Sanjay Van: sanjayVan.ts)
   prepareLlrHospital(map);                         // (LLR Hospital: llrHospital.ts)
@@ -329,6 +331,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (sanjayVan) { scene.add(sanjayVan.group); map.buildings.push(...SANJAY_VAN); }
   const gumti = GumtiMarket.make(map);              // Gumti No. 5 market: two rows of shop houses, the middle kerb, parked motorcycles, carts
   if (gumti) { scene.add(gumti.group); map.buildings.push(...GUMTI); }
+  const kamala = KamalaNehruPark.make(map);         // Kamala Nehru Park: the gate slab, walks and hedges, the roofed gym, the children's ground
+  if (kamala) scene.add(kamala.group);
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

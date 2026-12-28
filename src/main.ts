@@ -4,6 +4,7 @@ import { JapaniGarden, prepareJapaniGarden } from './world/japaniGarden';
 import { TulsiUpvan, prepareTulsiUpvan } from './world/tulsiUpvan';
 import { LAL_IMLI, LalImli, clearLalImli } from './world/lalImli';
 import { KEM_HALL, PhoolBagh, preparePhoolBagh } from './world/phoolBagh';
+import { KANPUR_CENTRAL, KanpurCentral, clearKanpurCentral } from './world/kanpurCentral';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -154,6 +155,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  clearKanpurCentral(map);                         // (Kanpur Central's building likewise: kanpurCentral.ts)
   preparePhoolBagh(map);                           // (Phool Bagh and the museum hall likewise: phoolBagh.ts)
   clearLalImli(map);                               // (the mill's blocks are drawn from references: lalImli.ts)
   clearMotiJheelLake(map);                         // (the lake's park is drawn from references: motiJheelLake.ts)
@@ -231,6 +233,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(city.group);
   const mill = LalImli.make(map);                   // Lal Imli's brick blocks and clock tower
   if (mill) { scene.add(mill.group); map.buildings.push(...LAL_IMLI); }
+  const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
+  if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall
   if (phool) { scene.add(phool.group); map.buildings.push(...KEM_HALL); }
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision

@@ -31,7 +31,7 @@ export const PLACES: Place[] = [
   // ---- the cricket ground
   { id: 'green_park', name: 'Green Park Stadium', hi: 'ग्रीन पार्क स्टेडियम', lat: 26.48209, lon: 80.34775, kind: 'stadium', w: 224, d: 220, h: 18, top: 45, col: ['#cfcac0', '#2f6fb0', '#9fb4c2'], yard: 6 },
   // ---- the railway, the buses, the airport
-  { id: 'kanpur_central', name: 'Kanpur Central', hi: 'कानपुर सेंट्रल', lat: 26.45338, lon: 80.35148, kind: 'station', w: 186, d: 22, h: 12, top: 24, col: ['#b53a30', '#f1ead8', '#efe6cf'], yard: 24, face: 150 },
+  { id: 'kanpur_central', name: 'Kanpur Central', hi: 'कानपुर सेंट्रल', lat: 26.45338, lon: 80.35148, kind: 'station', w: 186, d: 22, h: 12, top: 24, col: ['#b53a30', '#f1ead8', '#efe6cf'], yard: 24, face: 150, skip: ['kidwai_nagar_13'] },
   { id: 'jhakarkati', name: 'Jhakarkati Bus Station', hi: 'झकरकटी बस अड्डा', lat: 26.45042, lon: 80.34022, kind: 'depot', w: 150, d: 90, h: 8, col: ['#ead9a0', '#8f8a80', '#b5281c'] },
   { id: 'airport', name: 'Kanpur Airport', hi: 'कानपुर हवाई अड्डा', lat: 26.39993, lon: 80.42721, kind: 'terminal', w: 143, d: 60, h: 12, col: ['#ece4d0', '#f4f1e8', '#1f4f8f'], yard: 30 },
   // ---- the mills and the power house

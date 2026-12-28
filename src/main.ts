@@ -1,5 +1,6 @@
 import { CityLandmarks, clearFor } from './world/cityLandmarks';
 import { MotiJheelLake, clearMotiJheelLake } from './world/motiJheelLake';
+import { JapaniGarden, prepareJapaniGarden } from './world/japaniGarden';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -156,6 +157,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (site.mela) {
     map.roads = clipRoadsToMela(map.roads);   // no park path across the mela ground
     prepareRoute(map);                        // stage 1: the way from the Shivaji Putla gate to the mela (plans/05)
+    prepareJapaniGarden(map);                 // the garden beside that way: its pond, its own trees (japaniGarden.ts)
   }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: params.has('cam') || params.has('at') });
@@ -319,6 +321,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   for (const ring of landmarks.walls) world.addWall(ring, 6);
   const jheel = MotiJheelLake.make(map);            // Moti Jheel's banks, the statue's platform, Kargil Park's gate, boats and geese
   if (jheel) { scene.add(jheel.group); weatherScene(jheel.group); }
+  const japani = JapaniGarden.make(map);            // the Japani Garden's pond, rides and children's ground
+  if (japani) { scene.add(japani.group); weatherScene(japani.group); }
   const known = new CityLandmarks(map);
   scene.add(known.group);
   weatherScene(known.group);
@@ -1055,6 +1059,7 @@ void main() {
     updateGlow(dt, camera, innerHeight * renderer.getPixelRatio());
     waterTime(performance.now() / 1000);
     jheel?.update(performance.now() / 1000);
+    japani?.update(performance.now() / 1000);
     weedWind(performance.now() / 1000);
     if (NIGHT || DUSK) lightPool.update(focus.x, focus.z);
     lampPools?.update(camera.position.x, camera.position.z);

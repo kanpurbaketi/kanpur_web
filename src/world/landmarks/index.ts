@@ -3,13 +3,14 @@ import { walkAlong } from '../city';
 import { makeGroundMaterial } from '../ground';
 import { MeshBuilder, offsetLines } from '../meshBuilder';
 import { MapData, P2, signedArea } from '../types';
+import { buildMetroStation } from './metroStation';
 
 const C = (h: string) => new THREE.Color(h);
-const VIADUCT_Y = 9.5;
 
 /** Hand-built landmarks placed from real coordinates. */
 export class Landmarks {
   readonly group = new THREE.Group();
+  readonly fresh = new THREE.Group();               // what is not to be weathered with the rest: the metro's stations
   readonly posts: [number, number, number][] = []; // collision posts [x, z, halfSize]
   readonly walls: P2[][] = [];                      // collision rings (station stair blocks etc.)
 
@@ -105,22 +106,12 @@ export class Landmarks {
     const b: P2 = [at[0] + dir[0] * HALF, at[1] + dir[1] * HALF];
     const n: P2 = [-dir[1], dir[0]];
     const line: P2[] = [a, b];
-    const concrete = C('#c4bfb5'), cladding = C('#d8d2c4'), roof = C('#7f8a90'), accent = C('#e07b2a');
-    // concourse level (below the tracks), walls with a band of windows, platform level, canopy
-    mb.slab(line, W * 2, VIADUCT_Y - 4.2, VIADUCT_Y - 1.4, cladding);
-    mb.slab(offsetLines(line, W - 0.2)[0], 0.4, VIADUCT_Y - 1.4, VIADUCT_Y + 1.2, cladding);
-    mb.slab(offsetLines(line, W - 0.2)[1], 0.4, VIADUCT_Y - 1.4, VIADUCT_Y + 1.2, cladding);
-    mb.slab(offsetLines(line, W - 0.25)[0], 0.45, VIADUCT_Y - 3.2, VIADUCT_Y - 2.6, accent);
-    mb.slab(offsetLines(line, W - 0.25)[1], 0.45, VIADUCT_Y - 3.2, VIADUCT_Y - 2.6, accent);
-    mb.slab(line, W * 2 + 2, VIADUCT_Y + 6.5, VIADUCT_Y + 7.0, roof);
-    walkAlong(line, 12, (x, z) => {
-      for (const s of [-1, 1]) mb.box(x + n[0] * s * (W - 1), VIADUCT_Y, z + n[1] * s * (W - 1), 0.4, 6.5, 0.4, concrete);
-    }, 4);
+    // the station's look is drawn from references: metroStation.ts (its piers and stair blocks stand where these do)
+    this.fresh.add(buildMetroStation(at, dir, name, nameHi, HALF));
     // station piers (wider than line piers)
     walkAlong(line, 24, (x, z) => {
       for (const s of [-1, 1]) {
         const px = x + n[0] * s * 7, pz = z + n[1] * s * 7;
-        mb.box(px, 0, pz, 1.6, VIADUCT_Y - 4.2, 1.6, concrete);
         this.posts.push([px, pz, 0.8]);
       }
     }, 10);
@@ -130,47 +121,15 @@ export class Landmarks {
         const cx = at[0] + dir[0] * end * (HALF - 12) + n[0] * s * (W + 6);
         const cz = at[1] + dir[1] * end * (HALF - 12) + n[1] * s * (W + 6);
         const sl: P2[] = [[cx - dir[0] * 9, cz - dir[1] * 9], [cx + dir[0] * 9, cz + dir[1] * 9]];
-        mb.slab(sl, 4, 0, VIADUCT_Y - 4.2, cladding);
-        mb.slab(sl, 4.6, VIADUCT_Y - 4.2, VIADUCT_Y - 3.6, roof);
         const [L, R] = offsetLines(sl, 2);
         this.walls.push([L[0], L[1], R[1], R[0]]);
       }
-    }
-    // name boards on both long sides
-    const tex = nameBoard(name, nameHi);
-    const boardMat = new THREE.MeshBasicMaterial({ map: tex });
-    for (const s of [-1, 1]) {
-      const g = new THREE.PlaneGeometry(14, 2.2);
-      const m = new THREE.Mesh(g, boardMat);
-      m.position.set(at[0] + n[0] * s * (W + 0.05), VIADUCT_Y - 0.2, at[1] + n[1] * s * (W + 0.05));
-      m.rotation.y = Math.atan2(n[0] * s, n[1] * s);
-      this.group.add(m);
     }
   }
 }
 
 function closed(pts: P2[]): P2[] {
   return [...pts, pts[0]];
-}
-
-/** Generic bilingual station name board (no operator logo or livery). */
-function nameBoard(name: string, hi: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 160;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#1f3b57';
-  g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#ffffff';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = 'bold 64px system-ui, sans-serif';
-  g.fillText(hi || name, c.width * 0.27, 82);
-  g.fillText(name.toUpperCase(), c.width * 0.73, 82);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
 }
 
 function segDist(p: P2, a: P2, b: P2): number {

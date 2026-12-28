@@ -63,6 +63,7 @@ import { Menu } from './ui/menu';
 import { isTouch, setupMobile } from './ui/mobile';
 import { City } from './world/city';
 import { Landmarks } from './world/landmarks';
+import { prepareMetroStations } from './world/landmarks/metroStation';
 import { Pedestrians } from './world/pedestrians';
 import { makeStalls, Traffic } from './world/props';
 import { makeOccupancy, StreetDetail } from './world/streetDetail';
@@ -181,6 +182,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareMetroStations(map);                       // (the metro's stations as they are built: landmarks/metroStation.ts)
   prepareGandhiPark(map);                          // (Mahatma Gandhi Park, the cantonment: gandhiPark.ts)
   prepareKamalaNehruPark(map);                     // (Kamala Nehru Park, beside the Gumti market: kamalaNehruPark.ts)
   prepareGumtiMarket(map);                         // (Gumti No. 5 market: gumtiMarket.ts)
@@ -434,6 +436,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   }
   const landmarks = new Landmarks(map);
   scene.add(landmarks.group);
+  scene.add(landmarks.fresh);
   weatherScene(landmarks.group);
   for (const [x, z, r] of landmarks.posts) world.addPost(x, z, r);
   for (const ring of landmarks.walls) world.addWall(ring, 6);

@@ -29,7 +29,7 @@ export const PLACES: Place[] = [
   { id: 'panki_hanuman', name: 'Panki Panchmukhi Hanuman Mandir', hi: 'पनकी पंचमुखी हनुमान मंदिर', lat: 26.4691, lon: 80.23795, kind: 'temple', w: 30, d: 32, h: 8, top: 20, col: ['#f3efe6', '#e8792b'], n: 2, yard: 12 },
   { id: 'valmiki_ashram', name: 'Valmiki Ashram', hi: 'वाल्मीकि आश्रम, बिठूर', lat: 26.609, lon: 80.273, kind: 'temple', w: 30, d: 26, h: 6, top: 18, col: ['#c9d3dc', '#e9d9a8'], n: 1, yard: 10 },
   // ---- the cricket ground
-  { id: 'green_park', name: 'Green Park Stadium', hi: 'ग्रीन पार्क स्टेडियम', lat: 26.48209, lon: 80.34775, kind: 'stadium', w: 224, d: 220, h: 18, top: 45, col: ['#cfcac0', '#2f6fb0', '#9fb4c2'], yard: 6 },
+  { id: 'green_park', name: 'Green Park Stadium', hi: 'ग्रीन पार्क स्टेडियम', lat: 26.48209, lon: 80.34775, kind: 'stadium', w: 224, d: 220, h: 18, top: 45, col: ['#cfcac0', '#2f6fb0', '#9fb4c2'], yard: 6, skip: ['kidwai_nagar_2', 'kidwai_nagar_3'] },
   // ---- the railway, the buses, the airport
   { id: 'kanpur_central', name: 'Kanpur Central', hi: 'कानपुर सेंट्रल', lat: 26.45338, lon: 80.35148, kind: 'station', w: 186, d: 22, h: 12, top: 24, col: ['#b53a30', '#f1ead8', '#efe6cf'], yard: 24, face: 150, skip: ['kidwai_nagar_13'] },
   { id: 'jhakarkati', name: 'Jhakarkati Bus Station', hi: 'झकरकटी बस अड्डा', lat: 26.45042, lon: 80.34022, kind: 'depot', w: 150, d: 90, h: 8, col: ['#ead9a0', '#8f8a80', '#b5281c'] },

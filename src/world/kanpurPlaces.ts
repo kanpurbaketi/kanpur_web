@@ -65,7 +65,7 @@ export const PLACES: Place[] = [
   { id: 'nana_rao_smarak', name: 'Nana Rao Peshwa Smarak Park', hi: 'नाना राव पेशवा स्मारक पार्क', lat: 26.61146, lon: 80.2697, kind: 'park', w: 120, d: 120, h: 6, col: ['#d9c3a5', '#e9e2d0', '#d9a79a'] },
   { id: 'blue_world', name: 'Blue World', hi: 'ब्लू वर्ल्ड', lat: 26.57073, lon: 80.2382, kind: 'fun', w: 60, d: 90, h: 9, top: 30, col: ['#f2efe6', '#2f7fd0', '#c0392b'] },
   // ---- the ghats (+z is the river)
-  { id: 'sarsaiya_ghat', name: 'Sarsaiya Ghat', hi: 'सरसैया घाट', lat: 26.47892, lon: 80.35897, kind: 'ghat', w: 120, d: 36, h: 8, col: ['#b9b4a8', '#cfc9bb', '#e8862a'] },
+  { id: 'sarsaiya_ghat', name: 'Sarsaiya Ghat', hi: 'सरसैया घाट', lat: 26.47892, lon: 80.35897, kind: 'ghat', w: 120, d: 36, h: 8, col: ['#b9b4a8', '#cfc9bb', '#e8862a'], skip: ['kidwai_nagar_3'] },
   { id: 'massacre_ghat', name: 'Satti Chaura Ghat', hi: 'सत्ती चौरा घाट', lat: 26.45876, lon: 80.38092, kind: 'ghat', w: 44, d: 30, h: 7, col: ['#cfc9bb', '#e9e4d6', '#e9e4d6'], face: 45 },
   { id: 'brahmavart_ghat', name: 'Brahmavart Ghat', hi: 'ब्रह्मावर्त घाट, बिठूर', lat: 26.615, lon: 80.2752, kind: 'ghat', w: 120, d: 40, h: 8, col: ['#d9d2c4', '#f1efe9', '#8fc3e0'] },
 ];

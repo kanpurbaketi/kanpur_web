@@ -16,6 +16,7 @@ import { PANKI, PankiTemple, preparePankiTemple } from './world/pankiTemple';
 import { IIT_LIBRARY, IitLibrary, prepareIitLibrary } from './world/iitLibrary';
 import { IIT_GATE_CLEAR, IitGate, prepareIitGate } from './world/iitGate';
 import { CSJM_CLEAR, CsjmGate, prepareCsjmGate } from './world/csjmGate';
+import { JAJMAU, JajmauDargah, prepareJajmauDargah } from './world/jajmauDargah';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
 import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
 import { GhantaGhar, prepareGhantaGhar } from './world/ghantaGhar';
@@ -175,6 +176,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareJajmauDargah(map);                        // (the Jajmau dargah: jajmauDargah.ts)
   prepareCsjmGate(map);                            // (CSJM University's gate: csjmGate.ts)
   prepareIitGate(map);                             // (IIT Kanpur's main gate: iitGate.ts)
   prepareIitLibrary(map);                          // (IIT Kanpur's library: iitLibrary.ts)
@@ -313,6 +315,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (iitGate) scene.add(iitGate.group);
   const csjm = CsjmGate.make(map);                  // CSJM University: the yellow gate of two arches, the avenue, Shahu Ji Maharaj's statue in the garden
   if (csjm) scene.add(csjm.group);
+  const jajmau = JajmauDargah.make(map);            // the Jajmau dargah: the white tomb and its dome, the green mosque, the gate, the court's tamarind
+  if (jajmau) { scene.add(jajmau.group); map.buildings.push(...JAJMAU); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

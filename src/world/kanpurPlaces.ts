@@ -56,7 +56,7 @@ export const PLACES: Place[] = [
   { id: 'iit_gate', name: 'IIT Kanpur', hi: 'भारतीय प्रौद्योगिकी संस्थान कानपुर', lat: 26.5104, lon: 80.2462, kind: 'gate', w: 18, d: 3, h: 7, col: ['#a9503a', '#b9b4a8', '#1c3f6e'] },
   { id: 'zoo_gate', name: 'Kanpur Zoological Park', hi: 'कानपुर प्राणी उद्यान', lat: 26.5005, lon: 80.304, kind: 'gate', w: 14, d: 3, h: 7, col: ['#e9e2c8', '#3f7a45', '#2d5a2b'] },
   // ---- malls
-  { id: 'z_square', name: 'Z Square Mall', hi: 'ज़ेड स्क्वायर मॉल', lat: 26.47338, lon: 80.35273, kind: 'mall', w: 120, d: 100, h: 28, col: ['#d9d6cf', '#8f9499', '#c2262d'], yard: 12 },
+  { id: 'z_square', name: 'Z Square Mall', hi: 'ज़ेड स्क्वायर मॉल', lat: 26.47338, lon: 80.35273, kind: 'mall', w: 120, d: 100, h: 28, col: ['#d9d6cf', '#8f9499', '#c2262d'], yard: 12, skip: ['kidwai_nagar_7', 'kidwai_nagar_3'] },
   { id: 'rave_moti', name: 'Rave@Moti', hi: 'रेव @ मोती', lat: 26.48152, lon: 80.30003, kind: 'mall', w: 100, d: 86, h: 22, col: ['#e9e6dc', '#8f9499', '#c2262d'], yard: 16 },
   { id: 'rave3', name: 'Rave 3', hi: 'रेव 3', lat: 26.49188, lon: 80.32778, kind: 'mall', w: 62, d: 50, h: 22, col: ['#d6d2c8', '#8f9499', '#b3202a'], yard: 12 },
   // ---- parks, the fun park

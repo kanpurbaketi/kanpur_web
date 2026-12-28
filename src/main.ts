@@ -12,6 +12,7 @@ import { ANANDESHWAR, Anandeshwar, prepareAnandeshwar } from './world/anandeshwa
 import { SarsaiyaGhat, prepareSarsaiyaGhat } from './world/sarsaiyaGhat';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
 import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
+import { GhantaGhar, prepareGhantaGhar } from './world/ghantaGhar';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -162,6 +163,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  prepareGhantaGhar(map);                          // (Ghanta Ghar, the clock tower by Kanpur Central: ghantaGhar.ts)
   prepareNanaRaoPark(map);                         // (Nana Rao Park, beside Phool Bagh: nanaRaoPark.ts)
   prepareZSquare(map);                             // (Z Square Mall, across Chowk and Civil Lines: zSquare.ts)
   prepareSarsaiyaGhat(map);                        // (Sarsaiya Ghat on the river, in the Civil Lines part: sarsaiyaGhat.ts)
@@ -261,6 +263,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (zsq) { scene.add(zsq.group); map.buildings.push(...Z_SQUARE); }
   const nana = NanaRaoPark.make(map);               // Nana Rao Park: the fountain plaza, the pillar, the walks, the statues
   if (nana) scene.add(nana.group);
+  const ghanta = GhantaGhar.make(map);              // Ghanta Ghar: the white and red clock tower on its island
+  if (ghanta) scene.add(ghanta.group);
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

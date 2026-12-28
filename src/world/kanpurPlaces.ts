@@ -42,7 +42,7 @@ export const PLACES: Place[] = [
   { id: 'christ_church', name: 'Christ Church', hi: 'क्राइस्ट चर्च', lat: 26.47151, lon: 80.35341, kind: 'church', w: 18, d: 34, h: 10, top: 24, col: ['#e2d6b8', '#f3eee0', '#8a4a38'], yard: 10, skip: ['kidwai_nagar_7'] },
   { id: 'jajmau_dargah', name: 'Makhdoom Shah Ala Dargah', hi: 'मखदूम शाह आला दरगाह', lat: 26.43192, lon: 80.41011, kind: 'mosque', w: 26, d: 30, h: 7, top: 20, col: ['#f1efe9', '#e3ded0', '#2e7d4f'], yard: 8 },
   // ---- the clock tower in its crossing
-  { id: 'ghanta_ghar', name: 'Ghanta Ghar', hi: 'घंटाघर', lat: 26.45723, lon: 80.34986, kind: 'tower', w: 6, d: 6, h: 30, top: 30, col: ['#e3c56a', '#f6f1df', '#8c4a3a'] },
+  { id: 'ghanta_ghar', name: 'Ghanta Ghar', hi: 'घंटाघर', lat: 26.45723, lon: 80.34986, kind: 'tower', w: 6, d: 6, h: 30, top: 30, col: ['#e3c56a', '#f6f1df', '#8c4a3a'], skip: ['kidwai_nagar_13'] },
   // ---- halls, hospitals, colleges
   { id: 'kem_hall', name: 'Kanpur Sangrahalaya', hi: 'कानपुर संग्रहालय', lat: 26.46689, lon: 80.36198, kind: 'hall', w: 64, d: 30, h: 11, top: 24, col: ['#e9dcae', '#f6f1df', '#b9ad98'], yard: 16, skip: ['kidwai_nagar_8'] },
   { id: 'csa', name: 'CSA University', hi: 'चन्द्र शेखर आजाद कृषि विश्वविद्यालय', lat: 26.49014, lon: 80.30111, kind: 'hall', w: 44, d: 26, h: 10, top: 22, col: ['#cdb690', '#dccaa8', '#cdb690'], yard: 20 },

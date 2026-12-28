@@ -6626,5 +6626,15 @@
    ]
   ],
   "note": "Stage 3 (plans/14-stage3-srinivas.md). bbox = [south, west, north, east]: Nawabganj, Atal Ghat, the Ganga Barrage and the Ring Road (the Sitapur road) north of it to the car barrier by the restaurant (scaled off the user's map). Kohna thana (Kohna Avenue, Purana Kanpur) from the user's pin."
+ },
+ "kanpur_grid_s3_e4": {
+  "title": "Kanpur grid S3 E4, Kanpur",
+  "bbox": [
+   26.4406,
+   80.3599,
+   26.4516,
+   80.3719
+  ],
+  "note": "added by hand 2026-12-29 for the Kanpur Memorial Church (make_parts.py left the cell out)"
  }
 }

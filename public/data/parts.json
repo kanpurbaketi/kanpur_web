@@ -4736,6 +4736,25 @@
 "buildings": 616,
 "built": true,
 "open": true
+},
+{
+"id": "kanpur_grid_s3_e4",
+"title": "Cantonment South",
+"row": -3,
+"col": 4,
+"bbox": [
+26.4406,
+80.3599,
+26.4516,
+80.3719
+],
+"center": [
+26.4461,
+80.3659
+],
+"buildings": 0,
+"built": true,
+"open": true
 }
 ]
 }

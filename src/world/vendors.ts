@@ -451,7 +451,7 @@ export class Vendors {
     let generic = 0;
     for (const b of map.buildings) {
       if (generic >= (desktop ? 70 : 35)) break;
-      if (!b.shop || b.front.length === 0 || b.seed < 0.86) continue;
+      if (!b.shop || !b.front?.length || b.seed < 0.86) continue;
       { const [cx, cz] = centroid(b.pts); if (cleared(map, cx, cz)) continue; }
       const i = b.front[0];
       const a = b.pts[i], c = b.pts[(i + 1) % b.pts.length];
@@ -573,7 +573,7 @@ class BuildingIndex {
     let best: { x: number; z: number; nx: number; nz: number; len: number; d: number } | null = null;
     for (const bi of list) {
       const b = this.map.buildings[bi];
-      if (!b.front.length) continue;
+      if (!b.front?.length) continue;                 // (the built places' own footprints carry no fronts)
       { const [cx, cz] = centroid(b.pts); if (cleared(this.map, cx, cz)) continue; }
       for (const i of b.front) {
         const a = b.pts[i], c = b.pts[(i + 1) % b.pts.length];

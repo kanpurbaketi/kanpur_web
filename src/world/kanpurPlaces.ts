@@ -26,7 +26,7 @@ export const PLACES: Place[] = [
   { id: 'jk_temple', name: 'JK Temple', hi: 'जे. के. मंदिर', lat: 26.47355, lon: 80.30533, kind: 'temple', w: 38, d: 58, h: 11, top: 34, col: ['#efe9dc', '#e3dccd'], n: 5, yard: 30, skip: ['kanpur_grid_s1_w1', 'kanpur_grid_n0_w1'] },
   { id: 'iskcon', name: 'ISKCON Kanpur', hi: 'इस्कॉन मंदिर कानपुर', lat: 26.52705, lon: 80.27806, kind: 'temple', w: 56, d: 66, h: 13, top: 35, col: ['#f3ece0', '#b5533f'], n: 3, yard: 30, skip: ['bithoor_15'] },
   { id: 'anandeshwar', name: 'Baba Anandeshwar Temple', hi: 'बाबा आनंदेश्वर मंदिर', lat: 26.48746, lon: 80.343, kind: 'temple', w: 30, d: 36, h: 8, top: 22, col: ['#f1ede4', '#e8862a'], n: 3, yard: 8, skip: ['kanpur_grid_n1_e2'] },
-  { id: 'panki_hanuman', name: 'Panki Panchmukhi Hanuman Mandir', hi: 'पनकी पंचमुखी हनुमान मंदिर', lat: 26.4691, lon: 80.23795, kind: 'temple', w: 30, d: 32, h: 8, top: 20, col: ['#f3efe6', '#e8792b'], n: 2, yard: 12 },
+  { id: 'panki_hanuman', name: 'Panki Panchmukhi Hanuman Mandir', hi: 'पनकी पंचमुखी हनुमान मंदिर', lat: 26.4691, lon: 80.23795, kind: 'temple', w: 30, d: 32, h: 8, top: 20, col: ['#f3efe6', '#e8792b'], n: 2, yard: 12, skip: ['panki_10'] },
   { id: 'valmiki_ashram', name: 'Valmiki Ashram', hi: 'वाल्मीकि आश्रम, बिठूर', lat: 26.609, lon: 80.273, kind: 'temple', w: 30, d: 26, h: 6, top: 18, col: ['#c9d3dc', '#e9d9a8'], n: 1, yard: 10 },
   // ---- the cricket ground
   { id: 'green_park', name: 'Green Park Stadium', hi: 'ग्रीन पार्क स्टेडियम', lat: 26.48209, lon: 80.34775, kind: 'stadium', w: 224, d: 220, h: 18, top: 45, col: ['#cfcac0', '#2f6fb0', '#9fb4c2'], yard: 6, skip: ['kidwai_nagar_2', 'kidwai_nagar_3'] },

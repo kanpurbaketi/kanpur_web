@@ -12,6 +12,7 @@ import { ANANDESHWAR, Anandeshwar, prepareAnandeshwar } from './world/anandeshwa
 import { SarsaiyaGhat, prepareSarsaiyaGhat } from './world/sarsaiyaGhat';
 import { MassacreGhat, prepareMassacreGhat } from './world/massacreGhat';
 import { ISKCON, Iskcon, prepareIskcon } from './world/iskcon';
+import { PANKI, PankiTemple, preparePankiTemple } from './world/pankiTemple';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
 import { NanaRaoPark, prepareNanaRaoPark } from './world/nanaRaoPark';
 import { GhantaGhar, prepareGhantaGhar } from './world/ghantaGhar';
@@ -171,6 +172,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  preparePankiTemple(map);                         // (Panki Hanuman temple: pankiTemple.ts)
   prepareIskcon(map);                              // (ISKCON off the Bithoor road: iskcon.ts)
   prepareMassacreGhat(map);                        // (Massacre Ghat on the river, in the cantonment's east: massacreGhat.ts)
   prepareHbtu(map);                                // (HBTU's main building, oval and avenue: hbtu.ts)
@@ -297,6 +299,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (massacre) scene.add(massacre.group);
   const iskcon = Iskcon.make(map);                  // ISKCON: the marble temple and its spires, the gatehouse, the Garuda shrine, gardens, the guest house
   if (iskcon) { scene.add(iskcon.group); map.buildings.push(...ISKCON); }
+  const panki = PankiTemple.make(map);              // Panki Hanuman temple: the gate, the stalls' lane, the red court, the two white spires
+  if (panki) { scene.add(panki.group); map.buildings.push(...PANKI); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

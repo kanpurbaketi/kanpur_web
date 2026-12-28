@@ -44,7 +44,7 @@ export const PLACES: Place[] = [
   // ---- the clock tower in its crossing
   { id: 'ghanta_ghar', name: 'Ghanta Ghar', hi: 'घंटाघर', lat: 26.45723, lon: 80.34986, kind: 'tower', w: 6, d: 6, h: 30, top: 30, col: ['#e3c56a', '#f6f1df', '#8c4a3a'] },
   // ---- halls, hospitals, colleges
-  { id: 'kem_hall', name: 'Kanpur Sangrahalaya', hi: 'कानपुर संग्रहालय', lat: 26.46689, lon: 80.36198, kind: 'hall', w: 64, d: 30, h: 11, top: 24, col: ['#e9dcae', '#f6f1df', '#b9ad98'], yard: 16 },
+  { id: 'kem_hall', name: 'Kanpur Sangrahalaya', hi: 'कानपुर संग्रहालय', lat: 26.46689, lon: 80.36198, kind: 'hall', w: 64, d: 30, h: 11, top: 24, col: ['#e9dcae', '#f6f1df', '#b9ad98'], yard: 16, skip: ['kidwai_nagar_8'] },
   { id: 'csa', name: 'CSA University', hi: 'चन्द्र शेखर आजाद कृषि विश्वविद्यालय', lat: 26.49014, lon: 80.30111, kind: 'hall', w: 44, d: 26, h: 10, top: 22, col: ['#cdb690', '#dccaa8', '#cdb690'], yard: 20 },
   { id: 'kamla_retreat', name: 'Kamla Retreat', hi: 'कमला रिट्रीट', lat: 26.4875, lon: 80.322, kind: 'hall', w: 40, d: 24, h: 8, col: ['#efe9da', '#ffffff', '#b9ad98'], n: 0, yard: 24 },
   { id: 'hbtu', name: 'HBTU', hi: 'हरकोर्ट बटलर प्राविधिक विश्वविद्यालय', lat: 26.49352, lon: 80.30748, kind: 'block', w: 90, d: 25, h: 11, col: ['#efe2a0', '#ffffff', '#7a2e2a'], yard: 30 },
@@ -60,7 +60,7 @@ export const PLACES: Place[] = [
   { id: 'rave_moti', name: 'Rave@Moti', hi: 'रेव @ मोती', lat: 26.48152, lon: 80.30003, kind: 'mall', w: 100, d: 86, h: 22, col: ['#e9e6dc', '#8f9499', '#c2262d'], yard: 16 },
   { id: 'rave3', name: 'Rave 3', hi: 'रेव 3', lat: 26.49188, lon: 80.32778, kind: 'mall', w: 62, d: 50, h: 22, col: ['#d6d2c8', '#8f9499', '#b3202a'], yard: 12 },
   // ---- parks, the fun park
-  { id: 'phool_bagh', name: 'Phool Bagh', hi: 'फूल बाग', lat: 26.46724, lon: 80.36078, kind: 'park', w: 110, d: 110, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'] },
+  { id: 'phool_bagh', name: 'Phool Bagh', hi: 'फूल बाग', lat: 26.46724, lon: 80.36078, kind: 'park', w: 110, d: 110, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'], skip: ['kidwai_nagar_8'] },
   { id: 'nana_rao_park', name: 'Nana Rao Park', hi: 'नाना राव पार्क', lat: 26.47184, lon: 80.36121, kind: 'park', w: 130, d: 130, h: 6, col: ['#cfc3a8', '#e9e2d0', '#a8402f'] },
   { id: 'nana_rao_smarak', name: 'Nana Rao Peshwa Smarak Park', hi: 'नाना राव पेशवा स्मारक पार्क', lat: 26.61146, lon: 80.2697, kind: 'park', w: 120, d: 120, h: 6, col: ['#d9c3a5', '#e9e2d0', '#d9a79a'] },
   { id: 'blue_world', name: 'Blue World', hi: 'ब्लू वर्ल्ड', lat: 26.57073, lon: 80.2382, kind: 'fun', w: 60, d: 90, h: 9, top: 30, col: ['#f2efe6', '#2f7fd0', '#c0392b'] },

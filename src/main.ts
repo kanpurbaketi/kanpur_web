@@ -3,6 +3,7 @@ import { MotiJheelLake, clearMotiJheelLake } from './world/motiJheelLake';
 import { JapaniGarden, prepareJapaniGarden } from './world/japaniGarden';
 import { TulsiUpvan, prepareTulsiUpvan } from './world/tulsiUpvan';
 import { LAL_IMLI, LalImli, clearLalImli } from './world/lalImli';
+import { KEM_HALL, PhoolBagh, preparePhoolBagh } from './world/phoolBagh';
 import { loadStudio } from './studio/apply';
 import { Actor } from './world/actors';
 import { updateCull } from './world/chunks';
@@ -153,6 +154,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  preparePhoolBagh(map);                           // (Phool Bagh and the museum hall likewise: phoolBagh.ts)
   clearLalImli(map);                               // (the mill's blocks are drawn from references: lalImli.ts)
   clearMotiJheelLake(map);                         // (the lake's park is drawn from references: motiJheelLake.ts)
   clearFor(map);                                   // (Kanpur's known places are drawn in the place of the map's boxes: cityLandmarks.ts)
@@ -229,6 +231,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   scene.add(city.group);
   const mill = LalImli.make(map);                   // Lal Imli's brick blocks and clock tower
   if (mill) { scene.add(mill.group); map.buildings.push(...LAL_IMLI); }
+  const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall
+  if (phool) { scene.add(phool.group); map.buildings.push(...KEM_HALL); }
   if (site.mela) map.buildings.push(...NAGAR_NIGAM);   // built by Stage1Route; back in the map for the minimap and collision
   const occupied0 = makeOccupancy(map);
   const occupied1 = s4 ? (x: number, z: number) => occupied0(x, z) || cinemaGround(x, z) || pointInPoly(x, z, HOME_RING) : s5h ? (x: number, z: number) => occupied0(x, z) || atmGround(x, z) || pubGround(x, z) : s7 ? (x: number, z: number) => occupied0(x, z) || schoolGround(x, z) || pointInPoly(x, z, HOME_RING) : s6 ? (x: number, z: number) => occupied0(x, z) || ministerGround(x, z) || pointInPoly(x, z, HOME_RING) : occupied0;
@@ -1069,6 +1073,7 @@ void main() {
     jheel?.update(performance.now() / 1000);
     japani?.update(performance.now() / 1000);
     tulsi?.update(performance.now() / 1000);
+    phool?.update(performance.now() / 1000);
     weedWind(performance.now() / 1000);
     if (NIGHT || DUSK) lightPool.update(focus.x, focus.z);
     lampPools?.update(camera.position.x, camera.position.z);

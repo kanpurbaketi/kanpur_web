@@ -39,6 +39,7 @@ import { DwarkadhishTemple, prepareDwarkadhish } from './world/dwarkadhishTemple
 import { DHRUV_TEELA, DhruvTeela, prepareDhruvTeela } from './world/dhruvTeela';
 import { ANWARGANJ, AnwarganjStation, prepareAnwarganj } from './world/anwarganjStation';
 import { BuddhaPark, prepareBuddhaPark } from './world/buddhaPark';
+import { KANPUR_JAIL, KanpurJail, prepareKanpurJail } from './world/kanpurJail';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -210,6 +211,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareDhruvTeela(map);                          // (Dhruv Teela, Bithoor: dhruvTeela.ts)
   prepareAnwarganj(map);                           // (Kanpur Anwarganj station: anwarganjStation.ts)
   prepareBuddhaPark(map);                          // (Gautam Buddha Park, Indira Nagar: buddhaPark.ts)
+  prepareKanpurJail(map);                          // (Kanpur's district jail: kanpurJail.ts)
   prepareKamlaTower(map);                          // (Kamla Tower, the old city: kamlaTower.ts)
   prepareNaveenMarket(map);                        // (Naveen Market, the Mall Road: naveenMarket.ts)
   prepareBlueWorld(map);                           // (Blue World, Bithoor road: blueWorld.ts)
@@ -417,6 +419,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (anwarganj) { scene.add(anwarganj.group); map.buildings.push(...ANWARGANJ); }
   const buddhaPark = BuddhaPark.make(map);          // Gautam Buddha Park: the red gateway, the railing wall, the oval's fountain, the Buddha under his dome
   if (buddhaPark) scene.add(buddhaPark.group);
+  const jail = KanpurJail.make(map);                // Kanpur's district jail: the high grey wall and mural, the red and blue gate, the barracks and tower
+  if (jail) { scene.add(jail.group); map.buildings.push(...KANPUR_JAIL); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

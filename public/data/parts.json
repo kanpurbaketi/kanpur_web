@@ -4774,6 +4774,25 @@
 "buildings": 0,
 "built": true,
 "open": true
+},
+{
+"id": "kanpur_grid_s7_e9",
+"title": "Chakeri Airport",
+"row": -7,
+"col": 9,
+"bbox": [
+26.3966,
+80.4199,
+26.4076,
+80.4319
+],
+"center": [
+26.4021,
+80.4259
+],
+"buildings": 0,
+"built": true,
+"open": true
 }
 ]
 }

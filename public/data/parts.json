@@ -4793,6 +4793,25 @@
 "buildings": 0,
 "built": true,
 "open": true
+},
+{
+"id": "kanpur_grid_n8_w7",
+"title": "Blue World",
+"row": 8,
+"col": -7,
+"bbox": [
+26.5616,
+80.2279,
+26.5726,
+80.2399
+],
+"center": [
+26.5671,
+80.2339
+],
+"buildings": 0,
+"built": true,
+"open": true
 }
 ]
 }

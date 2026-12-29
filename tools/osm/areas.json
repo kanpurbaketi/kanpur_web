@@ -6656,5 +6656,15 @@
    80.4319
   ],
   "note": "added by hand 2026-12-29 for Kanpur Airport's new terminal at Chakeri (make_parts.py left the cell out)"
+ },
+ "kanpur_grid_n8_w7": {
+  "title": "Kanpur grid N8 W7, Kanpur",
+  "bbox": [
+   26.5616,
+   80.2279,
+   26.5726,
+   80.2399
+  ],
+  "note": "added by hand 2026-12-29 for Blue World theme park on the Bithoor road (make_parts.py left the cell out)"
  }
 }

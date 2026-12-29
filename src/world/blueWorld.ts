@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { banner, bannerMat } from './geo';
 import { NIGHT } from './night';
 import { C, ParkKit } from './parkKit';
+import { clearQuad } from './placeClear';
 import { type Building, type MapData, type P2 } from './types';
 
 /*
@@ -35,6 +36,7 @@ export function prepareBlueWorld(map: MapData): void {
   BLUE_WORLD.length = 0; ON = false;
   if (map.area !== AREA) return;
   ON = true;
+  clearQuad(W(U0 - 2, -12), W(U1 + 2, -12), W(U0 - 2, V1 + 2), 8);
   const inZone = (x: number, z: number): boolean => { const u = x - 505, v = -325 - z; return u > U0 - 3 && u < U1 + 3 && v > -12 && v < V1 + 3; };
   map.buildings = map.buildings.filter((b) => !inZone(b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length, b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length));
   map.furniture = map.furniture.filter((q) => !inZone(q.p[0], q.p[1]));

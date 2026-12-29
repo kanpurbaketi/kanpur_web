@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { banner, bannerMat } from './geo';
 import { NIGHT } from './night';
 import { C, ParkKit } from './parkKit';
+import { clearQuad } from './placeClear';
 import { type Building, type MapData, type P2 } from './types';
 
 /*
@@ -36,6 +37,7 @@ export function prepareKanpurAirport(map: MapData): void {
   KANPUR_AIRPORT.length = 0; ON = false;
   if (map.area !== AREA) return;
   ON = true;
+  clearQuad(W(-60, -185), W(60, -185), W(-60, 66), 8);
   const inZone = (x: number, z: number): boolean => { const [u, v] = loc(x, z); return u > -62 && u < 62 && v > -180 && v < 66; };
   map.buildings = map.buildings.filter((b) => !inZone(b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length, b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length));
   map.furniture = map.furniture.filter((q) => !inZone(q.p[0], q.p[1]));

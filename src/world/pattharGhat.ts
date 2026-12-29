@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { banner, bannerMat } from './geo';
 import { NIGHT } from './night';
 import { C, ParkKit } from './parkKit';
+import { clearQuad } from './placeClear';
 import { type Building, type MapData, type P2 } from './types';
 
 /*
@@ -35,6 +36,7 @@ export function preparePattharGhat(map: MapData): void {
   PATTHAR.length = 0; ON = false;
   if (map.area !== AREA) return;
   ON = true;
+  clearQuad(W(-40, -52), W(40, -52), W(-40, 42), 6);
   const inZone = (x: number, z: number): boolean => { const [u, v] = loc(x, z); return (u > -40 && u < 40 && v > -32 && v < 42) || (u > -38 && u < -24 && v > -52 && v <= -32); };
   map.buildings = map.buildings.filter((b) => !inZone(b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length, b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length));
   map.furniture = map.furniture.filter((q) => !inZone(q.p[0], q.p[1]));

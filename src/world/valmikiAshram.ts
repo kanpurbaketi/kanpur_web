@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { banner, bannerMat } from './geo';
 import { NIGHT } from './night';
 import { C, ParkKit } from './parkKit';
+import { clearQuad } from './placeClear';
 import { type Building, type MapData, type P2 } from './types';
 
 /*
@@ -34,6 +35,7 @@ export function prepareValmikiAshram(map: MapData): void {
   VALMIKI.length = 0; ON = false;
   if (map.area !== AREA) return;
   ON = true;
+  clearQuad(W(U0 - 2, V0 - 3), W(U1 + 2, V0 - 3), W(U0 - 2, V1 + 2));
   const inZone = (x: number, z: number): boolean => { const u = x - 320, v = 205 - z; return u > U0 - 1 && u < U1 + 1 && v > V0 - 1 && v < V1 + 1; };
   map.buildings = map.buildings.filter((b) => !inZone(b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length, b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length));
   map.furniture = map.furniture.filter((q) => !inZone(q.p[0], q.p[1]));

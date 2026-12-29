@@ -31,6 +31,7 @@ import { VALMIKI, ValmikiAshram, prepareValmikiAshram } from './world/valmikiAsh
 import { PATTHAR, PattharGhat, preparePattharGhat } from './world/pattharGhat';
 import { KANPUR_AIRPORT, KanpurAirport, prepareKanpurAirport } from './world/kanpurAirport';
 import { BLUE_WORLD, BlueWorld, prepareBlueWorld } from './world/blueWorld';
+import { NAVEEN, NaveenMarket, prepareNaveenMarket } from './world/naveenMarket';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
@@ -194,6 +195,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
   prepareMetroStations(map);                       // (the metro's stations as they are built: landmarks/metroStation.ts)
+  prepareNaveenMarket(map);                        // (Naveen Market, the Mall Road: naveenMarket.ts)
   prepareBlueWorld(map);                           // (Blue World, Bithoor road: blueWorld.ts)
   prepareKanpurAirport(map);                       // (Kanpur Airport's new terminal, Chakeri: kanpurAirport.ts)
   preparePattharGhat(map);                         // (Patthar Ghat, Bithoor: pattharGhat.ts)
@@ -383,6 +385,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (airport) { scene.add(airport.group); map.buildings.push(...KANPUR_AIRPORT); }
   const blueWorld = BlueWorld.make(map);            // Blue World: the gate of fins, the giant wheel, the swinging boat, the rocket, the water park
   if (blueWorld) { scene.add(blueWorld.group); map.buildings.push(...BLUE_WORLD); }
+  const naveen = NaveenMarket.make(map);            // Naveen Market: three blocks of shop houses on the map's lanes, stalls along the Mall Road
+  if (naveen) { scene.add(naveen.group); map.buildings.push(...NAVEEN); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

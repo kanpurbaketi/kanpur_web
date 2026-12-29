@@ -4755,6 +4755,25 @@
 "buildings": 0,
 "built": true,
 "open": true
+},
+{
+"id": "kanpur_grid_n12_w4",
+"title": "Bithoor Town",
+"row": 12,
+"col": -4,
+"bbox": [
+26.6056,
+80.2639,
+26.6166,
+80.2759
+],
+"center": [
+26.6111,
+80.2699
+],
+"buildings": 0,
+"built": true,
+"open": true
 }
 ]
 }

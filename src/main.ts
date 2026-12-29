@@ -23,6 +23,7 @@ import { GUMTI, GumtiMarket, prepareGumtiMarket } from './world/gumtiMarket';
 import { KamalaNehruPark, prepareKamalaNehruPark } from './world/kamalaNehruPark';
 import { GandhiPark, prepareGandhiPark } from './world/gandhiPark';
 import { MEMORIAL_CHURCH, MemorialChurch, prepareMemorialChurch } from './world/memorialChurch';
+import { RAVE_MOTI, RaveMoti, prepareRaveMoti } from './world/raveMoti';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
@@ -186,6 +187,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
   prepareMetroStations(map);                       // (the metro's stations as they are built: landmarks/metroStation.ts)
+  prepareRaveMoti(map);                            // (Rave@Moti, across Swaroop Nagar and Armapur: raveMoti.ts)
   prepareMemorialChurch(map);                      // (Kanpur Memorial Church, in its own new map part: memorialChurch.ts)
   prepareCawnporeClub(map);                        // (The Cawnpore Club, the cantonment: cawnporeClub.ts)
   prepareStPatricks(map);                          // (St. Patrick's Church, the cantonment: stPatricks.ts)
@@ -351,6 +353,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (club) { scene.add(club.group); map.buildings.push(...CAWNPORE_CLUB); }
   const memorial = MemorialChurch.make(map);        // Kanpur Memorial Church: banded red brick, the rose window, the apse, the bell tower, the memorial garden
   if (memorial) { scene.add(memorial.group); map.buildings.push(...MEMORIAL_CHURCH); }
+  const raveMoti = RaveMoti.make(map);              // Rave@Moti: the swelling wall of blue glass, the red portal, the gold ring, the wing of signs
+  if (raveMoti) { scene.add(raveMoti.group); map.buildings.push(...RAVE_MOTI); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

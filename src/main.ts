@@ -34,6 +34,7 @@ import { BLUE_WORLD, BlueWorld, prepareBlueWorld } from './world/blueWorld';
 import { NAVEEN, NaveenMarket, prepareNaveenMarket } from './world/naveenMarket';
 import { JainGlassTemple, prepareJainGlassTemple } from './world/jainGlassTemple';
 import { PLACE_CLEAR } from './world/placeClear';
+import { TapeshwariTemple, prepareTapeshwari } from './world/tapeshwariTemple';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -200,6 +201,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareMetroStations(map);                       // (the metro's stations as they are built: landmarks/metroStation.ts)
   PLACE_CLEAR.length = 0;                          // (the open courts the street vendors keep off: placeClear.ts)
   prepareJainGlassTemple(map);                     // (the Jain Glass Temple, Maheshwari Mohal: jainGlassTemple.ts)
+  prepareTapeshwari(map);                          // (Tapeshwari Devi Mandir, the old city: tapeshwariTemple.ts)
   prepareKamlaTower(map);                          // (Kamla Tower, the old city: kamlaTower.ts)
   prepareNaveenMarket(map);                        // (Naveen Market, the Mall Road: naveenMarket.ts)
   prepareBlueWorld(map);                           // (Blue World, Bithoor road: blueWorld.ts)
@@ -397,6 +399,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (glassTemple) scene.add(glassTemple.group);
   const kamla = KamlaTower.make(map);               // Kamla Tower: the brown clock tower, the pink wing, the porch and silver gates
   if (kamla) { scene.add(kamla.group); map.buildings.push(...KAMLA_TOWER); }
+  const tapeshwari = TapeshwariTemple.make(map);    // Tapeshwari Devi Mandir: the stalls' lane, the red lattice gateway, the court and the shrine of bells
+  if (tapeshwari) scene.add(tapeshwari.group);
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

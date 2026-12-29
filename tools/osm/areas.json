@@ -6666,5 +6666,15 @@
    80.2399
   ],
   "note": "added by hand 2026-12-29 for Blue World theme park on the Bithoor road (make_parts.py left the cell out)"
+ },
+ "kanpur_grid_n13_w4": {
+  "title": "Bithoor North",
+  "bbox": [
+   26.6166,
+   80.2639,
+   26.6276,
+   80.2759
+  ],
+  "note": "Declared by hand on 2026-12-29 for Dhruv Teela at Bithoor, which lies north of the Bithoor Town part."
  }
 }

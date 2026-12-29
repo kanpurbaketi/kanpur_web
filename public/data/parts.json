@@ -4812,6 +4812,25 @@
 "buildings": 0,
 "built": true,
 "open": true
+},
+{
+"id": "kanpur_grid_n13_w4",
+"title": "Bithoor North",
+"row": 13,
+"col": -4,
+"bbox": [
+26.6166,
+80.2639,
+26.6276,
+80.2759
+],
+"center": [
+26.6221,
+80.2699
+],
+"buildings": 0,
+"built": true,
+"open": true
 }
 ]
 }

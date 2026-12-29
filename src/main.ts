@@ -26,6 +26,7 @@ import { MEMORIAL_CHURCH, MemorialChurch, prepareMemorialChurch } from './world/
 import { RAVE_MOTI, RaveMoti, prepareRaveMoti } from './world/raveMoti';
 import { PANKI_THERMAL, PankiThermal, preparePankiThermal } from './world/pankiThermal';
 import { BRAHMAVART, BrahmavartGhat, prepareBrahmavartGhat } from './world/brahmavartGhat';
+import { NANA_SMARAK, NanaRaoSmarak, prepareNanaRaoSmarak } from './world/nanaRaoSmarak';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
 import { Z_SQUARE, ZSquare, prepareZSquare } from './world/zSquare';
@@ -189,6 +190,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
   prepareMetroStations(map);                       // (the metro's stations as they are built: landmarks/metroStation.ts)
+  prepareNanaRaoSmarak(map);                       // (Nana Rao Peshwa Smarak Park, Bithoor: nanaRaoSmarak.ts)
   prepareBrahmavartGhat(map);                      // (Brahmavart Ghat, in the new Bithoor Town part: brahmavartGhat.ts)
   preparePankiThermal(map);                        // (Panki Thermal Power Station: pankiThermal.ts)
   prepareRaveMoti(map);                            // (Rave@Moti, across Swaroop Nagar and Armapur: raveMoti.ts)
@@ -363,6 +365,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (pankiPower) { scene.add(pankiPower.group); map.buildings.push(...PANKI_THERMAL); }
   const brahmavart = BrahmavartGhat.make(map);      // Brahmavart Ghat: the stalls' lane, the red arch and hall, Brahma's shrine, the steps, sand and boats
   if (brahmavart) { scene.add(brahmavart.group); map.buildings.push(...BRAHMAVART); }
+  const smarak = NanaRaoSmarak.make(map);           // Nana Rao Peshwa Smarak Park: the fort gate, the statue, the museum, cannons, gazebo and fountain
+  if (smarak) { scene.add(smarak.group); map.buildings.push(...NANA_SMARAK); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

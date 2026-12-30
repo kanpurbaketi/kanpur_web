@@ -49,6 +49,7 @@ import { BARA_DEVI, BaraDevi, prepareBaraDevi } from './world/baraDevi';
 import { SIDDHNATH, Siddhnath, prepareSiddhnath } from './world/siddhnath';
 import { CentralPark, prepareCentralPark } from './world/centralPark';
 import { METHODIST, MethodistSchool, prepareMethodistSchool } from './world/methodistSchool';
+import { URSULA, UrsulaHospital, prepareUrsulaHospital } from './world/ursulaHospital';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -222,6 +223,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareBuddhaPark(map);                          // (Gautam Buddha Park, Indira Nagar: buddhaPark.ts)
   prepareKanpurJail(map);                          // (Kanpur's district jail: kanpurJail.ts)
   prepareKanpurCourt(map);                         // (Kanpur's district court, the Kachehri: kanpurCourt.ts)
+  prepareUrsulaHospital(map);                     // (Ursula Horsman Memorial Hospital, Mall Road: ursulaHospital.ts)
   prepareMethodistSchool(map);                    // (Methodist High School, cantonment: methodistSchool.ts)
   prepareCentralPark(map);                        // (Central Park, Shastri Nagar: centralPark.ts)
   prepareSiddhnath(map);                          // (Baba Siddhnath Mandir, Jajmau: siddhnath.ts)
@@ -457,6 +459,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (centralPark) scene.add(centralPark.group);
   const methodist = MethodistSchool.make(map);      // Methodist High School: the terracotta arcaded blocks, the lawn, the gates, the yards
   if (methodist) { scene.add(methodist.group); map.buildings.push(...METHODIST); }
+  const ursula = UrsulaHospital.make(map);          // Ursula Horsman Memorial Hospital: the pink and yellow building, its tall middle front, the forecourt with ambulances
+  if (ursula) { scene.add(ursula.group); map.buildings.push(...URSULA); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

@@ -48,6 +48,7 @@ import { CC_COLLEGE, ChristChurchCollege, prepareChristChurchCollege } from './w
 import { BARA_DEVI, BaraDevi, prepareBaraDevi } from './world/baraDevi';
 import { SIDDHNATH, Siddhnath, prepareSiddhnath } from './world/siddhnath';
 import { CentralPark, prepareCentralPark } from './world/centralPark';
+import { METHODIST, MethodistSchool, prepareMethodistSchool } from './world/methodistSchool';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -221,6 +222,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareBuddhaPark(map);                          // (Gautam Buddha Park, Indira Nagar: buddhaPark.ts)
   prepareKanpurJail(map);                          // (Kanpur's district jail: kanpurJail.ts)
   prepareKanpurCourt(map);                         // (Kanpur's district court, the Kachehri: kanpurCourt.ts)
+  prepareMethodistSchool(map);                    // (Methodist High School, cantonment: methodistSchool.ts)
   prepareCentralPark(map);                        // (Central Park, Shastri Nagar: centralPark.ts)
   prepareSiddhnath(map);                          // (Baba Siddhnath Mandir, Jajmau: siddhnath.ts)
   prepareBaraDevi(map);                           // (Bara Devi Mandir, Baradevi: baraDevi.ts)
@@ -453,6 +455,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (siddhnath) { scene.add(siddhnath.group); map.buildings.push(...SIDDHNATH); }
   const centralPark = CentralPark.make(map);        // Central Park, Shastri Nagar: the Ramlila ground with Ravan's effigy, the stage and the fair
   if (centralPark) scene.add(centralPark.group);
+  const methodist = MethodistSchool.make(map);      // Methodist High School: the terracotta arcaded blocks, the lawn, the gates, the yards
+  if (methodist) { scene.add(methodist.group); map.buildings.push(...METHODIST); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

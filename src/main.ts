@@ -44,6 +44,7 @@ import { KANPUR_COURT, KanpurCourt, prepareKanpurCourt } from './world/kanpurCou
 import { KOTWALI, Kotwali, prepareKotwali } from './world/kotwali';
 import { GGS_STADIUM, GgsStadium, prepareGgsStadium } from './world/ggsStadium';
 import { AzadPark, prepareAzadPark } from './world/azadPark';
+import { CC_COLLEGE, ChristChurchCollege, prepareChristChurchCollege } from './world/christChurchCollege';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -217,6 +218,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareBuddhaPark(map);                          // (Gautam Buddha Park, Indira Nagar: buddhaPark.ts)
   prepareKanpurJail(map);                          // (Kanpur's district jail: kanpurJail.ts)
   prepareKanpurCourt(map);                         // (Kanpur's district court, the Kachehri: kanpurCourt.ts)
+  prepareChristChurchCollege(map);                // (Christ Church College, off the Mall Road: christChurchCollege.ts)
   prepareAzadPark(map);                           // (Chandra Shekhar Azad Park, Azad Nagar: azadPark.ts)
   prepareGgsStadium(map);                         // (Guru Govind Singh Cricket Stadium, Rawatpur: ggsStadium.ts)
   prepareKotwali(map);                             // (the Cawnpore Kotwali, Bada Chauraha: kotwali.ts)
@@ -437,6 +439,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (ggs) { scene.add(ggs.group); map.buildings.push(...GGS_STADIUM); }
   const azadPark = AzadPark.make(map);              // Chandra Shekhar Azad Park: the bust under its canopy, the walks, pergola, children's ground
   if (azadPark) scene.add(azadPark.group);
+  const ccCollege = ChristChurchCollege.make(map);  // Christ Church College: red and cream blocks round a quadrangle, the gate under its arched board
+  if (ccCollege) { scene.add(ccCollege.group); map.buildings.push(...CC_COLLEGE); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

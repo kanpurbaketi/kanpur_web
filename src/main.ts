@@ -54,6 +54,7 @@ import { TEXTILE, TextileInstitute, prepareTextileInstitute } from './world/text
 import { CARDIOLOGY, Cardiology, prepareCardiology } from './world/cardiology';
 import { JK_CANCER, JkCancer, prepareJkCancer } from './world/jkCancer';
 import { CHEST, ChestHospital, prepareChestHospital } from './world/chestHospital';
+import { EYE_HOSPITAL, EyeHospital, prepareEyeHospital } from './world/eyeHospital';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -230,7 +231,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareTextileInstitute(map);
   prepareCardiology(map);
   prepareJkCancer(map);
-  prepareChestHospital(map);
+  prepareChestHospital(map); prepareEyeHospital(map);
   prepareUrsulaHospital(map);                     // (Ursula Horsman Memorial Hospital, Mall Road: ursulaHospital.ts)
   prepareMethodistSchool(map);                    // (Methodist High School, cantonment: methodistSchool.ts)
   prepareCentralPark(map);                        // (Central Park, Shastri Nagar: centralPark.ts)
@@ -477,6 +478,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (jkCancer) { scene.add(jkCancer.group); map.buildings.push(...JK_CANCER); }
   const chest = ChestHospital.make(map);                               // Dr. Murari Lal Chest Hospital: the white and red wings, the porch, bust, oxygen tank, shed, gate
   if (chest) { scene.add(chest.group); map.buildings.push(...CHEST); }
+  const eyeHosp = EyeHospital.make(map);                   // Dr. Jawahar Lal Rohatgi eye hospital: the cream building, roof hoarding, forecourt, garden
+  if (eyeHosp) { scene.add(eyeHosp.group); map.buildings.push(...EYE_HOSPITAL); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

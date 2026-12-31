@@ -57,6 +57,7 @@ import { CHEST, ChestHospital, prepareChestHospital } from './world/chestHospita
 import { EYE_HOSPITAL, EyeHospital, prepareEyeHospital } from './world/eyeHospital';
 import { PULSES, PulsesInstitute, preparePulsesInstitute } from './world/pulsesInstitute';
 import { IIT_ACADEMIC, IitAcademic, prepareIitAcademic } from './world/iitAcademic';
+import { IIT_HALLS, IitHalls, prepareIitHalls } from './world/iitHalls';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -233,7 +234,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareTextileInstitute(map);
   prepareCardiology(map);
   prepareJkCancer(map);
-  prepareChestHospital(map); prepareEyeHospital(map); preparePulsesInstitute(map); prepareIitAcademic(map);
+  prepareChestHospital(map); prepareEyeHospital(map); preparePulsesInstitute(map); prepareIitAcademic(map); prepareIitHalls(map);
   prepareUrsulaHospital(map);                     // (Ursula Horsman Memorial Hospital, Mall Road: ursulaHospital.ts)
   prepareMethodistSchool(map);                    // (Methodist High School, cantonment: methodistSchool.ts)
   prepareCentralPark(map);                        // (Central Park, Shastri Nagar: centralPark.ts)
@@ -486,6 +487,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (pulses) { scene.add(pulses.group); map.buildings.push(...PULSES); }
   const iitAcad = IitAcademic.make(map);                   // IIT Kanpur's academic area: the labs, lecture halls, faculty building, auditorium, open-air theatre
   if (iitAcad) { scene.add(iitAcad.group); map.buildings.push(...IIT_ACADEMIC); }
+  const iitHalls = IitHalls.make(map); // IIT Kanpur's halls of residence: the blocks and messes, gates, cycle sheds, lawns
+  if (iitHalls) { scene.add(iitHalls.group); map.buildings.push(...IIT_HALLS); }
   const central = KanpurCentral.make(map);          // Kanpur Central: the domed building, platform roofs, footbridge
   if (central) { scene.add(central.group); map.buildings.push(...KANPUR_CENTRAL); }
   const phool = PhoolBagh.make(map);                // Phool Bagh's walks, pavilions and flag, the museum hall

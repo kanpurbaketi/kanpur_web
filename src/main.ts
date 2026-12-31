@@ -58,6 +58,7 @@ import { EYE_HOSPITAL, EyeHospital, prepareEyeHospital } from './world/eyeHospit
 import { PULSES, PulsesInstitute, preparePulsesInstitute } from './world/pulsesInstitute';
 import { IIT_ACADEMIC, IitAcademic, prepareIitAcademic } from './world/iitAcademic';
 import { IIT_HALLS, IitHalls, prepareIitHalls } from './world/iitHalls';
+import { builtPlace } from './world/builtPlaces';
 import { KAMLA_TOWER, KamlaTower, prepareKamlaTower } from './world/kamlaTower';
 import { ST_PATRICKS, StPatricks, prepareStPatricks } from './world/stPatricks';
 import { CAWNPORE_CLUB, CawnporeClub, prepareCawnporeClub } from './world/cawnporeClub';
@@ -192,6 +193,8 @@ const params = new URLSearchParams(location.search);
 const EXPLORE = params.has('explore');
 /** whose world is explored: 1 Moti Jheel as Ramu (the daakus), 2 Harsh Nagar as Lallan (?explore=2: on the road, by day) */
 const EXPLORE_N = EXPLORE ? Number(params.get('explore')) || 1 : 0;
+/** a visit to a built place from the map (menu → Map or Places, builtPlaces.ts): free roam there as Lallan */
+const VISIT = !params.has('stage') && params.get('as') === 'lallan';
 /** m from the mela's edge at which its people start loading (they take a few seconds to come in) */
 const MELA_NEAR = 150;
 const TEST_FROM = import.meta.env.DEV && params.has('debug') ? Number(params.get('from')) || 0 : 0;
@@ -221,6 +224,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   const stageArea = !!play?.stage.area || !!exploreArea || (import.meta.env.DEV && params.has('debug') && (AREA === 'harsh_nagar' || AREA === 'atal_ghat'));
   if (AREA !== HOME && !open.has(AREA) && !stageArea) AREA = HOME;
   const map: MapData = await (await fetch(`data/${AREA}/map.json`)).json();
+  clearKanpurCentral(map);                         // (Kanpur Central's own building kept on its footprint, before the metro's stations take the other station footprints: kanpurCentral.ts)
   prepareMetroStations(map);                       // (the metro's stations as they are built: landmarks/metroStation.ts)
   PLACE_CLEAR.length = 0;                          // (the open courts the street vendors keep off: placeClear.ts)
   prepareJainGlassTemple(map);                     // (the Jain Glass Temple, Maheshwari Mohal: jainGlassTemple.ts)
@@ -283,7 +287,6 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   prepareChristChurch(map);                        // (Christ Church, in the Chowk part: christChurch.ts)
   prepareGreenPark(map);                           // (Green Park Stadium likewise, across Parmat and Civil Lines: greenPark.ts)
   prepareJkTemple(map);                            // (JK Temple likewise, in either of the two parts it stands across: jkTemple.ts)
-  clearKanpurCentral(map);                         // (Kanpur Central's building likewise: kanpurCentral.ts)
   preparePhoolBagh(map);                           // (Phool Bagh and the museum hall likewise: phoolBagh.ts)
   clearLalImli(map);                               // (the mill's blocks are drawn from references: lalImli.ts)
   clearMotiJheelLake(map);                         // (the lake's park is drawn from references: motiJheelLake.ts)
@@ -596,6 +599,8 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   if (japani) { scene.add(japani.group); weatherScene(japani.group); }
   const tulsi = TulsiUpvan.make(map);               // Tulsi Upvan's channel, bridges, shelter and musical fountain
   if (tulsi) { scene.add(tulsi.group); weatherScene(tulsi.group); }
+  // (development: where every built place of this part stands, for the list in builtPlaces.ts)
+  if (import.meta.env.DEV && params.has('debug')) (window as unknown as { __built: unknown }).__built = () => Object.entries({ mill, jk, greenPark, christ, anand, sarsaiya, zsq, nana, ghanta, zoo, jhak, gsvm, csa, rave3, hbtu, massacre, iskcon, panki, iitLib, iitGate, csjm, jajmau, llr, sanjayVan, gumti, kamala, gandhi, stPat, club, memorial, raveMoti, pankiPower, brahmavart, smarak, valmiki, patthar, airport, blueWorld, naveen, glassTemple, kamla, tapeshwari, dwarka, dhruv, anwarganj, buddhaPark, jail, court, kotwali, ggs, azadPark, ccCollege, baraDevi, siddhnath, centralPark, methodist, ursula, textile, cardio, jkCancer, chest, eyeHosp, pulses, iitAcad, iitHalls, central, phool, jheel, japani, tulsi } as Record<string, { group: THREE.Object3D } | null>).filter(([, v]) => v).map(([k, v]) => { const b = new THREE.Box3().setFromObject(v!.group); return [k, b.min.x, b.min.z, b.max.x, b.max.z]; });
   const known = new CityLandmarks(map);
   scene.add(known.group);
   weatherScene(known.group);
@@ -616,7 +621,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   hintEl.textContent = controls.hint();
   controls.onChange(() => (hintEl.textContent = controls.hint()));
   onLang(() => (hintEl.textContent = controls.hint()));
-  const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.n === 8 && PART === 2 ? ADULT : play?.stage.n === 9 && PART % 2 === 0 ? SRINIVAS : play?.stage.player === 'srinivas' ? SRINIVAS : (EXPLORE && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);   // (stage 8's second part: Lallan)
+  const ramu = new Ramu(camera, world, renderer.domElement, controls, play?.stage.n === 8 && PART === 2 ? ADULT : play?.stage.n === 9 && PART % 2 === 0 ? SRINIVAS : play?.stage.player === 'srinivas' ? SRINIVAS : ((EXPLORE || VISIT) && !play) || play?.stage.player === 'adult' ? ADULT : TEEN);   // (stage 8's second part: Lallan)
   scene.add(ramu.root);
   if (params.has('debug')) (window as unknown as { __ramu: Ramu }).__ramu = ramu;   // for test scripts
   if (inRiver || ponds) {
@@ -778,7 +783,7 @@ async function main(play: Play | null): Promise<{ begin: () => Promise<void> }> 
   // (hospital.ts) and walks out of its door; in the other parts of the city the ward is a set of its own, out of sight
   // high over the place the stage began, and he is back there after it
   let daakus: Daakus | null = null;
-  const lead = play?.stage.n === 8 && PART === 2 ? 'lallan' : play?.stage.n === 9 && PART % 2 === 0 ? 'srinivas' : play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined) ?? 'ramu';
+  const lead = play?.stage.n === 8 && PART === 2 ? 'lallan' : play?.stage.n === 9 && PART % 2 === 0 ? 'srinivas' : play?.stage.lead ?? (EXPLORE_N > 1 ? stageOf(EXPLORE_N)?.lead : undefined) ?? (VISIT && !play ? 'lallan' : 'ramu');
   const inArya = AREA === 'harsh_nagar';
   const hospital = new Hospital(inArya ? HOSPITAL_PLACE.c : [spawnAt[0], spawnAt[1]], inArya ? HOSPITAL_PLACE.u : [1, 0]);
   hospital.group.position.y = inArya ? 0.03 : 420;
@@ -1552,13 +1557,14 @@ async function boot(): Promise<void> {
     return;
   }
   // roaming free: Ramu at the chowk, a message if a stage could not start, else a word on what to do
-  const shown = loadingScreen({ place: tk(EXPLORE_N === 2 ? 'place.harsh_nagar' : 'place.moti_jheel'), minS: 0, ads: false }, ready);
+  const visit = VISIT ? builtPlace(params.get('to')) : null, visitName = visit ? (document.documentElement.lang === 'hi' ? visit.hi : visit.name) : '';   // (from the map: the built place Lallan goes to)
+  const shown = loadingScreen({ place: visitName || tk(EXPLORE_N === 2 ? 'place.harsh_nagar' : 'place.moti_jheel'), minS: 0, ads: false }, ready);
   await main(null);
   await shown;
   guardBack();
   const msg = params.get('msg');
   if (msg) history.replaceState(null, '', location.pathname);
-  toast(msg?.startsWith('stage.') ? tk(msg, { n: params.get('n') ?? '' }) : t(EXPLORE ? (isTouch ? (EXPLORE_N === 2 ? 'explore.welcome2.touch' : 'explore.welcome.touch') : EXPLORE_N === 2 ? 'explore.welcome2' : 'explore.welcome') : 'free.welcome'), EXPLORE ? 10 : 7);
+  toast(msg?.startsWith('stage.') ? tk(msg, { n: params.get('n') ?? '' }) : visitName ? t('places.arrive', { name: visitName }) : t(EXPLORE ? (isTouch ? (EXPLORE_N === 2 ? 'explore.welcome2.touch' : 'explore.welcome.touch') : EXPLORE_N === 2 ? 'explore.welcome2' : 'explore.welcome') : 'free.welcome'), EXPLORE ? 10 : 7);
 }
 
 boot().catch((e) => {

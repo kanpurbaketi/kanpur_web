@@ -8,6 +8,7 @@ import { Hud, PX_PER_M } from './hud';
 import { account, type Run } from '../game/account';
 import { fmtNum, onLang, t, tk } from '../i18n';
 import { exploreView, goFree, settingsView, stagesView } from './shell';
+import { BUILT_PLACES, visitUrl, type BuiltPlace } from '../world/builtPlaces';
 
 /** in Explore world (?explore): grown-up Ramu, weapons (src/player/gun.ts) */
 
@@ -51,6 +52,8 @@ export class Menu {
   private open: Item | null = null;
   private cityView = true; // map shows the whole of Kanpur (greyed) until switched to the local street map
   private mapView = { cx: 0, cz: 0, scale: 0 }; // metres at panel centre, canvas px per metre
+  private cityZoom = { k: 1, dx: 0, dy: 0 }; // the whole-city map's own zoom and pan (px), so its places can be told apart
+  private hoverPlace: BuiltPlace | null = null; // the built place under the pointer on the map (its name is shown; a click goes there)
 
   constructor(private d: MenuDeps) {
     this.btn.innerHTML = '<span></span><span></span><span></span>';
@@ -238,7 +241,7 @@ export class Menu {
       draw();
     });
     const zoom = (k: number) => {
-      if (this.cityView) return;
+      if (this.cityView) { const z = this.cityZoom, k1 = Math.max(1, Math.min(24, z.k * k)); z.dx *= k1 / z.k; z.dy *= k1 / z.k; z.k = k1; if (k1 === 1) z.dx = z.dy = 0; draw(); return; }
       this.mapView.scale = Math.max(fit(), Math.min(6, this.mapView.scale * k));
       draw();
     };
@@ -255,6 +258,7 @@ export class Menu {
       draw();
     });
     mk('⤢', t('map.all'), () => {
+      this.cityZoom = { k: 1, dx: 0, dy: 0 };
       this.mapView = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, scale: fit() };
       draw();
     });
@@ -266,9 +270,21 @@ export class Menu {
     // drag to pan (mouse and touch), pinch to zoom
     const pts = new Map<number, { x: number; y: number }>();
     let pinch = 0;
-    canvas.addEventListener('click', (e) => {
-      if (!this.cityView) return;
+    let downAt = { x: 0, y: 0 };
+    canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointermove', (e) => {   // the name of the built place under the pointer
       const r = canvas.getBoundingClientRect();
+      const h = this.placeHit(canvas, e.clientX - r.left, e.clientY - r.top);
+      canvas.style.cursor = h ? 'pointer' : '';
+      if (h !== this.hoverPlace) { this.hoverPlace = h; draw(); }
+    });
+    canvas.addEventListener('click', (e) => {
+      const r = canvas.getBoundingClientRect();
+      if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;   // (a drag of the map, not a click)
+      // a built place: Lallan goes there
+      const place = this.placeHit(canvas, e.clientX - r.left, e.clientY - r.top);
+      if (place) { location.href = visitUrl(place); return; }
+      if (!this.cityView) return;
       const hit = this.cityHit(canvas, e.clientX - r.left, e.clientY - r.top);
       if (!hit || hit.id === this.d.area) return;
       const u = new URL(location.href);
@@ -277,14 +293,14 @@ export class Menu {
       location.href = u.toString();
     });
     canvas.addEventListener('pointerdown', (e) => {
-      if (this.cityView) return;
       canvas.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
     canvas.addEventListener('pointermove', (e) => {
       const prev = pts.get(e.pointerId);
-      if (!prev || this.cityView) return;
-      if (pts.size === 1) {
+      if (!prev) return;
+      if (pts.size === 1 && this.cityView) { this.cityZoom.dx += e.clientX - prev.x; this.cityZoom.dy += e.clientY - prev.y; }
+      else if (pts.size === 1) {
         this.mapView.cx -= (e.clientX - prev.x) / this.mapView.scale;
         this.mapView.cz -= (e.clientY - prev.y) / this.mapView.scale;
       }
@@ -292,7 +308,8 @@ export class Menu {
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) this.mapView.scale = Math.max(fit(), Math.min(6, this.mapView.scale * (dist / pinch)));
+        if (pinch && this.cityView) zoom(dist / pinch);
+        else if (pinch) this.mapView.scale = Math.max(fit(), Math.min(6, this.mapView.scale * (dist / pinch)));
         pinch = dist;
       }
       draw();
@@ -314,7 +331,38 @@ export class Menu {
     const W = canvas.clientWidth, H = canvas.clientHeight, pad = 26;
     const k = Math.min((W - 2 * pad) / ((e - w) * kx), (H - 2 * pad) / (n - s));
     const ox = (W - (e - w) * kx * k) / 2, oy = (H - (n - s) * k) / 2;
-    return { x: (lon: number) => ox + (lon - w) * kx * k, y: (lat: number) => oy + (n - lat) * k };
+    const z = this.cityZoom;
+    return { x: (lon: number) => W / 2 + (ox + (lon - w) * kx * k - W / 2) * z.k + z.dx, y: (lat: number) => H / 2 + (oy + (n - lat) * k - H / 2) * z.k + z.dy };
+  }
+
+  /** where a built place is drawn on the map as it is shown now (the whole city, or this part's streets: only its own places) */
+  private placePx(canvas: HTMLCanvasElement, p: BuiltPlace): [number, number] | null {
+    if (this.cityView) { const pr = this.cityProj(canvas); return [pr.x(p.lon), pr.y(p.lat)]; }
+    if (p.area !== this.d.area) return null;
+    const { cx, cz, scale } = this.mapView;
+    return [canvas.clientWidth / 2 + (p.x - cx) * scale, canvas.clientHeight / 2 + (p.z - cz) * scale];
+  }
+
+  /** the built place nearest the pointer, within a finger's reach */
+  private placeHit(canvas: HTMLCanvasElement, px: number, py: number): BuiltPlace | null {
+    let best: BuiltPlace | null = null, bd = 13;
+    for (const p of BUILT_PLACES) { const q = this.placePx(canvas, p); if (!q) continue; const d = Math.hypot(q[0] - px, q[1] - py); if (d < bd) { bd = d; best = p; } }
+    return best;
+  }
+
+  /** the built places as pins; the one under the pointer with its name */
+  private drawPlaces(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D): void {
+    const W = canvas.clientWidth, H = canvas.clientHeight, hi = document.documentElement.lang === 'hi';
+    for (const p of BUILT_PLACES) { const q = this.placePx(canvas, p); if (!q || q[0] < -10 || q[1] < -10 || q[0] > W + 10 || q[1] > H + 10) continue;
+      const on = p === this.hoverPlace;
+      g.beginPath(); g.arc(q[0], q[1], on ? 6.5 : this.cityView ? 4 : 5.5, 0, Math.PI * 2);
+      g.fillStyle = on ? '#ffd23f' : '#b3261e'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+      if ((!this.cityView || this.cityZoom.k >= 5) && !on) { g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(hi ? p.hi : p.name, q[0], q[1] - 13); g.fillStyle = '#7a1510'; g.fillText(hi ? p.hi : p.name, q[0], q[1] - 13); } }
+    const p = this.hoverPlace, q = p && this.placePx(canvas, p);
+    if (p && q) { const label = (hi ? p.hi : p.name) + '  ›  ' + t('places.go');
+      g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      const w = g.measureText(label).width + 16, x = Math.max(4, Math.min(W - w - 4, q[0] - w / 2)), y = q[1] > 40 ? q[1] - 34 : q[1] + 12;
+      g.fillStyle = 'rgba(40,18,10,.92)'; g.fillRect(x, y, w, 24); g.fillStyle = '#fff'; g.fillText(label, x + 8, y + 12); }
   }
 
   private cityHit(canvas: HTMLCanvasElement, px: number, py: number): Part | null {
@@ -356,6 +404,7 @@ export class Menu {
       g.strokeStyle = '#7a3a05';
       g.lineWidth = 2;
       g.strokeRect(x, y, w, h);
+      if (w < 64 && p.id !== this.d.area) continue;   // (the part's name only where there is room for it: zoom in)
       g.font = '700 12px system-ui, sans-serif';
       g.lineWidth = 3;
       g.strokeStyle = 'rgba(255,255,255,.9)';
@@ -363,6 +412,7 @@ export class Menu {
       g.fillStyle = '#3a1d02';
       g.fillText(p.title, x + w / 2, y - 9);
     }
+    this.drawPlaces(canvas, g);
     const me = this.d.player();
     const [lat0, lon0] = this.d.map.origin_latlon;
     const lat = lat0 - me.z / 111320, lon = lon0 + me.x / (111320 * Math.cos(lat0 * Math.PI / 180));
@@ -483,6 +533,7 @@ export class Menu {
     g.fill();
     g.stroke();
     g.restore();
+    this.drawPlaces(canvas, g);
 
     // north + scale bar
     g.fillStyle = '#222';
@@ -550,7 +601,25 @@ export class Menu {
     draw();
     const note = text('p', parts.length > 1 ? t('places.many') : t('places.one'), 'muted');
     if (this.d.area === 'moti_jheel') this.body.append(this.startAt());
-    this.body.append(search, list, note);
+    // the places built in Kanpur (temples, parks, stations...): a click, and Lallan goes there
+    const hi = document.documentElement.lang === 'hi';
+    const built = el('div', 'place-list');
+    const drawBuilt = () => {
+      const q = search.value.trim().toLowerCase();
+      built.replaceChildren();
+      for (const p of [...BUILT_PLACES].sort((a, b) => a.name.localeCompare(b.name))) {
+        if (q && !p.name.toLowerCase().includes(q) && !p.hi.includes(q)) continue;
+        const b = el('button', 'place-row');
+        b.innerHTML = `<span class="place-name"></span><span class="place-meta"></span>`;
+        (b.querySelector('.place-name') as HTMLElement).textContent = hi ? p.hi : p.name;
+        (b.querySelector('.place-meta') as HTMLElement).textContent = t('places.go');
+        b.addEventListener('click', () => { location.href = visitUrl(p); });
+        built.append(b);
+      }
+    };
+    search.addEventListener('input', drawBuilt);
+    drawBuilt();
+    this.body.append(search, text('h3', t('places.builtHead')), text('p', t('places.builtNote'), 'muted'), built, text('h3', t('places.partsHead')), list, note);
   }
 
   /** Moti Jheel: where the game starts (stage 1 from the Shivaji Putla gate, or straight into the mela). Choosing one restarts there. */
